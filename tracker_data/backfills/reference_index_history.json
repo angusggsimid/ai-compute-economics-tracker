@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-28T07:45:29Z",
+  "fetchedAt": "2026-11-29T07:22:12Z",
   "refreshStatus": "fresh",
   "publishable": true,
   "datasets": {
@@ -6618,6 +6618,41 @@
         "indexValue": 0.67,
         "unit": "USD/GPU-hr",
         "basis": "transaction_index"
+      },
+      {
+        "date": "2026-11-28",
+        "series": "A100 SXM4",
+        "indexValue": 1.04,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-11-28",
+        "series": "B200",
+        "indexValue": 9.53,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-11-28",
+        "series": "H100 SXM",
+        "indexValue": 3.13,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-11-28",
+        "series": "H200",
+        "indexValue": 7.13,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-11-28",
+        "series": "RTX 5090",
+        "indexValue": 0.68,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
       }
     ],
     "ornnOtpi": [
@@ -8690,6 +8725,34 @@
         "date": "2026-11-26",
         "series": "openai",
         "indexValue": 0.313501,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-11-27",
+        "series": "anthropic",
+        "indexValue": 0.746759,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-11-27",
+        "series": "deepseek",
+        "indexValue": 0.026972,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-11-27",
+        "series": "google",
+        "indexValue": 0.730613,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-11-27",
+        "series": "openai",
+        "indexValue": 0.317912,
         "unit": "USD/Mtok",
         "basis": "realized_token_price"
       }
@@ -29316,6 +29379,27 @@
         "indexValue": 3.46,
         "unit": "USD/GPU-hr",
         "basis": "composite_spot_contract_index"
+      },
+      {
+        "date": "2026-11-29",
+        "series": "A100",
+        "indexValue": 1.66,
+        "unit": "USD/GPU-hr",
+        "basis": "composite_spot_contract_index"
+      },
+      {
+        "date": "2026-11-29",
+        "series": "B200",
+        "indexValue": 6.34,
+        "unit": "USD/GPU-hr",
+        "basis": "composite_spot_contract_index"
+      },
+      {
+        "date": "2026-11-29",
+        "series": "H100",
+        "indexValue": 3.46,
+        "unit": "USD/GPU-hr",
+        "basis": "composite_spot_contract_index"
       }
     ],
     "semiContract1y": [
@@ -29657,25 +29741,25 @@
   "sources": {
     "ornn_ocpi": {
       "url": "https://index.ornn.com/api/gpu/*/index-history",
-      "fetchedAt": "2026-11-28T07:45:29Z",
-      "sha256": "sha256:bf7849e08364a583900b904f7e1664f35d42e746662731cd4f4f8802b1a01285",
-      "snapshotPath": "tracker_snapshots/market_facts/20261128t074529z-refidx-ornn_ocpi.json",
+      "fetchedAt": "2026-11-29T07:22:12Z",
+      "sha256": "sha256:6d52d84b11ffbbb98d35cb0c38afff2ec7d05a9efc921b4c7470959bb5e807a4",
+      "snapshotPath": "tracker_snapshots/market_facts/20261129t072212z-refidx-ornn_ocpi.json",
       "license": "Ornn free reference tier (public-3mo/public-1mo); attribution required",
       "status": "fresh"
     },
     "ornn_otpi": {
       "url": "https://index.ornn.com/api/otpi",
-      "fetchedAt": "2026-11-28T07:45:29Z",
-      "sha256": "sha256:a06420f812c69a2760a84770f275106fbaa82fd893f787f880364f40a57494c4",
-      "snapshotPath": "tracker_snapshots/market_facts/20261128t074529z-refidx-ornn_otpi.json",
+      "fetchedAt": "2026-11-29T07:22:12Z",
+      "sha256": "sha256:133292e898d8d1aa5885b5b1fae48ece618aec4124b62a824e199718145a416a",
+      "snapshotPath": "tracker_snapshots/market_facts/20261129t072212z-refidx-ornn_otpi.json",
       "license": "Ornn free reference tier (public-3mo/public-1mo); attribution required",
       "status": "fresh"
     },
     "semianalysis_public": {
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "fetchedAt": "2026-11-28T07:45:29Z",
-      "sha256": "sha256:5a07a58aadf0efcf3e4cd3cb591b8a8ec85dd498413a3d4321fefd34b1b7e8a8",
-      "snapshotPath": "tracker_snapshots/market_facts/20261128t074529z-refidx-semianalysis_public.json",
+      "fetchedAt": "2026-11-29T07:22:12Z",
+      "sha256": "sha256:e1aa6daae8a4eb529771f088a1fe0a8447cd8a9b6f79b7421bc6c37e8b9de130",
+      "snapshotPath": "tracker_snapshots/market_facts/20261129t072212z-refidx-semianalysis_public.json",
       "license": "SemiAnalysis public GPU pricing index page; attribution required",
       "status": "fresh"
     }

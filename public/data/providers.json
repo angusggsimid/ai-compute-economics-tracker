@@ -1,6 +1,6 @@
 {
  "name": "AI Compute Economics - provider coverage",
- "as_of": "2026-11-27",
+ "as_of": "2026-11-28",
  "methodology_version": "2026-11-04.1",
  "count": 41,
  "providers": [
@@ -78,12 +78,37 @@
     "marketplace",
     "spot"
    ],
-   "quotes": 16,
+   "quotes": 15,
    "cheapest": {
     "card": "RTX 4090",
     "market": "marketplace",
-    "usd_per_gpu_hour": 0.32,
+    "usd_per_gpu_hour": 0.35,
     "source_url": "https://lium.io/api/public/v1/nodes"
+   }
+  },
+  {
+   "id": "runcrate",
+   "name": "Runcrate",
+   "cards": [
+    "A100",
+    "B300",
+    "GH200",
+    "H100",
+    "H200",
+    "L40S",
+    "RTX 4090",
+    "RTX 5090",
+    "RTX PRO 6000"
+   ],
+   "markets": [
+    "on_demand"
+   ],
+   "quotes": 9,
+   "cheapest": {
+    "card": "L40S",
+    "market": "on_demand",
+    "usd_per_gpu_hour": 0.55,
+    "source_url": "https://www.runcrate.ai/pricing"
    }
   },
   {
@@ -133,30 +158,6 @@
     "market": "on_demand",
     "usd_per_gpu_hour": 3.5,
     "source_url": "https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD"
-   }
-  },
-  {
-   "id": "runcrate",
-   "name": "Runcrate",
-   "cards": [
-    "A100",
-    "B300",
-    "H100",
-    "H200",
-    "L40S",
-    "RTX 4090",
-    "RTX 5090",
-    "RTX PRO 6000"
-   ],
-   "markets": [
-    "on_demand"
-   ],
-   "quotes": 8,
-   "cheapest": {
-    "card": "L40S",
-    "market": "on_demand",
-    "usd_per_gpu_hour": 0.55,
-    "source_url": "https://www.runcrate.ai/pricing"
    }
   },
   {
@@ -682,7 +683,7 @@
    "cheapest": {
     "card": "L40S",
     "market": "on_demand",
-    "usd_per_gpu_hour": 1.6132,
+    "usd_per_gpu_hour": 1.6105,
     "source_url": "https://www.scaleway.com/en/pricing/gpu/"
    }
   },
