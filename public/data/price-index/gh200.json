@@ -2,7 +2,7 @@
  "name": "AI Compute Economics - weekly GPU supply index",
  "description": "Weekly on-demand median per card, chain-linked base-100 over providers present in both weeks; one provider once per week. Weeks below the provider guard are withheld, not backfilled. Public receipts retain the latest published week only. Monthly values use a fixed pre-committed provider panel and a daily-frequency approximation; see monthly_method.",
  "unit": "USD per GPU per hour; base-100 index",
- "as_of": "2026-11-28",
+ "as_of": "2026-11-29",
  "methodology_version": "2026-11-04.1",
  "index_min_providers": 4,
  "index_publish_min": 8,
@@ -12,7 +12,7 @@
  "cards": {
   "GH200": {
    "name": "GH200 96GB",
-   "as_of": "2026-11-28",
+   "as_of": "2026-11-29",
    "min_providers": 4,
    "latest": {
     "weekStart": "2026-11-23",
@@ -28,7 +28,7 @@
     "linkPairs": 4,
     "withheldReason": null,
     "receipt": "2026-W48",
-    "ageDays": 5
+    "ageDays": 6
    },
    "weeks": [
     {
@@ -341,7 +341,7 @@
      "linkPairs": 4,
      "withheldReason": null,
      "receipt": "2026-W48",
-     "ageDays": 5
+     "ageDays": 6
     }
    ],
    "receipts": {
@@ -364,7 +364,7 @@
        "provider": "Lambda",
        "providerId": "lambda",
        "value": 2.59,
-       "date": "2026-11-28",
+       "date": "2026-11-29",
        "sourceUrl": "https://lambda.ai/instances",
        "quotes": 1
       },
@@ -372,7 +372,7 @@
        "provider": "Spheron",
        "providerId": "spheron",
        "value": 3.02,
-       "date": "2026-11-28",
+       "date": "2026-11-29",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
@@ -388,7 +388,7 @@
        "provider": "CoreWeave",
        "providerId": "coreweave",
        "value": 6.5,
-       "date": "2026-11-28",
+       "date": "2026-11-29",
        "sourceUrl": "https://www.coreweave.com/pricing",
        "quotes": 1
       }
