@@ -2,7 +2,7 @@
  "name": "AI Compute Economics - weekly GPU supply index",
  "description": "Weekly on-demand median per card, chain-linked base-100 over providers present in both weeks; one provider once per week. Weeks below the provider guard are withheld, not backfilled. Public receipts retain the latest published week only. Monthly values use a fixed pre-committed provider panel and a daily-frequency approximation; see monthly_method.",
  "unit": "USD per GPU per hour; base-100 index",
- "as_of": "2026-11-29",
+ "as_of": "2026-11-30",
  "methodology_version": "2026-11-04.1",
  "index_min_providers": 4,
  "index_publish_min": 8,
@@ -12,23 +12,23 @@
  "cards": {
   "B300": {
    "name": "B300 288GB",
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "min_providers": 4,
    "latest": {
-    "weekStart": "2026-11-23",
-    "isoWeek": "2026-W48",
+    "weekStart": "2026-11-30",
+    "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
     "median": 11.49,
     "p25": 8.99,
-    "p75": 13.47,
+    "p75": 13.61,
     "providerCount": 15,
-    "index": 128.947,
-    "linkPairs": 14,
+    "index": 128.4034,
+    "linkPairs": 15,
     "withheldReason": null,
-    "receipt": "2026-W48",
-    "ageDays": 6
+    "receipt": "2026-W49",
+    "ageDays": 0
    },
    "weeks": [
     {
@@ -300,7 +300,7 @@
     {
      "weekStart": "2026-11-23",
      "isoWeek": "2026-W48",
-     "vintage": "provisional",
+     "vintage": "final",
      "status": "published",
      "methodologyVersion": "2026-11-04.1",
      "median": 11.49,
@@ -309,24 +309,38 @@
      "providerCount": 15,
      "index": 128.947,
      "linkPairs": 14,
+     "withheldReason": null
+    },
+    {
+     "weekStart": "2026-11-30",
+     "isoWeek": "2026-W49",
+     "vintage": "provisional",
+     "status": "published",
+     "methodologyVersion": "2026-11-04.1",
+     "median": 11.49,
+     "p25": 8.99,
+     "p75": 13.61,
+     "providerCount": 15,
+     "index": 128.4034,
+     "linkPairs": 15,
      "withheldReason": null,
-     "receipt": "2026-W48",
-     "ageDays": 6
+     "receipt": "2026-W49",
+     "ageDays": 0
     }
    ],
    "receipts": {
-    "2026-W48": {
-     "weekStart": "2026-11-23",
-     "weekEnd": "2026-11-29",
+    "2026-W49": {
+     "weekStart": "2026-11-30",
+     "weekEnd": "2026-12-06",
      "vintage": "provisional",
      "status": "published",
      "methodologyVersion": "2026-11-04.1",
      "median": 11.49,
      "p25": 8.99,
-     "p75": 13.47,
+     "p75": 13.61,
      "providerCount": 15,
-     "index": 128.947,
-     "linkPairs": 14,
+     "index": 128.4034,
+     "linkPairs": 15,
      "withheldReason": null,
      "notConfirmed48h": 0,
      "included": [
@@ -334,7 +348,7 @@
        "provider": "Hyperstack",
        "providerId": "hyperstack",
        "value": 7.4,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.hyperstack.cloud/gpu-pricing",
        "quotes": 1
       },
@@ -342,7 +356,7 @@
        "provider": "Scaleway",
        "providerId": "scaleway",
        "value": 8.2177,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.scaleway.com/en/pricing/gpu/",
        "quotes": 1
       },
@@ -350,7 +364,7 @@
        "provider": "Crusoe",
        "providerId": "crusoe",
        "value": 8.96,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.crusoe.ai/cloud/pricing",
        "quotes": 1
       },
@@ -358,7 +372,7 @@
        "provider": "Daytona",
        "providerId": "daytona",
        "value": 8.99,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
        "quotes": 1
       },
@@ -366,7 +380,7 @@
        "provider": "Nebius",
        "providerId": "nebius",
        "value": 9.5,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://docs.nebius.com/compute/resources/pricing",
        "quotes": 1
       },
@@ -374,7 +388,7 @@
        "provider": "RunPod",
        "providerId": "runpod",
        "value": 10.49,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.runpod.io/pricing",
        "quotes": 1
       },
@@ -382,7 +396,7 @@
        "provider": "DigitalOcean",
        "providerId": "digitalocean",
        "value": 11.19,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.digitalocean.com/pricing/gpu-droplets",
        "quotes": 1
       },
@@ -390,7 +404,7 @@
        "provider": "Together AI",
        "providerId": "together",
        "value": 11.49,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.together.ai/pricing",
        "quotes": 1
       },
@@ -398,31 +412,31 @@
        "provider": "OVHcloud",
        "providerId": "ovh",
        "value": 12.4125,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.ovhcloud.com/en/public-cloud/prices/",
+       "quotes": 1
+      },
+      {
+       "provider": "Spheron",
+       "providerId": "spheron",
+       "value": 12.42,
+       "date": "2026-11-30",
+       "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
       {
        "provider": "Runcrate",
        "providerId": "runcrate",
        "value": 12.87,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.runcrate.ai/pricing",
-       "quotes": 1
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "value": 13.37,
-       "date": "2026-11-29",
-       "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
       {
        "provider": "Verda",
        "providerId": "datacrunch",
-       "value": 13.47,
-       "date": "2026-11-29",
+       "value": 13.61,
+       "date": "2026-11-30",
        "sourceUrl": "https://datacrunch.io/pricing",
        "quotes": 2
       },
@@ -430,7 +444,7 @@
        "provider": "Latitude.sh",
        "providerId": "latitude",
        "value": 16.0,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.latitude.sh/pricing",
        "quotes": 1
       },
@@ -438,7 +452,7 @@
        "provider": "Oracle Cloud",
        "providerId": "oracle",
        "value": 16.5,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD",
        "quotes": 2
       },
@@ -446,7 +460,7 @@
        "provider": "Google Cloud",
        "providerId": "gcp",
        "value": 21.5,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://cloud.google.com/products/compute/gpus-pricing?hl=en",
        "quotes": 1
       }
@@ -456,8 +470,8 @@
        "provider": "Verda",
        "providerId": "datacrunch",
        "market": "spot",
-       "value": 6.59,
-       "date": "2026-11-23",
+       "value": 6.33,
+       "date": "2026-11-30",
        "sourceUrl": "https://datacrunch.io/pricing",
        "rule": "market_not_on_demand"
       },
@@ -465,8 +479,8 @@
        "provider": "Verda",
        "providerId": "datacrunch",
        "market": "spot",
-       "value": 7.579,
-       "date": "2026-11-23",
+       "value": 7.28,
+       "date": "2026-11-30",
        "sourceUrl": "https://datacrunch.io/pricing",
        "rule": "market_not_on_demand"
       },
@@ -475,7 +489,7 @@
        "providerId": "daytona",
        "market": "spot",
        "value": 5.17,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
        "rule": "market_not_on_demand"
       },
@@ -484,7 +498,7 @@
        "providerId": "fal",
        "market": "serverless",
        "value": 12.99,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://fal.ai/pricing",
        "rule": "market_not_on_demand"
       },
@@ -493,7 +507,7 @@
        "providerId": "fireworks",
        "market": "serverless",
        "value": 15.0,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://fireworks.ai/pricing",
        "rule": "market_not_on_demand"
       },
@@ -502,7 +516,7 @@
        "providerId": "fireworks",
        "market": "serverless",
        "value": 20.0,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://fireworks.ai/pricing",
        "rule": "market_not_on_demand"
       },
@@ -510,8 +524,17 @@
        "provider": "Impossible Cloud",
        "providerId": "impossiblecloud",
        "market": "reserved",
+       "value": 5.0,
+       "date": "2026-11-30",
+       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Impossible Cloud",
+       "providerId": "impossiblecloud",
+       "market": "reserved",
        "value": 5.17,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
        "rule": "market_not_on_demand"
       },
@@ -519,8 +542,8 @@
        "provider": "Impossible Cloud",
        "providerId": "impossiblecloud",
        "market": "reserved",
-       "value": 5.34,
-       "date": "2026-11-23",
+       "value": 5.39,
+       "date": "2026-11-30",
        "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
        "rule": "market_not_on_demand"
       },
@@ -528,8 +551,26 @@
        "provider": "Impossible Cloud",
        "providerId": "impossiblecloud",
        "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-23",
+       "value": 5.67,
+       "date": "2026-11-30",
+       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Impossible Cloud",
+       "providerId": "impossiblecloud",
+       "market": "reserved",
+       "value": 6.12,
+       "date": "2026-11-30",
+       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Impossible Cloud",
+       "providerId": "impossiblecloud",
+       "market": "reserved",
+       "value": 6.45,
+       "date": "2026-11-30",
        "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
        "rule": "market_not_on_demand"
       },
@@ -538,7 +579,7 @@
        "providerId": "latitude",
        "market": "reserved",
        "value": 5.6,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.latitude.sh/pricing",
        "rule": "market_not_on_demand"
       },
@@ -547,7 +588,7 @@
        "providerId": "latitude",
        "market": "reserved",
        "value": 8.111111,
-       "date": "2026-11-23",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.latitude.sh/pricing",
        "rule": "market_not_on_demand"
       },
@@ -556,358 +597,7 @@
        "providerId": "lium",
        "market": "marketplace",
        "value": 9.0,
-       "date": "2026-11-23",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 6.99,
-       "date": "2026-11-23",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 7.5,
-       "date": "2026-11-23",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Modal",
-       "providerId": "modal",
-       "market": "serverless",
-       "value": 7.0992,
-       "date": "2026-11-23",
-       "sourceUrl": "https://modal.com/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "community",
-       "value": 6.94,
-       "date": "2026-11-23",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "serverless",
-       "value": 11.99,
-       "date": "2026-11-23",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "market": "spot",
-       "value": 5.87,
-       "date": "2026-11-23",
-       "sourceUrl": "https://www.spheron.network/pricing/",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Synteq",
-       "providerId": "synteq",
-       "market": "reserved",
-       "value": 6.239726,
-       "date": "2026-11-23",
-       "sourceUrl": "https://synteq.com/api/catalog/vps",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Together AI",
-       "providerId": "together",
-       "market": "spot",
-       "value": 5.75,
-       "date": "2026-11-23",
-       "sourceUrl": "https://www.together.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 6.59,
-       "date": "2026-11-24",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 7.579,
-       "date": "2026-11-24",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Daytona",
-       "providerId": "daytona",
-       "market": "spot",
-       "value": 5.17,
-       "date": "2026-11-24",
-       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "fal",
-       "providerId": "fal",
-       "market": "serverless",
-       "value": 12.99,
-       "date": "2026-11-24",
-       "sourceUrl": "https://fal.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 15.0,
-       "date": "2026-11-24",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 20.0,
-       "date": "2026-11-24",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.17,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.34,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 5.6,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 8.111111,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 4.0,
-       "date": "2026-11-24",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 6.99,
-       "date": "2026-11-24",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 7.5,
-       "date": "2026-11-24",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Modal",
-       "providerId": "modal",
-       "market": "serverless",
-       "value": 7.0992,
-       "date": "2026-11-24",
-       "sourceUrl": "https://modal.com/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "community",
-       "value": 6.94,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "serverless",
-       "value": 11.99,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "market": "spot",
-       "value": 9.61,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.spheron.network/pricing/",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Synteq",
-       "providerId": "synteq",
-       "market": "reserved",
-       "value": 6.239726,
-       "date": "2026-11-24",
-       "sourceUrl": "https://synteq.com/api/catalog/vps",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Together AI",
-       "providerId": "together",
-       "market": "spot",
-       "value": 5.75,
-       "date": "2026-11-24",
-       "sourceUrl": "https://www.together.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 6.655,
-       "date": "2026-11-25",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 7.653,
-       "date": "2026-11-25",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Daytona",
-       "providerId": "daytona",
-       "market": "spot",
-       "value": 5.17,
-       "date": "2026-11-25",
-       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "fal",
-       "providerId": "fal",
-       "market": "serverless",
-       "value": 12.99,
-       "date": "2026-11-25",
-       "sourceUrl": "https://fal.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 15.0,
-       "date": "2026-11-25",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 20.0,
-       "date": "2026-11-25",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.17,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 5.6,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 8.111111,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 8.0,
-       "date": "2026-11-25",
+       "date": "2026-11-30",
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
        "rule": "market_not_on_demand"
       },
@@ -915,359 +605,8 @@
        "provider": "Lium",
        "providerId": "lium",
        "market": "marketplace",
-       "value": 9.9,
-       "date": "2026-11-25",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Modal",
-       "providerId": "modal",
-       "market": "serverless",
-       "value": 7.0992,
-       "date": "2026-11-25",
-       "sourceUrl": "https://modal.com/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "community",
-       "value": 6.94,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "serverless",
-       "value": 11.99,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "market": "spot",
-       "value": 6.74,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.spheron.network/pricing/",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Synteq",
-       "providerId": "synteq",
-       "market": "reserved",
-       "value": 6.239726,
-       "date": "2026-11-25",
-       "sourceUrl": "https://synteq.com/api/catalog/vps",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Together AI",
-       "providerId": "together",
-       "market": "spot",
-       "value": 5.75,
-       "date": "2026-11-25",
-       "sourceUrl": "https://www.together.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 6.655,
-       "date": "2026-11-26",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 7.653,
-       "date": "2026-11-26",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Daytona",
-       "providerId": "daytona",
-       "market": "spot",
-       "value": 5.17,
-       "date": "2026-11-26",
-       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "fal",
-       "providerId": "fal",
-       "market": "serverless",
-       "value": 12.99,
-       "date": "2026-11-26",
-       "sourceUrl": "https://fal.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 15.0,
-       "date": "2026-11-26",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 20.0,
-       "date": "2026-11-26",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.17,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 5.6,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 8.111111,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 8.0,
-       "date": "2026-11-26",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 9.0,
-       "date": "2026-11-26",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 9.9,
-       "date": "2026-11-26",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 12.1,
-       "date": "2026-11-26",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 12.4,
-       "date": "2026-11-26",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 4.0,
-       "date": "2026-11-26",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Modal",
-       "providerId": "modal",
-       "market": "serverless",
-       "value": 7.0992,
-       "date": "2026-11-26",
-       "sourceUrl": "https://modal.com/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "community",
-       "value": 6.94,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "serverless",
-       "value": 11.99,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "market": "spot",
-       "value": 5.84,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.spheron.network/pricing/",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Synteq",
-       "providerId": "synteq",
-       "market": "reserved",
-       "value": 6.239726,
-       "date": "2026-11-26",
-       "sourceUrl": "https://synteq.com/api/catalog/vps",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Together AI",
-       "providerId": "together",
-       "market": "spot",
-       "value": 5.75,
-       "date": "2026-11-26",
-       "sourceUrl": "https://www.together.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 6.265,
-       "date": "2026-11-27",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 7.205,
-       "date": "2026-11-27",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Daytona",
-       "providerId": "daytona",
-       "market": "spot",
-       "value": 5.17,
-       "date": "2026-11-27",
-       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "fal",
-       "providerId": "fal",
-       "market": "serverless",
-       "value": 12.99,
-       "date": "2026-11-27",
-       "sourceUrl": "https://fal.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 15.0,
-       "date": "2026-11-27",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 20.0,
-       "date": "2026-11-27",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.17,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 5.6,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 8.111111,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 9.0,
-       "date": "2026-11-27",
+       "value": 11.8,
+       "date": "2026-11-30",
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
        "rule": "market_not_on_demand"
       },
@@ -1276,7 +615,7 @@
        "providerId": "lium",
        "market": "marketplace",
        "value": 11.9,
-       "date": "2026-11-27",
+       "date": "2026-11-30",
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
        "rule": "market_not_on_demand"
       },
@@ -1284,8 +623,8 @@
        "provider": "Lium",
        "providerId": "lium",
        "market": "marketplace",
-       "value": 12.1,
-       "date": "2026-11-27",
+       "value": 12.6,
+       "date": "2026-11-30",
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
        "rule": "market_not_on_demand"
       },
@@ -1294,439 +633,7 @@
        "providerId": "lium",
        "market": "spot",
        "value": 4.0,
-       "date": "2026-11-27",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 5.5,
-       "date": "2026-11-27",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 5.9,
-       "date": "2026-11-27",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 8.0,
-       "date": "2026-11-27",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Modal",
-       "providerId": "modal",
-       "market": "serverless",
-       "value": 7.0992,
-       "date": "2026-11-27",
-       "sourceUrl": "https://modal.com/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "community",
-       "value": 6.94,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "serverless",
-       "value": 13.99,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "market": "spot",
-       "value": 5.84,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.spheron.network/pricing/",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Synteq",
-       "providerId": "synteq",
-       "market": "reserved",
-       "value": 6.239726,
-       "date": "2026-11-27",
-       "sourceUrl": "https://synteq.com/api/catalog/vps",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Together AI",
-       "providerId": "together",
-       "market": "spot",
-       "value": 5.75,
-       "date": "2026-11-27",
-       "sourceUrl": "https://www.together.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 6.265,
-       "date": "2026-11-28",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 7.205,
-       "date": "2026-11-28",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Daytona",
-       "providerId": "daytona",
-       "market": "spot",
-       "value": 5.17,
-       "date": "2026-11-28",
-       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "fal",
-       "providerId": "fal",
-       "market": "serverless",
-       "value": 12.99,
-       "date": "2026-11-28",
-       "sourceUrl": "https://fal.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 15.0,
-       "date": "2026-11-28",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 20.0,
-       "date": "2026-11-28",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.17,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 5.6,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 8.111111,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 9.0,
-       "date": "2026-11-28",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 11.5,
-       "date": "2026-11-28",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 11.9,
-       "date": "2026-11-28",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 4.0,
-       "date": "2026-11-28",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 4.85,
-       "date": "2026-11-28",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 5.5,
-       "date": "2026-11-28",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Modal",
-       "providerId": "modal",
-       "market": "serverless",
-       "value": 7.0992,
-       "date": "2026-11-28",
-       "sourceUrl": "https://modal.com/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "community",
-       "value": 6.94,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "RunPod",
-       "providerId": "runpod",
-       "market": "serverless",
-       "value": 13.99,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.runpod.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Spheron",
-       "providerId": "spheron",
-       "market": "spot",
-       "value": 5.84,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.spheron.network/pricing/",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Synteq",
-       "providerId": "synteq",
-       "market": "reserved",
-       "value": 6.239726,
-       "date": "2026-11-28",
-       "sourceUrl": "https://synteq.com/api/catalog/vps",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Together AI",
-       "providerId": "together",
-       "market": "spot",
-       "value": 5.75,
-       "date": "2026-11-28",
-       "sourceUrl": "https://www.together.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 6.265,
-       "date": "2026-11-29",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "market": "spot",
-       "value": 7.205,
-       "date": "2026-11-29",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Daytona",
-       "providerId": "daytona",
-       "market": "spot",
-       "value": 5.17,
-       "date": "2026-11-29",
-       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "fal",
-       "providerId": "fal",
-       "market": "serverless",
-       "value": 12.99,
-       "date": "2026-11-29",
-       "sourceUrl": "https://fal.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 15.0,
-       "date": "2026-11-29",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Fireworks AI",
-       "providerId": "fireworks",
-       "market": "serverless",
-       "value": 20.0,
-       "date": "2026-11-29",
-       "sourceUrl": "https://fireworks.ai/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 5.17,
-       "date": "2026-11-29",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Impossible Cloud",
-       "providerId": "impossiblecloud",
-       "market": "reserved",
-       "value": 7.78,
-       "date": "2026-11-29",
-       "sourceUrl": "https://www.impossiblecloud.com/en-us/baremetal",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 5.6,
-       "date": "2026-11-29",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Latitude.sh",
-       "providerId": "latitude",
-       "market": "reserved",
-       "value": 8.111111,
-       "date": "2026-11-29",
-       "sourceUrl": "https://www.latitude.sh/pricing",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 9.0,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 11.3,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 11.5,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 11.9,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 12.4,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "marketplace",
-       "value": 12.5,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 4.0,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
        "rule": "market_not_on_demand"
       },
@@ -1735,16 +642,7 @@
        "providerId": "lium",
        "market": "spot",
        "value": 4.5,
-       "date": "2026-11-29",
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "rule": "market_not_on_demand"
-      },
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "market": "spot",
-       "value": 5.0,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
        "rule": "market_not_on_demand"
       },
@@ -1753,7 +651,7 @@
        "providerId": "modal",
        "market": "serverless",
        "value": 7.0992,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://modal.com/pricing",
        "rule": "market_not_on_demand"
       },
@@ -1762,7 +660,7 @@
        "providerId": "runpod",
        "market": "community",
        "value": 6.94,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.runpod.io/pricing",
        "rule": "market_not_on_demand"
       },
@@ -1771,7 +669,7 @@
        "providerId": "runpod",
        "market": "serverless",
        "value": 13.99,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.runpod.io/pricing",
        "rule": "market_not_on_demand"
       },
@@ -1780,7 +678,7 @@
        "providerId": "spheron",
        "market": "spot",
        "value": 5.84,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "rule": "market_not_on_demand"
       },
@@ -1789,7 +687,7 @@
        "providerId": "synteq",
        "market": "reserved",
        "value": 6.239726,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://synteq.com/api/catalog/vps",
        "rule": "market_not_on_demand"
       },
@@ -1798,17 +696,17 @@
        "providerId": "together",
        "market": "spot",
        "value": 5.75,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.together.ai/pricing",
        "rule": "market_not_on_demand"
       }
      ],
      "excludedQuoteRowsByMarket": {
-      "spot": 51,
-      "serverless": 35,
-      "reserved": 37,
-      "marketplace": 20,
-      "community": 7
+      "spot": 7,
+      "serverless": 5,
+      "reserved": 9,
+      "marketplace": 4,
+      "community": 1
      }
     }
    },

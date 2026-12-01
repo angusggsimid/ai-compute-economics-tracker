@@ -1,8 +1,8 @@
 {
  "name": "AI Compute Economics - provider coverage",
- "as_of": "2026-11-29",
+ "as_of": "2026-11-30",
  "methodology_version": "2026-11-04.1",
- "count": 40,
+ "count": 41,
  "providers": [
   {
    "id": "spheron",
@@ -28,7 +28,7 @@
    "cheapest": {
     "card": "RTX 4090",
     "market": "on_demand",
-    "usd_per_gpu_hour": 0.72,
+    "usd_per_gpu_hour": 0.48,
     "source_url": "https://www.spheron.network/pricing/"
    }
   },
@@ -78,12 +78,37 @@
     "marketplace",
     "spot"
    ],
-   "quotes": 15,
+   "quotes": 16,
    "cheapest": {
     "card": "RTX 4090",
     "market": "marketplace",
-    "usd_per_gpu_hour": 0.32,
+    "usd_per_gpu_hour": 0.35,
     "source_url": "https://lium.io/api/public/v1/nodes"
+   }
+  },
+  {
+   "id": "runcrate",
+   "name": "Runcrate",
+   "cards": [
+    "A100",
+    "B300",
+    "GH200",
+    "H100",
+    "H200",
+    "L40S",
+    "RTX 4090",
+    "RTX 5090",
+    "RTX PRO 6000"
+   ],
+   "markets": [
+    "on_demand"
+   ],
+   "quotes": 9,
+   "cheapest": {
+    "card": "RTX 4090",
+    "market": "on_demand",
+    "usd_per_gpu_hour": 0.55,
+    "source_url": "https://www.runcrate.ai/pricing"
    }
   },
   {
@@ -133,30 +158,6 @@
     "market": "on_demand",
     "usd_per_gpu_hour": 3.5,
     "source_url": "https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD"
-   }
-  },
-  {
-   "id": "runcrate",
-   "name": "Runcrate",
-   "cards": [
-    "A100",
-    "B300",
-    "H100",
-    "H200",
-    "L40S",
-    "RTX 4090",
-    "RTX 5090",
-    "RTX PRO 6000"
-   ],
-   "markets": [
-    "on_demand"
-   ],
-   "quotes": 8,
-   "cheapest": {
-    "card": "RTX 4090",
-    "market": "on_demand",
-    "usd_per_gpu_hour": 0.52,
-    "source_url": "https://www.runcrate.ai/pricing"
    }
   },
   {
@@ -225,7 +226,7 @@
    "cheapest": {
     "card": "A100",
     "market": "spot",
-    "usd_per_gpu_hour": 1.03575,
+    "usd_per_gpu_hour": 1.0345,
     "source_url": "https://datacrunch.io/pricing"
    }
   },
@@ -648,6 +649,25 @@
    }
   },
   {
+   "id": "impossiblecloud",
+   "name": "Impossible Cloud",
+   "cards": [
+    "B300",
+    "H100",
+    "H200"
+   ],
+   "markets": [
+    "reserved"
+   ],
+   "quotes": 3,
+   "cheapest": {
+    "card": "H200",
+    "market": "reserved",
+    "usd_per_gpu_hour": 3.885,
+    "source_url": "https://www.impossiblecloud.com/en-us/baremetal"
+   }
+  },
+  {
    "id": "latitude",
    "name": "Latitude.sh",
    "cards": [
@@ -780,6 +800,23 @@
    }
   },
   {
+   "id": "gpuwerk",
+   "name": "Gpuwerk",
+   "cards": [
+    "RTX 5090"
+   ],
+   "markets": [
+    "on_demand"
+   ],
+   "quotes": 1,
+   "cheapest": {
+    "card": "RTX 5090",
+    "market": "on_demand",
+    "usd_per_gpu_hour": 0.69,
+    "source_url": "https://gpuwerk.com/availability.txt"
+   }
+  },
+  {
    "id": "hetzner",
    "name": "Hetzner",
    "cards": [
@@ -811,23 +848,6 @@
     "market": "on_demand",
     "usd_per_gpu_hour": 2.99,
     "source_url": "https://hotaisle.xyz/pricing"
-   }
-  },
-  {
-   "id": "impossiblecloud",
-   "name": "Impossible Cloud",
-   "cards": [
-    "B300"
-   ],
-   "markets": [
-    "reserved"
-   ],
-   "quotes": 1,
-   "cheapest": {
-    "card": "B300",
-    "market": "reserved",
-    "usd_per_gpu_hour": 5.17,
-    "source_url": "https://www.impossiblecloud.com/en-us/baremetal"
    }
   },
   {

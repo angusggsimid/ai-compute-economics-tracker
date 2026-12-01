@@ -1,37 +1,37 @@
 {
  "id": "GH200",
  "slug": "gh200",
- "as_of": "2026-11-29",
+ "as_of": "2026-11-30",
  "methodology_version": "2026-11-04.1",
  "card": {
   "id": "GH200",
   "name": "GH200 96GB",
   "vramGb": 96,
   "family": "Hopper",
-  "asOf": "2026-11-29",
+  "asOf": "2026-11-30",
   "status": "live",
-  "median": 3.02,
-  "p25": null,
-  "p75": null,
+  "median": 3.015,
+  "p25": 2.63,
+  "p75": 5.695,
   "cheapest": 2.59,
   "cheapestProvider": "Lambda",
-  "providerCount": 3,
-  "change7dPct": 0.0,
+  "providerCount": 4,
+  "change7dPct": -0.17,
   "weeklyIndex": {
-   "weekStart": "2026-11-23",
-   "isoWeek": "2026-W48",
+   "weekStart": "2026-11-30",
+   "isoWeek": "2026-W49",
    "vintage": "provisional",
    "status": "thin",
    "methodologyVersion": "2026-11-04.1",
-   "median": 3.15,
-   "p25": 2.6975,
+   "median": 3.015,
+   "p25": 2.63,
    "p75": 5.695,
    "providerCount": 4,
-   "index": 121.0733,
+   "index": 118.2714,
    "linkPairs": 4,
    "withheldReason": null,
-   "receipt": "2026-W48",
-   "ageDays": 6
+   "receipt": "2026-W49",
+   "ageDays": 0
   },
   "monthly": [
    {
@@ -1943,25 +1943,38 @@
       "cheapestProvider": "Lambda",
       "cheapestProviderId": "lambda",
       "cheapestSourceUrl": "https://lambda.ai/instances"
+     },
+     {
+      "date": "2026-11-30",
+      "value": 3.015,
+      "p25": 2.63,
+      "p75": 5.695,
+      "providerCount": 4,
+      "quoteCount": 4,
+      "thin": false,
+      "cheapestValue": 2.59,
+      "cheapestProvider": "Lambda",
+      "cheapestProviderId": "lambda",
+      "cheapestSourceUrl": "https://lambda.ai/instances"
      }
     ],
     "latest": {
-     "date": "2026-11-29",
+     "date": "2026-11-30",
      "series": "on_demand",
-     "value": 3.02,
-     "p25": null,
-     "p75": null,
+     "value": 3.015,
+     "p25": 2.63,
+     "p75": 5.695,
      "low": 2.59,
      "high": 6.5,
-     "providerCount": 3,
-     "quoteCount": 3,
-     "thin": true,
-     "medianSynthetic": false,
+     "providerCount": 4,
+     "quoteCount": 4,
+     "thin": false,
+     "medianSynthetic": true,
      "cheapestProvider": "Lambda",
      "cheapestProviderId": "lambda",
      "cheapestValue": 2.59,
      "cheapestSourceUrl": "https://lambda.ai/instances",
-     "movingAverage30d": 2.996333,
+     "movingAverage30d": 3.005167,
      "offers": [
       {
        "provider": "Lambda",
@@ -1973,8 +1986,15 @@
       {
        "provider": "Spheron",
        "providerId": "spheron",
-       "value": 3.02,
+       "value": 2.75,
        "sourceUrl": "https://www.spheron.network/pricing/",
+       "quotes": 1
+      },
+      {
+       "provider": "Runcrate",
+       "providerId": "runcrate",
+       "value": 3.28,
+       "sourceUrl": "https://www.runcrate.ai/pricing",
        "quotes": 1
       },
       {
@@ -1986,10 +2006,10 @@
       }
      ]
     },
-    "change7dPct": 0.0,
-    "change7dBaseDate": "2026-11-21",
-    "coverageDays": 140,
-    "quoteRows": 421
+    "change7dPct": -0.17,
+    "change7dBaseDate": "2026-11-23",
+    "coverageDays": 141,
+    "quoteRows": 425
    },
    "spot": {
     "label": "Spot",
@@ -2335,13 +2355,26 @@
   {
    "isoWeek": "2026-W48",
    "weekStart": "2026-11-23",
-   "vintage": "provisional",
+   "vintage": "final",
    "status": "thin",
    "median": 3.15,
    "p25": 2.6975,
    "p75": 5.695,
    "providerCount": 4,
    "index": 121.0733,
+   "linkPairs": 4,
+   "withheldReason": null
+  },
+  {
+   "isoWeek": "2026-W49",
+   "weekStart": "2026-11-30",
+   "vintage": "provisional",
+   "status": "thin",
+   "median": 3.015,
+   "p25": 2.63,
+   "p75": 5.695,
+   "providerCount": 4,
+   "index": 118.2714,
    "linkPairs": 4,
    "withheldReason": null
   }
@@ -2353,8 +2386,8 @@
    "match_id": "gh200",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 3.02,
-   "own_providers": 3,
+   "own_median": 3.015,
+   "own_providers": 4,
    "own_thin": true,
    "ext_median": 3.195,
    "ext_providers": 4,
@@ -2374,9 +2407,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "ext_as_of": "2026-11-03",
-   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
   },
   {
    "card_id": "GH200",
@@ -2402,9 +2435,9 @@
    "overlap_providers": [],
    "coverage": "none",
    "comparable": false,
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "ext_as_of": "2026-11-03",
-   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
   },
   {
    "card_id": "GH200",
@@ -2430,9 +2463,9 @@
    "overlap_providers": [],
    "coverage": "none",
    "comparable": false,
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "ext_as_of": "2026-11-03",
-   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
   },
   {
    "card_id": "GH200",
@@ -2458,9 +2491,9 @@
    "overlap_providers": [],
    "coverage": "none",
    "comparable": false,
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "ext_as_of": "2026-11-03",
-   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
   },
   {
    "card_id": "GH200",
@@ -2486,9 +2519,9 @@
    "overlap_providers": [],
    "coverage": "none",
    "comparable": false,
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "ext_as_of": "2026-11-03",
-   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
   },
   {
    "card_id": "GH200",
@@ -2514,9 +2547,9 @@
    "overlap_providers": [],
    "coverage": "none",
    "comparable": false,
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "ext_as_of": "2026-11-03",
-   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+   "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
   }
  ],
  "external": {
@@ -2530,7 +2563,7 @@
   "methodology_version": "1.33.63",
   "data_updated_at": "2026-11-03T12:48:20.451387+00:00",
   "retrieved_at": "2026-11-04T09:12:14Z",
-  "as_of": "2026-11-29",
+  "as_of": "2026-11-30",
   "ext_as_of": "2026-11-03",
   "markets": {
    "on_demand": {
@@ -2545,7 +2578,7 @@
     "overlap_count": 2,
     "coverage": "thin",
     "comparable": false,
-    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
    },
    "spot": {
     "ext_gpu_id": "gh200",
@@ -2559,7 +2592,7 @@
     "overlap_count": 0,
     "coverage": "none",
     "comparable": false,
-    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
    },
    "reserved": {
     "ext_gpu_id": "gh200",
@@ -2573,7 +2606,7 @@
     "overlap_count": 0,
     "coverage": "none",
     "comparable": false,
-    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
    },
    "community": {
     "ext_gpu_id": "gh200",
@@ -2587,7 +2620,7 @@
     "overlap_count": 0,
     "coverage": "none",
     "comparable": false,
-    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
    },
    "marketplace": {
     "ext_gpu_id": "gh200",
@@ -2601,7 +2634,7 @@
     "overlap_count": 0,
     "coverage": "none",
     "comparable": false,
-    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
    },
    "serverless": {
     "ext_gpu_id": "gh200",
@@ -2615,7 +2648,7 @@
     "overlap_count": 0,
     "coverage": "none",
     "comparable": false,
-    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-29）。"
+    "note": "GH200 ext 仅 4 家可比 provider，只能作弱参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-11-30）。"
    }
   }
  }

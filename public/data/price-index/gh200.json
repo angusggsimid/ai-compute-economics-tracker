@@ -2,7 +2,7 @@
  "name": "AI Compute Economics - weekly GPU supply index",
  "description": "Weekly on-demand median per card, chain-linked base-100 over providers present in both weeks; one provider once per week. Weeks below the provider guard are withheld, not backfilled. Public receipts retain the latest published week only. Monthly values use a fixed pre-committed provider panel and a daily-frequency approximation; see monthly_method.",
  "unit": "USD per GPU per hour; base-100 index",
- "as_of": "2026-11-29",
+ "as_of": "2026-11-30",
  "methodology_version": "2026-11-04.1",
  "index_min_providers": 4,
  "index_publish_min": 8,
@@ -12,23 +12,23 @@
  "cards": {
   "GH200": {
    "name": "GH200 96GB",
-   "as_of": "2026-11-29",
+   "as_of": "2026-11-30",
    "min_providers": 4,
    "latest": {
-    "weekStart": "2026-11-23",
-    "isoWeek": "2026-W48",
+    "weekStart": "2026-11-30",
+    "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "thin",
     "methodologyVersion": "2026-11-04.1",
-    "median": 3.15,
-    "p25": 2.6975,
+    "median": 3.015,
+    "p25": 2.63,
     "p75": 5.695,
     "providerCount": 4,
-    "index": 121.0733,
+    "index": 118.2714,
     "linkPairs": 4,
     "withheldReason": null,
-    "receipt": "2026-W48",
-    "ageDays": 6
+    "receipt": "2026-W49",
+    "ageDays": 0
    },
    "weeks": [
     {
@@ -330,7 +330,7 @@
     {
      "weekStart": "2026-11-23",
      "isoWeek": "2026-W48",
-     "vintage": "provisional",
+     "vintage": "final",
      "status": "thin",
      "methodologyVersion": "2026-11-04.1",
      "median": 3.15,
@@ -339,23 +339,37 @@
      "providerCount": 4,
      "index": 121.0733,
      "linkPairs": 4,
-     "withheldReason": null,
-     "receipt": "2026-W48",
-     "ageDays": 6
-    }
-   ],
-   "receipts": {
-    "2026-W48": {
-     "weekStart": "2026-11-23",
-     "weekEnd": "2026-11-29",
+     "withheldReason": null
+    },
+    {
+     "weekStart": "2026-11-30",
+     "isoWeek": "2026-W49",
      "vintage": "provisional",
      "status": "thin",
      "methodologyVersion": "2026-11-04.1",
-     "median": 3.15,
-     "p25": 2.6975,
+     "median": 3.015,
+     "p25": 2.63,
      "p75": 5.695,
      "providerCount": 4,
-     "index": 121.0733,
+     "index": 118.2714,
+     "linkPairs": 4,
+     "withheldReason": null,
+     "receipt": "2026-W49",
+     "ageDays": 0
+    }
+   ],
+   "receipts": {
+    "2026-W49": {
+     "weekStart": "2026-11-30",
+     "weekEnd": "2026-12-06",
+     "vintage": "provisional",
+     "status": "thin",
+     "methodologyVersion": "2026-11-04.1",
+     "median": 3.015,
+     "p25": 2.63,
+     "p75": 5.695,
+     "providerCount": 4,
+     "index": 118.2714,
      "linkPairs": 4,
      "withheldReason": null,
      "notConfirmed48h": 0,
@@ -364,15 +378,15 @@
        "provider": "Lambda",
        "providerId": "lambda",
        "value": 2.59,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://lambda.ai/instances",
        "quotes": 1
       },
       {
        "provider": "Spheron",
        "providerId": "spheron",
-       "value": 3.02,
-       "date": "2026-11-29",
+       "value": 2.75,
+       "date": "2026-11-30",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
@@ -380,7 +394,7 @@
        "provider": "Runcrate",
        "providerId": "runcrate",
        "value": 3.28,
-       "date": "2026-11-28",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.runcrate.ai/pricing",
        "quotes": 1
       },
@@ -388,7 +402,7 @@
        "provider": "CoreWeave",
        "providerId": "coreweave",
        "value": 6.5,
-       "date": "2026-11-29",
+       "date": "2026-11-30",
        "sourceUrl": "https://www.coreweave.com/pricing",
        "quotes": 1
       }
