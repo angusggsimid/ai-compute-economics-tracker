@@ -2,7 +2,7 @@
  "name": "AI Compute Economics - weekly GPU supply index",
  "description": "Weekly on-demand median per card, chain-linked base-100 over providers present in both weeks; one provider once per week. Weeks below the provider guard are withheld, not backfilled. Public receipts retain the latest published week only. Monthly values use a fixed pre-committed provider panel and a daily-frequency approximation; see monthly_method.",
  "unit": "USD per GPU per hour; base-100 index",
- "as_of": "2026-11-30",
+ "as_of": "2026-12-01",
  "methodology_version": "2026-11-04.1",
  "index_min_providers": 4,
  "index_publish_min": 8,
@@ -12,7 +12,7 @@
  "cards": {
   "GH200": {
    "name": "GH200 96GB",
-   "as_of": "2026-11-30",
+   "as_of": "2026-12-01",
    "min_providers": 4,
    "latest": {
     "weekStart": "2026-11-30",
@@ -28,7 +28,7 @@
     "linkPairs": 4,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 0
+    "ageDays": 1
    },
    "weeks": [
     {
@@ -355,7 +355,7 @@
      "linkPairs": 4,
      "withheldReason": null,
      "receipt": "2026-W49",
-     "ageDays": 0
+     "ageDays": 1
     }
    ],
    "receipts": {
@@ -378,7 +378,7 @@
        "provider": "Lambda",
        "providerId": "lambda",
        "value": 2.59,
-       "date": "2026-11-30",
+       "date": "2026-12-01",
        "sourceUrl": "https://lambda.ai/instances",
        "quotes": 1
       },
@@ -386,7 +386,7 @@
        "provider": "Spheron",
        "providerId": "spheron",
        "value": 2.75,
-       "date": "2026-11-30",
+       "date": "2026-12-01",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
@@ -394,7 +394,7 @@
        "provider": "Runcrate",
        "providerId": "runcrate",
        "value": 3.28,
-       "date": "2026-11-30",
+       "date": "2026-12-01",
        "sourceUrl": "https://www.runcrate.ai/pricing",
        "quotes": 1
       },
@@ -402,7 +402,7 @@
        "provider": "CoreWeave",
        "providerId": "coreweave",
        "value": 6.5,
-       "date": "2026-11-30",
+       "date": "2026-12-01",
        "sourceUrl": "https://www.coreweave.com/pricing",
        "quotes": 1
       }
@@ -486,11 +486,29 @@
      "daysInMonth": 30,
      "coveragePct": 0.0,
      "status": "withheld",
-     "vintage": "provisional",
-     "isComplete": false,
+     "vintage": "final",
+     "isComplete": true,
      "withheldReason": "no provider met the 13/14-day panel test in 2026-10-18..2026-10-31",
      "methodologyVersion": "2026-11-04.1",
      "panel": []
+    },
+    {
+     "month": "2026-12",
+     "value": null,
+     "panelCount": 3,
+     "coverageDays": 0,
+     "daysInMonth": 31,
+     "coveragePct": 0.0,
+     "status": "withheld",
+     "vintage": "provisional",
+     "isComplete": false,
+     "withheldReason": "panel has 3 providers (needs >=8)",
+     "methodologyVersion": "2026-11-04.1",
+     "panel": [
+      "coreweave",
+      "lambda",
+      "spheron"
+     ]
     }
    ]
   }

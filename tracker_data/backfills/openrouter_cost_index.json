@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T16:00:15Z",
+  "generated_at": "2026-12-02T21:37:00Z",
   "window": {
     "start": "2025-12-01",
     "end": "2026-11-23",
@@ -14,13 +14,13 @@
   "sources": {
     "openrouter": {
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "cached_at": 1796139248978,
-      "raw_sha256": "sha256:f9ee75b912c8599d658ef17f58790f4ea4dc72197910cf3dbf459348bf0cf413",
+      "cached_at": 1796246901962,
+      "raw_sha256": "sha256:a5f987ee56e934cc3f39537e6ba92e885b0c817b07123a0d9ca2d4f0e8abfdfc",
       "upstream_complete_weeks": 52,
       "retained_complete_weeks": 52,
       "history_provenance": {
-        "retention_start": "2025-11-26",
-        "as_of_utc": "2026-12-01",
+        "retention_start": "2025-11-27",
+        "as_of_utc": "2026-12-02",
         "min_complete_weeks": 52,
         "prior_complete_weeks_in_window": 52,
         "upstream_complete_weeks": 52,
@@ -42,36 +42,27 @@
   "weeks": [
     {
       "date": "2025-12-01",
-      "total_tokens": 5167967353031.0,
-      "named_tokens": 2566063230027.0,
-      "named_coverage_pct": 49.65,
-      "price_mapped_coverage_pct": 44.28,
-      "weighted_input_usd_per_1m": 0.513135,
-      "weighted_output_usd_per_1m": 3.56469,
+      "total_tokens": 4141507804978.0,
+      "named_tokens": 1977036109480.0,
+      "named_coverage_pct": 47.74,
+      "price_mapped_coverage_pct": 40.01,
+      "weighted_input_usd_per_1m": 0.465248,
+      "weighted_output_usd_per_1m": 2.967984,
       "model_rows": [
         {
           "model": "x-ai/grok-code-fast-1",
           "provider": "x-ai",
-          "tokens": 738821156221.0,
-          "share_pct": 14.2962,
+          "tokens": 611728650439.0,
+          "share_pct": 14.7707,
           "input_usd_per_1m": null,
           "output_usd_per_1m": null,
           "matched_price_key": null
         },
         {
-          "model": "x-ai/grok-4.1-fast:free",
-          "provider": "x-ai",
-          "tokens": 372146641012.0,
-          "share_pct": 7.201,
-          "input_usd_per_1m": 0.0,
-          "output_usd_per_1m": 0.0,
-          "matched_price_key": "free_variant"
-        },
-        {
           "model": "anthropic/claude-4.5-sonnet-20250929",
           "provider": "anthropic",
-          "tokens": 364937409722.0,
-          "share_pct": 7.0615,
+          "tokens": 296170901547.0,
+          "share_pct": 7.1513,
           "input_usd_per_1m": null,
           "output_usd_per_1m": null,
           "matched_price_key": null
@@ -79,8 +70,8 @@
         {
           "model": "google/gemini-2.5-flash",
           "provider": "google",
-          "tokens": 339493157793.0,
-          "share_pct": 6.5692,
+          "tokens": 279178638292.0,
+          "share_pct": 6.741,
           "input_usd_per_1m": 0.3,
           "output_usd_per_1m": 2.5,
           "matched_price_key": "openrouter/google/gemini-2.5-flash"
@@ -88,26 +79,44 @@
         {
           "model": "anthropic/claude-4.5-opus-20251124",
           "provider": "anthropic",
-          "tokens": 184934473639.0,
-          "share_pct": 3.5785,
+          "tokens": 160994923608.0,
+          "share_pct": 3.8874,
           "input_usd_per_1m": null,
           "output_usd_per_1m": null,
           "matched_price_key": null
         },
         {
+          "model": "x-ai/grok-4.1-fast:free",
+          "provider": "x-ai",
+          "tokens": 154535784684.0,
+          "share_pct": 3.7314,
+          "input_usd_per_1m": 0.0,
+          "output_usd_per_1m": 0.0,
+          "matched_price_key": "free_variant"
+        },
+        {
           "model": "google/gemini-3-pro-preview-20251117",
           "provider": "google",
-          "tokens": 148026461017.0,
-          "share_pct": 2.8643,
+          "tokens": 125775495931.0,
+          "share_pct": 3.0369,
           "input_usd_per_1m": 2.0,
           "output_usd_per_1m": 12.0,
           "matched_price_key": "openrouter/google/gemini-3-pro-preview"
         },
         {
+          "model": "openai/gpt-oss-120b",
+          "provider": "openai",
+          "tokens": 119177271516.0,
+          "share_pct": 2.8776,
+          "input_usd_per_1m": 0.18,
+          "output_usd_per_1m": 0.7999999999999999,
+          "matched_price_key": "openrouter/openai/gpt-oss-120b"
+        },
+        {
           "model": "x-ai/grok-4-fast",
           "provider": "x-ai",
-          "tokens": 141142820658.0,
-          "share_pct": 2.7311,
+          "tokens": 117199213839.0,
+          "share_pct": 2.8299,
           "input_usd_per_1m": null,
           "output_usd_per_1m": null,
           "matched_price_key": null
@@ -115,20 +124,11 @@
         {
           "model": "google/gemini-2.0-flash-001",
           "provider": "google",
-          "tokens": 139621190041.0,
-          "share_pct": 2.7017,
+          "tokens": 112275229624.0,
+          "share_pct": 2.711,
           "input_usd_per_1m": 0.09999999999999999,
           "output_usd_per_1m": 0.39999999999999997,
           "matched_price_key": "openrouter/google/gemini-2.0-flash-001"
-        },
-        {
-          "model": "google/gemini-2.5-pro",
-          "provider": "google",
-          "tokens": 136939919924.0,
-          "share_pct": 2.6498,
-          "input_usd_per_1m": 1.25,
-          "output_usd_per_1m": 10.0,
-          "matched_price_key": "openrouter/google/gemini-2.5-pro"
         }
       ],
       "price_snapshot": {
@@ -5193,26 +5193,32 @@
     {
       "date": "2025-12-01",
       "provider": "x-ai",
-      "tokens": 1252110617891.0,
-      "share_pct": 24.2283
+      "tokens": 883463648962.0,
+      "share_pct": 21.3319
     },
     {
       "date": "2025-12-01",
       "provider": "anthropic",
-      "tokens": 549871883361.0,
-      "share_pct": 10.64
+      "tokens": 457165825155.0,
+      "share_pct": 11.0386
     },
     {
       "date": "2025-12-01",
       "provider": "google",
-      "tokens": 764080728775.0,
-      "share_pct": 14.7849
+      "tokens": 517229363847.0,
+      "share_pct": 12.4889
+    },
+    {
+      "date": "2025-12-01",
+      "provider": "openai",
+      "tokens": 119177271516.0,
+      "share_pct": 2.8776
     },
     {
       "date": "2025-12-01",
       "provider": "Others",
-      "tokens": 2601904123004.0,
-      "share_pct": 50.3468
+      "tokens": 2164471695498.0,
+      "share_pct": 52.2629
     },
     {
       "date": "2025-12-08",

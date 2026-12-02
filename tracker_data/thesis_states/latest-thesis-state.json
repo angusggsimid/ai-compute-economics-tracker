@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T16:01:46Z",
+  "generatedAt": "2026-12-02T21:38:28Z",
   "inputs": [
     "capex_official_history.json",
     "epoch_chip_sales.json",
@@ -19,7 +19,7 @@
   "clocks": [
     {
       "clock_id": "supply_price",
-      "stateBasis": "90D 确认窗口：B200、H200 家族涨幅 ≥15%（跨来源去重，≥2 家族达标）",
+      "stateBasis": "90D 确认窗口：B200、H100、H200 家族涨幅 ≥15%（跨来源去重，≥2 家族达标）",
       "title": "Supply Price",
       "natural_frequency": "daily",
       "state": "Confirmed",
@@ -34,15 +34,18 @@
         "面板构成变更",
         "价格与深度方向矛盾"
       ],
-      "next_proof_point": "订单簿深度已积累 82/20 有效日；面板 30D 变化每日更新。",
+      "next_proof_point": "订单簿深度已积累 83/20 有效日；面板 30D 变化每日更新。",
       "watch": {
         "loosening": {
           "triggered": false,
           "conditions": [
             {
               "condition": ">=2 个前沿 GPU 家族 30D 跌幅 >=10%（短线触发窗口 · 跨来源去重）",
-              "met": false,
-              "evidence": []
+              "met": true,
+              "evidence": [
+                "H100",
+                "H200"
+              ]
             },
             {
               "condition": "订单簿深度增长 >=10%",
@@ -82,54 +85,55 @@
         "looseningConfirmedFamilies": [],
         "intensifyingConfirmedFamilies": [
           "B200",
+          "H100",
           "H200"
         ],
         "frontierPanels": {
           "semi:B200": {
-            "days": 540,
-            "change30dPct": 3.51,
-            "change90dPct": 14.69
+            "days": 541,
+            "change30dPct": 5.75,
+            "change90dPct": 17.17
           },
           "semi:H100": {
-            "days": 1147,
-            "change30dPct": 2.95,
-            "change90dPct": 7.06
+            "days": 1148,
+            "change30dPct": 2.63,
+            "change90dPct": 7.67
           },
           "ornn:B200": {
-            "days": 192,
-            "change30dPct": -6.57,
-            "change90dPct": 35.63
+            "days": 193,
+            "change30dPct": -9.04,
+            "change90dPct": 31.23
           },
           "ornn:H100 SXM": {
-            "days": 192,
-            "change30dPct": 0.97,
-            "change90dPct": 9.06
+            "days": 193,
+            "change30dPct": -11.69,
+            "change90dPct": 3.61
           },
           "ornn:H200": {
-            "days": 192,
-            "change30dPct": -7.46,
-            "change90dPct": 34.27
+            "days": 193,
+            "change30dPct": -12.77,
+            "change90dPct": 49.89
           },
           "neocloud:B200": {
-            "days": 141,
-            "change30dPct": 0.0,
-            "change90dPct": 18.69
+            "days": 142,
+            "change30dPct": 6.25,
+            "change90dPct": 26.11
           },
           "neocloud:H100": {
-            "days": 141,
-            "change30dPct": -1.22,
-            "change90dPct": 13.75
+            "days": 142,
+            "change30dPct": -0.77,
+            "change90dPct": 20.47
           },
           "neocloud:H200": {
-            "days": 141,
-            "change30dPct": -5.67,
-            "change90dPct": 16.32
+            "days": 142,
+            "change30dPct": -1.32,
+            "change90dPct": 21.68
           }
         },
         "depth": {
-          "depthValidDates": 82,
-          "depthLatestTotalOffers": 374,
-          "depthGrowthPct": -7.93,
+          "depthValidDates": 83,
+          "depthLatestTotalOffers": 346,
+          "depthGrowthPct": -6.78,
           "depthWindowDays": 60
         },
         "h100Contract1yBands": [
@@ -169,7 +173,7 @@
     },
     {
       "clock_id": "capacity",
-      "stateBasis": "订单簿已积累 82 个有效日（≥10 达标，趋势可判）；最新 offers 374",
+      "stateBasis": "订单簿已积累 83 个有效日（≥10 达标，趋势可判）；最新 offers 346",
       "title": "Capacity & Utilization",
       "natural_frequency": "daily",
       "state": "Trend",
@@ -183,7 +187,7 @@
         "单一来源驱动",
         "GPU 构成漂移"
       ],
-      "next_proof_point": "积累订单簿至 10/20 有效日（当前 82）。",
+      "next_proof_point": "积累订单簿至 10/20 有效日（当前 83）。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -205,11 +209,11 @@
         }
       },
       "metrics": {
-        "depthValidDates": 82,
-        "latestTotalOffers": 374,
-        "depthGrowthPct": -7.93,
-        "latestGpuCapacity": 10188,
-        "providerSnapshotRows": 49407,
+        "depthValidDates": 83,
+        "latestTotalOffers": 346,
+        "depthGrowthPct": -6.78,
+        "latestGpuCapacity": 10056,
+        "providerSnapshotRows": 49957,
         "providersCovered": 43
       },
       "blockers": [],
@@ -259,9 +263,9 @@
         "completeWeeks": 52,
         "latestWeeklyTokens": 252183869880045.0,
         "weightedOutputPriceChange8wPct": -0.05,
-        "recentPriceCutModels": 101,
+        "recentPriceCutModels": 102,
         "otpiLabsCovered": 4,
-        "otpiLatestDate": "2026-11-30"
+        "otpiLatestDate": "2026-12-01"
       },
       "blockers": [
         "proxy_ceiling_requires_official_usage_for_inflection"

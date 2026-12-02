@@ -3,18 +3,18 @@
 > 每次刷新覆盖更新当月文件；历史轨迹见 history/ 目录。
 
 ## Supply Price — Confirmed（intensifying）
-- 下一个证明点：订单簿深度已积累 82/20 有效日；面板 30D 变化每日更新。
-- 关键指标：`{"chartReadyPanels": 8, "looseningConfirmedFamilies": [], "intensifyingConfirmedFamilies": ["B200", "H200"]}`
+- 下一个证明点：订单簿深度已积累 83/20 有效日；面板 30D 变化每日更新。
+- 关键指标：`{"chartReadyPanels": 8, "looseningConfirmedFamilies": [], "intensifyingConfirmedFamilies": ["B200", "H100", "H200"]}`
 - 阻塞项：无
 
 ## Capacity & Utilization — Trend
-- 下一个证明点：积累订单簿至 10/20 有效日（当前 82）。
-- 关键指标：`{"depthValidDates": 82, "latestTotalOffers": 374, "depthGrowthPct": -7.93, "latestGpuCapacity": 10188, "providerSnapshotRows": 49407, "providersCovered": 43}`
+- 下一个证明点：积累订单簿至 10/20 有效日（当前 83）。
+- 关键指标：`{"depthValidDates": 83, "latestTotalOffers": 346, "depthGrowthPct": -6.78, "latestGpuCapacity": 10056, "providerSnapshotRows": 49957, "providersCovered": 43}`
 - 阻塞项：无
 
 ## Demand & Unit Economics — Trend
 - 下一个证明点：获取官方 usage 授权或接入新的非 proxy 用量源；OTPI 继续按日累积。
-- 关键指标：`{"completeWeeks": 52, "latestWeeklyTokens": 252183869880045.0, "weightedOutputPriceChange8wPct": -0.05, "recentPriceCutModels": 101, "otpiLabsCovered": 4, "otpiLatestDate": "2026-11-30"}`
+- 关键指标：`{"completeWeeks": 52, "latestWeeklyTokens": 252183869880045.0, "weightedOutputPriceChange8wPct": -0.05, "recentPriceCutModels": 102, "otpiLabsCovered": 4, "otpiLatestDate": "2026-12-01"}`
 - 阻塞项：['proxy_ceiling_requires_official_usage_for_inflection']
 
 ## Commitment & Monetization — Inflection Watch（intensifying）
