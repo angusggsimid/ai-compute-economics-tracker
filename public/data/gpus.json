@@ -1,6 +1,6 @@
 {
  "name": "AI Compute Economics - GPU landscape",
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "methodology_version": "2026-11-04.1",
  "min_providers": 4,
  "count": 11,
@@ -10,15 +10,15 @@
    "name": "H100 80GB",
    "vram_gb": 80,
    "family": "Hopper",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 3.68,
-   "p25": 3.1975,
-   "p75": 4.8945,
+   "median": 3.49,
+   "p25": 3.09,
+   "p75": 4.595,
    "cheapest": 1.8,
    "cheapest_provider": "Hyper.ai",
-   "provider_count": 26,
-   "change_7d_pct": 0.0,
+   "provider_count": 25,
+   "change_7d_pct": -1.27,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
@@ -26,14 +26,14 @@
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
     "median": 3.68,
-    "p25": 3.1975,
+    "p25": 3.14,
     "p75": 4.8945,
     "providerCount": 26,
-    "index": 113.5023,
+    "index": 113.403,
     "linkPairs": 26,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -175,13 +175,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 25,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "aws",
@@ -218,14 +218,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 3.68,
-     "p25": 3.1975,
-     "p75": 4.8945,
+     "median": 3.49,
+     "p25": 3.09,
+     "p75": 4.595,
      "cheapest": 1.8,
      "cheapest_provider": "Hyper.ai",
-     "provider_count": 26,
+     "provider_count": 25,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -369,7 +369,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        2.89,
@@ -475,6 +476,7 @@
        1.99,
        1.99,
        1.99,
+       1.8,
        1.8,
        1.8,
        1.8,
@@ -619,6 +621,7 @@
        "voltagepark",
        "voltagepark",
        "voltagepark",
+       "hyperai",
        "hyperai",
        "hyperai",
        "hyperai",
@@ -809,6 +812,7 @@
        5,
        5,
        5,
+       5,
        5
       ]
      }
@@ -819,13 +823,13 @@
      "risk": "high",
      "price_scope": "rate_card",
      "median": 2.385,
-     "p25": 1.9775,
+     "p25": 2.0,
      "p75": 3.4787,
-     "cheapest": 1.418336,
-     "cheapest_provider": "Azure",
+     "cheapest": 1.39,
+     "cheapest_provider": "Lium",
      "provider_count": 10,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -967,7 +971,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.40298,
@@ -1109,7 +1114,8 @@
        1.418336,
        1.418336,
        1.418336,
-       1.418336
+       1.418336,
+       1.39
       ],
       "provider_ids": [
        "azure",
@@ -1251,7 +1257,8 @@
        "azure",
        "azure",
        "azure",
-       "azure"
+       "azure",
+       "lium"
       ],
       "source_urls": [
        "https://prices.azure.com/api/retail/prices",
@@ -1398,7 +1405,8 @@
        0,
        0,
        0,
-       0
+       0,
+       2
       ]
      }
     },
@@ -1407,14 +1415,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 2.235,
+     "median": 1.839446,
      "p25": null,
      "p75": null,
      "cheapest": 1.179452,
      "cheapest_provider": "Latitude.sh",
-     "provider_count": 3,
+     "provider_count": 2,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -1468,9 +1476,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       1.179452,
        1.179452,
        1.179452,
        1.179452,
@@ -1525,6 +1535,7 @@
        1.179452
       ],
       "provider_ids": [
+       "latitude",
        "latitude",
        "latitude",
        "latitude",
@@ -1633,6 +1644,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -1649,7 +1661,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -1793,9 +1805,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       1.99,
        1.99,
        1.99,
        1.99,
@@ -2081,12 +2095,14 @@
        "runpod",
        "runpod",
        "runpod",
+       "runpod",
        "runpod"
       ],
       "source_urls": [
        "https://www.runpod.io/pricing"
       ],
       "source_idx": [
+       0,
        0,
        0,
        0,
@@ -2437,13 +2453,13 @@
      "risk": "medium",
      "price_scope": "serverless",
      "median": 4.995,
-     "p25": 3.5361,
+     "p25": 3.6216,
      "p75": 6.3475,
      "cheapest": 2.5,
      "cheapest_provider": "Koyeb",
      "provider_count": 8,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -2585,7 +2601,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        3.9492,
@@ -2601,6 +2618,7 @@
        3.9492,
        3.9492,
        3.9492,
+       2.5,
        2.5,
        2.5,
        2.5,
@@ -2743,6 +2761,7 @@
        "modal",
        "modal",
        "modal",
+       "koyeb",
        "koyeb",
        "koyeb",
        "koyeb",
@@ -3015,6 +3034,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -3026,30 +3046,30 @@
    "name": "H200 141GB",
    "vram_gb": 141,
    "family": "Hopper",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 5.175,
-   "p25": 4.5225,
-   "p75": 6.4895,
+   "median": 5.13,
+   "p25": 4.565,
+   "p75": 6.654,
    "cheapest": 3.2,
    "cheapest_provider": "GMI Cloud",
-   "provider_count": 18,
-   "change_7d_pct": 5.72,
+   "provider_count": 17,
+   "change_7d_pct": 4.8,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
-    "median": 5.175,
-    "p25": 4.5225,
-    "p75": 6.4895,
+    "median": 5.265,
+    "p25": 4.5775,
+    "p75": 6.507,
     "providerCount": 18,
-    "index": 111.4624,
+    "index": 112.4334,
     "linkPairs": 18,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -3173,13 +3193,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 17,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "aws",
@@ -3208,14 +3228,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 5.175,
-     "p25": 4.5225,
-     "p75": 6.4895,
+     "median": 5.13,
+     "p25": 4.565,
+     "p75": 6.654,
      "cheapest": 3.2,
      "cheapest_provider": "GMI Cloud",
-     "provider_count": 18,
+     "provider_count": 17,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -3359,7 +3379,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        3.79,
@@ -3476,6 +3497,7 @@
        3.14,
        3.14,
        3.14,
+       3.2,
        3.2,
        3.2,
        3.2,
@@ -3620,6 +3642,7 @@
        "primeintellect",
        "primeintellect",
        "primeintellect",
+       "gmicloud",
        "gmicloud",
        "gmicloud",
        "gmicloud",
@@ -3798,6 +3821,7 @@
        3,
        3,
        3,
+       3,
        3
       ]
      }
@@ -3807,14 +3831,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "rate_card",
-     "median": 3.32,
-     "p25": 2.935,
-     "p75": 4.554,
+     "median": 3.4535,
+     "p25": 2.9675,
+     "p75": 4.509,
      "cheapest": 2.87,
      "cheapest_provider": "Daytona",
-     "provider_count": 5,
+     "provider_count": 6,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -3944,7 +3968,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        3.31,
@@ -4073,6 +4098,7 @@
        2.87,
        2.87,
        1.98,
+       2.87,
        2.87,
        2.87
       ],
@@ -4203,6 +4229,7 @@
        "daytona",
        "daytona",
        "lium",
+       "daytona",
        "daytona",
        "daytona"
       ],
@@ -4341,6 +4368,7 @@
        3,
        4,
        3,
+       3,
        3
       ]
      }
@@ -4350,14 +4378,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 3.3375,
+     "median": 2.79,
      "p25": null,
      "p75": null,
      "cheapest": 2.79,
      "cheapest_provider": "Hyperstack",
-     "provider_count": 2,
+     "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -4411,9 +4439,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       2.79,
        2.79,
        2.79,
        2.79,
@@ -4468,6 +4498,7 @@
        2.79
       ],
       "provider_ids": [
+       "hyperstack",
        "hyperstack",
        "hyperstack",
        "hyperstack",
@@ -4576,6 +4607,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -4592,7 +4624,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -4736,9 +4768,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       3.59,
        3.59,
        3.59,
        3.59,
@@ -5024,12 +5058,14 @@
        "runpod",
        "runpod",
        "runpod",
+       "runpod",
        "runpod"
       ],
       "source_urls": [
        "https://www.runpod.io/pricing"
       ],
       "source_idx": [
+       0,
        0,
        0,
        0,
@@ -5180,14 +5216,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 4.757,
+     "median": 5.34,
      "p25": null,
      "p75": null,
-     "cheapest": 3.65,
+     "cheapest": 4.0,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-09",
@@ -5235,7 +5271,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        5.75,
@@ -5283,9 +5320,11 @@
        2.99,
        3.5,
        2.99,
-       3.65
+       3.65,
+       4.0
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -5382,6 +5421,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -5398,7 +5438,7 @@
      "cheapest_provider": "Koyeb",
      "provider_count": 7,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -5540,7 +5580,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        4.5,
@@ -5556,6 +5597,7 @@
        4.5,
        4.5,
        4.5,
+       3.0,
        3.0,
        3.0,
        3.0,
@@ -5698,6 +5740,7 @@
        "fal",
        "fal",
        "fal",
+       "koyeb",
        "koyeb",
        "koyeb",
        "koyeb",
@@ -5970,6 +6013,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -5981,30 +6025,30 @@
    "name": "B200 192GB",
    "vram_gb": 192,
    "family": "Blackwell",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 8.795,
-   "p25": 7.5775,
-   "p75": 10.79325,
+   "median": 8.5,
+   "p25": 7.49,
+   "p75": 10.09,
    "cheapest": 5.0,
    "cheapest_provider": "GMI Cloud",
-   "provider_count": 12,
-   "change_7d_pct": 2.87,
+   "provider_count": 11,
+   "change_7d_pct": -0.58,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
-    "median": 8.795,
+    "median": 8.55,
     "p25": 7.5775,
-    "p75": 10.79325,
+    "p75": 9.89,
     "providerCount": 12,
-    "index": 115.9934,
+    "index": 113.4557,
     "linkPairs": 12,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -6111,13 +6155,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 11,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "coreweave",
@@ -6140,14 +6184,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 8.795,
-     "p25": 7.5775,
-     "p75": 10.79325,
+     "median": 8.5,
+     "p25": 7.49,
+     "p75": 10.09,
      "cheapest": 5.0,
      "cheapest_provider": "GMI Cloud",
-     "provider_count": 12,
+     "provider_count": 11,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -6291,7 +6335,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        5.89,
@@ -6408,6 +6453,7 @@
        3.49,
        3.49,
        3.49,
+       5.0,
        5.0,
        5.0,
        5.0,
@@ -6552,6 +6598,7 @@
        "primeintellect",
        "primeintellect",
        "primeintellect",
+       "gmicloud",
        "gmicloud",
        "gmicloud",
        "gmicloud",
@@ -6729,6 +6776,7 @@
        3,
        3,
        3,
+       3,
        3
       ]
      }
@@ -6738,14 +6786,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "rate_card",
-     "median": 4.997,
-     "p25": 4.3,
-     "p75": 5.35,
+     "median": 4.8475,
+     "p25": 4.025,
+     "p75": 5.2774,
      "cheapest": 3.2,
      "cheapest_provider": "Vultr",
-     "provider_count": 7,
+     "provider_count": 6,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -6875,9 +6923,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       3.2,
        3.2,
        3.2,
        3.2,
@@ -7008,6 +7058,7 @@
        3.2
       ],
       "provider_ids": [
+       "vultr",
        "vultr",
        "vultr",
        "vultr",
@@ -7268,6 +7319,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -7284,7 +7336,7 @@
      "cheapest_provider": "Hyperstack",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -7338,7 +7390,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        5.1,
@@ -7370,6 +7423,7 @@
        4.210526,
        4.210526,
        4.210526,
+       5.1,
        5.1,
        5.1,
        5.1,
@@ -7424,6 +7478,7 @@
        "impossiblecloud",
        "impossiblecloud",
        "impossiblecloud",
+       "hyperstack",
        "hyperstack",
        "hyperstack",
        "hyperstack",
@@ -7504,6 +7559,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -7520,7 +7576,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -7664,9 +7720,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       5.98,
        5.98,
        5.98,
        5.98,
@@ -7952,12 +8010,14 @@
        "runpod",
        "runpod",
        "runpod",
+       "runpod",
        "runpod"
       ],
       "source_urls": [
        "https://www.runpod.io/pricing"
       ],
       "source_idx": [
+       0,
        0,
        0,
        0,
@@ -8108,14 +8168,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 6.225,
+     "median": 6.98,
      "p25": null,
      "p75": null,
-     "cheapest": 6.0,
+     "cheapest": 6.57,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-08",
@@ -8163,7 +8223,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        5.4,
@@ -8211,9 +8272,11 @@
        4.5,
        6.4,
        6.0,
-       6.0
+       6.0,
+       6.57
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -8310,6 +8373,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -8326,7 +8390,7 @@
      "cheapest_provider": "Koyeb",
      "provider_count": 7,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -8468,7 +8532,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        6.2496,
@@ -8484,6 +8549,7 @@
        6.2496,
        6.2496,
        6.2496,
+       5.5,
        5.5,
        5.5,
        5.5,
@@ -8626,6 +8692,7 @@
        "modal",
        "modal",
        "modal",
+       "koyeb",
        "koyeb",
        "koyeb",
        "koyeb",
@@ -8898,6 +8965,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -8909,30 +8977,30 @@
    "name": "B300 288GB",
    "vram_gb": 288,
    "family": "Blackwell",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 11.49,
-   "p25": 9.5,
-   "p75": 14.03,
-   "cheapest": 8.1705,
+   "median": 11.4,
+   "p25": 9.9,
+   "p75": 14.17,
+   "cheapest": 8.1803,
    "cheapest_provider": "Scaleway",
    "provider_count": 15,
-   "change_7d_pct": 1.41,
+   "change_7d_pct": 0.53,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
-    "median": 11.49,
-    "p25": 9.5,
-    "p75": 14.03,
+    "median": 11.4,
+    "p25": 9.9,
+    "p75": 14.17,
     "providerCount": 15,
-    "index": 131.9081,
+    "index": 131.4429,
     "linkPairs": 15,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -9032,13 +9100,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 10,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "crusoe",
@@ -9060,14 +9128,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 11.49,
-     "p25": 9.5,
-     "p75": 14.03,
-     "cheapest": 8.1705,
+     "median": 11.4,
+     "p25": 9.9,
+     "p75": 14.17,
+     "cheapest": 8.1803,
      "cheapest_provider": "Scaleway",
      "provider_count": 15,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -9197,7 +9265,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        7.39,
@@ -9327,7 +9396,8 @@
        7.4,
        7.4,
        7.4,
-       8.1705
+       8.1705,
+       8.1803
       ],
       "provider_ids": [
        "runpod",
@@ -9457,6 +9527,7 @@
        "hyperstack",
        "hyperstack",
        "hyperstack",
+       "scaleway",
        "scaleway"
       ],
       "source_urls": [
@@ -9594,6 +9665,7 @@
        3,
        3,
        3,
+       4,
        4
       ]
      }
@@ -9604,13 +9676,13 @@
      "risk": "high",
      "price_scope": "rate_card",
      "median": 5.75,
-     "p25": 4.835,
-     "p75": 6.42725,
+     "p25": 4.585,
+     "p75": 6.47725,
      "cheapest": 4.0,
      "cheapest_provider": "Lium",
      "provider_count": 5,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -9733,7 +9805,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        5.81,
@@ -9851,6 +9924,7 @@
        5.17,
        4.0,
        5.17,
+       4.0,
        4.0,
        4.0,
        4.0,
@@ -9974,6 +10048,7 @@
        "daytona",
        "lium",
        "daytona",
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -10109,6 +10184,7 @@
        4,
        4,
        4,
+       4,
        4
       ]
      }
@@ -10118,14 +10194,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 6.239726,
+     "median": 6.54764,
      "p25": null,
      "p75": null,
-     "cheapest": 5.0,
-     "cheapest_provider": "Impossible Cloud",
-     "provider_count": 3,
+     "cheapest": 5.6,
+     "cheapest_provider": "Latitude.sh",
+     "provider_count": 2,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -10179,7 +10255,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        5.6,
@@ -10233,7 +10310,8 @@
        5.17,
        5.17,
        5.0,
-       5.0
+       5.0,
+       5.6
       ],
       "provider_ids": [
        "latitude",
@@ -10287,7 +10365,8 @@
        "impossiblecloud",
        "impossiblecloud",
        "impossiblecloud",
-       "impossiblecloud"
+       "impossiblecloud",
+       "latitude"
       ],
       "source_urls": [
        "https://www.latitude.sh/pricing",
@@ -10346,7 +10425,8 @@
        2,
        2,
        2,
-       2
+       2,
+       0
       ]
      }
     },
@@ -10362,7 +10442,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -10492,9 +10572,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       6.94,
        6.94,
        6.94,
        6.94,
@@ -10625,6 +10707,7 @@
        6.94
       ],
       "provider_ids": [
+       "runpod",
        "runpod",
        "runpod",
        "runpod",
@@ -10885,6 +10968,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -10894,14 +10978,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 11.9,
+     "median": 11.95,
      "p25": null,
      "p75": null,
      "cheapest": 9.0,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-08",
@@ -10944,7 +11028,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        12.95,
@@ -10987,9 +11072,11 @@
        9.0,
        9.0,
        9.0,
+       9.0,
        9.0
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -11076,6 +11163,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -11086,13 +11174,13 @@
      "risk": "medium",
      "price_scope": "serverless",
      "median": 13.49,
-     "p25": 8.5719,
+     "p25": 9.9894,
      "p75": 16.6225,
-     "cheapest": 7.0992,
+     "cheapest": 8.9892,
      "cheapest_provider": "Modal",
      "provider_count": 4,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -11222,7 +11310,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        7.0992,
@@ -11352,9 +11441,11 @@
        7.0992,
        7.0992,
        7.0992,
-       7.0992
+       7.0992,
+       8.9892
       ],
       "provider_ids": [
+       "modal",
        "modal",
        "modal",
        "modal",
@@ -11615,6 +11706,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -11626,15 +11718,15 @@
    "name": "A100 80GB",
    "vram_gb": 80,
    "family": "Ampere",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 2.145,
-   "p25": 1.55375,
-   "p75": 3.074448,
+   "median": 2.14,
+   "p25": 1.5425,
+   "p75": 3.078896,
    "cheapest": 0.89,
    "cheapest_provider": "JarvisLabs",
-   "provider_count": 18,
-   "change_7d_pct": 0.0,
+   "provider_count": 17,
+   "change_7d_pct": -0.23,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
@@ -11642,14 +11734,14 @@
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
     "median": 2.145,
-    "p25": 1.55375,
+    "p25": 1.55875,
     "p75": 3.074448,
     "providerCount": 18,
-    "index": 102.0115,
+    "index": 102.1203,
     "linkPairs": 18,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -11775,13 +11867,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 18,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "aws",
@@ -11811,14 +11903,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 2.145,
-     "p25": 1.55375,
-     "p75": 3.074448,
+     "median": 2.14,
+     "p25": 1.5425,
+     "p75": 3.078896,
      "cheapest": 0.89,
      "cheapest_provider": "JarvisLabs",
-     "provider_count": 18,
+     "provider_count": 17,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -11962,7 +12054,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.39,
@@ -12078,6 +12171,7 @@
        1.09,
        1.09,
        1.09,
+       0.89,
        0.89,
        0.89,
        0.89,
@@ -12222,6 +12316,7 @@
        "thundercompute",
        "thundercompute",
        "thundercompute",
+       "jarvislabs",
        "jarvislabs",
        "jarvislabs",
        "jarvislabs",
@@ -12399,6 +12494,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -12409,13 +12505,13 @@
      "risk": "high",
      "price_scope": "rate_card",
      "median": 1.46,
-     "p25": 0.900904,
+     "p25": 0.903904,
      "p75": 1.845944,
      "cheapest": 0.67877,
      "cheapest_provider": "Azure",
      "provider_count": 5,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -12557,9 +12653,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       0.67877,
        0.67877,
        0.67877,
        0.67877,
@@ -12702,6 +12800,7 @@
        0.67877
       ],
       "provider_ids": [
+       "azure",
        "azure",
        "azure",
        "azure",
@@ -12986,6 +13085,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -13002,7 +13102,7 @@
      "cheapest_provider": "Hyperstack",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -13056,9 +13156,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       0.95,
        0.95,
        0.95,
        0.95,
@@ -13113,6 +13215,7 @@
        0.95
       ],
       "provider_ids": [
+       "hyperstack",
        "hyperstack",
        "hyperstack",
        "hyperstack",
@@ -13221,6 +13324,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -13237,7 +13341,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -13381,9 +13485,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       1.0,
        1.0,
        1.0,
        1.0,
@@ -13669,12 +13775,14 @@
        "runpod",
        "runpod",
        "runpod",
+       "runpod",
        "runpod"
       ],
       "source_urls": [
        "https://www.runpod.io/pricing"
       ],
       "source_idx": [
+       0,
        0,
        0,
        0,
@@ -13972,14 +14080,14 @@
      "status": "live",
      "risk": "medium",
      "price_scope": "serverless",
-     "median": 2.6443,
+     "median": 2.7145,
      "p25": 2.00505,
      "p75": 4.26,
      "cheapest": 1.6,
      "cheapest_provider": "Koyeb",
      "provider_count": 6,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -14121,7 +14229,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        2.0988,
@@ -14137,6 +14246,7 @@
        2.0988,
        2.0988,
        2.0988,
+       1.6,
        1.6,
        1.6,
        1.6,
@@ -14279,6 +14389,7 @@
        "modal",
        "modal",
        "modal",
+       "koyeb",
        "koyeb",
        "koyeb",
        "koyeb",
@@ -14551,6 +14662,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -14562,30 +14674,30 @@
    "name": "L40S 48GB",
    "vram_gb": 48,
    "family": "Ada",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 1.6013,
-   "p25": 1.35,
-   "p75": 2.079,
-   "cheapest": 0.55,
+   "median": 1.5866,
+   "p25": 1.0825,
+   "p75": 2.01225,
+   "cheapest": 0.63,
    "cheapest_provider": "Runcrate",
-   "provider_count": 15,
-   "change_7d_pct": -0.41,
+   "provider_count": 14,
+   "change_7d_pct": -1.54,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
-    "median": 1.6013,
-    "p25": 1.35,
+    "median": 1.6032,
+    "p25": 1.09,
     "p75": 2.079,
     "providerCount": 15,
-    "index": 104.5286,
+    "index": 103.3549,
     "linkPairs": 15,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -14699,13 +14811,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 15,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "aws",
@@ -14732,14 +14844,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 1.6013,
-     "p25": 1.35,
-     "p75": 2.079,
-     "cheapest": 0.55,
+     "median": 1.5866,
+     "p25": 1.0825,
+     "p75": 2.01225,
+     "cheapest": 0.63,
      "cheapest_provider": "Runcrate",
-     "provider_count": 15,
+     "provider_count": 14,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -14883,7 +14995,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.99,
@@ -15027,7 +15140,8 @@
        0.55,
        0.55,
        0.83,
-       0.55
+       0.55,
+       0.63
       ],
       "provider_ids": [
        "runpod",
@@ -15171,6 +15285,7 @@
        "runcrate",
        "runcrate",
        "spheron",
+       "runcrate",
        "runcrate"
       ],
       "source_urls": [
@@ -15321,6 +15436,7 @@
        3,
        3,
        2,
+       3,
        3
       ]
      }
@@ -15337,7 +15453,7 @@
      "cheapest_provider": "Verda",
      "provider_count": 3,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -15467,7 +15583,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.61,
@@ -15594,6 +15711,7 @@
        0.38,
        0.38,
        0.38,
+       1.04,
        1.04,
        1.04,
        1.04,
@@ -15724,6 +15842,7 @@
        "lium",
        "lium",
        "lium",
+       "datacrunch",
        "datacrunch",
        "datacrunch",
        "datacrunch",
@@ -15862,6 +15981,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -15889,7 +16009,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -16033,9 +16153,11 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
+       0.79,
        0.79,
        0.79,
        0.79,
@@ -16321,12 +16443,14 @@
        "runpod",
        "runpod",
        "runpod",
+       "runpod",
        "runpod"
       ],
       "source_urls": [
        "https://www.runpod.io/pricing"
       ],
       "source_idx": [
+       0,
        0,
        0,
        0,
@@ -16477,14 +16601,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 0.44,
+     "median": 0.45,
      "p25": null,
      "p75": null,
-     "cheapest": 0.38,
+     "cheapest": 0.44,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-09",
@@ -16517,7 +16641,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.38,
@@ -16550,9 +16675,11 @@
        0.38,
        0.38,
        0.5,
-       0.38
+       0.38,
+       0.44
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -16619,6 +16746,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -16628,14 +16756,14 @@
      "status": "live",
      "risk": "medium",
      "price_scope": "serverless",
-     "median": 1.9512,
+     "median": 1.971,
      "p25": 1.3878,
-     "p75": 3.1203,
+     "p75": 3.1302,
      "cheapest": 1.2,
      "cheapest_provider": "Koyeb",
      "provider_count": 4,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -16777,7 +16905,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.9512,
@@ -16793,6 +16922,7 @@
        1.9512,
        1.9512,
        1.9512,
+       1.2,
        1.2,
        1.2,
        1.2,
@@ -16935,6 +17065,7 @@
        "modal",
        "modal",
        "modal",
+       "koyeb",
        "koyeb",
        "koyeb",
        "koyeb",
@@ -17207,6 +17338,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -17218,30 +17350,30 @@
    "name": "RTX PRO 6000 96GB",
    "vram_gb": 96,
    "family": "Blackwell",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 2.29,
-   "p25": 2.025,
-   "p75": 3.08325,
+   "median": 2.39,
+   "p25": 1.95,
+   "p75": 3.2005,
    "cheapest": 0.8,
    "cheapest_provider": "Hyper.ai",
-   "provider_count": 14,
-   "change_7d_pct": -2.76,
+   "provider_count": 13,
+   "change_7d_pct": 2.36,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
-    "median": 2.29,
+    "median": 2.415,
     "p25": 2.025,
-    "p75": 3.08325,
+    "p75": 3.10575,
     "providerCount": 14,
-    "index": 112.1786,
+    "index": 113.3158,
     "linkPairs": 14,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -17348,13 +17480,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 14,
-     "coverageDays": 1,
+     "coverageDays": 2,
      "daysInMonth": 31,
-     "coveragePct": 3.2,
+     "coveragePct": 6.5,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 1/31 (3.2%) below 75% coverage",
+     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "coreweave",
@@ -17380,14 +17512,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 2.29,
-     "p25": 2.025,
-     "p75": 3.08325,
+     "median": 2.39,
+     "p25": 1.95,
+     "p75": 3.2005,
      "cheapest": 0.8,
      "cheapest_provider": "Hyper.ai",
-     "provider_count": 14,
+     "provider_count": 13,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -17531,7 +17663,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.49,
@@ -17637,6 +17770,7 @@
        1.09565,
        1.09565,
        1.09565,
+       0.8,
        0.8,
        0.8,
        0.8,
@@ -17781,6 +17915,7 @@
        "gcp",
        "gcp",
        "gcp",
+       "hyperai",
        "hyperai",
        "hyperai",
        "hyperai",
@@ -17969,6 +18104,7 @@
        3,
        3,
        3,
+       3,
        3
       ]
      }
@@ -17978,14 +18114,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "rate_card",
-     "median": 1.7,
-     "p25": 0.9791,
-     "p75": 1.91,
+     "median": 1.506,
+     "p25": 0.8036,
+     "p75": 1.8725,
      "cheapest": 0.4672,
      "cheapest_provider": "Google Cloud",
      "provider_count": 5,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-19",
@@ -18115,7 +18251,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.29,
@@ -18245,12 +18382,14 @@
        0.4672,
        0.4672,
        0.4672,
+       0.4672,
        0.4672
       ],
       "provider_ids": [
        "spheron",
        "spheron",
        "spheron",
+       "gcp",
        "gcp",
        "gcp",
        "gcp",
@@ -18510,6 +18649,7 @@
        2,
        2,
        2,
+       2,
        2
       ]
      }
@@ -18526,7 +18666,7 @@
      "cheapest_provider": "Synteq",
      "provider_count": 4,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -18580,11 +18720,13 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.3,
        1.3,
+       1.212329,
        1.212329,
        1.212329,
        1.212329,
@@ -18639,6 +18781,7 @@
       "provider_ids": [
        "hyperstack",
        "hyperstack",
+       "synteq",
        "synteq",
        "synteq",
        "synteq",
@@ -18746,6 +18889,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -18762,7 +18906,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -18906,10 +19050,12 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.5,
+       1.64,
        1.64,
        1.64,
        1.64,
@@ -19194,12 +19340,14 @@
        "runpod",
        "runpod",
        "runpod",
+       "runpod",
        "runpod"
       ],
       "source_urls": [
        "https://www.runpod.io/pricing"
       ],
       "source_idx": [
+       0,
        0,
        0,
        0,
@@ -19350,14 +19498,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 1.69,
+     "median": 1.7,
      "p25": null,
      "p75": null,
-     "cheapest": 1.49,
+     "cheapest": 1.59,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-08",
@@ -19401,7 +19549,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.19,
@@ -19445,9 +19594,11 @@
        1.49,
        1.39,
        1.39,
-       1.49
+       1.49,
+       1.59
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -19536,6 +19687,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -19545,14 +19697,14 @@
      "status": "live",
      "risk": "medium",
      "price_scope": "serverless",
-     "median": 3.0312,
+     "median": 3.3912,
      "p25": 2.3492,
      "p75": 3.845,
      "cheapest": 2.2,
      "cheapest_provider": "Koyeb",
      "provider_count": 5,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-07",
@@ -19694,7 +19846,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        2.99,
@@ -19710,6 +19863,7 @@
        2.99,
        2.99,
        2.99,
+       2.2,
        2.2,
        2.2,
        2.2,
@@ -19852,6 +20006,7 @@
        "fal",
        "fal",
        "fal",
+       "koyeb",
        "koyeb",
        "koyeb",
        "koyeb",
@@ -20124,6 +20279,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -20135,30 +20291,30 @@
    "name": "RTX 4090 24GB",
    "vram_gb": 24,
    "family": "Ada",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 0.59,
-   "p25": 0.435,
+   "median": 0.72,
+   "p25": 0.43,
    "p75": 0.94,
    "cheapest": 0.35,
    "cheapest_provider": "TensorDock",
    "provider_count": 5,
-   "change_7d_pct": -33.71,
+   "change_7d_pct": 24.14,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "thin",
     "methodologyVersion": "2026-11-04.1",
-    "median": 0.59,
-    "p25": 0.435,
+    "median": 0.72,
+    "p25": 0.43,
     "p75": 0.94,
     "providerCount": 5,
-    "index": 101.9618,
+    "index": 105.6931,
     "linkPairs": 5,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -20270,14 +20426,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 0.59,
-     "p25": 0.435,
+     "median": 0.72,
+     "p25": 0.43,
      "p75": 0.94,
      "cheapest": 0.35,
      "cheapest_provider": "TensorDock",
      "provider_count": 5,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -20421,7 +20577,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.69,
@@ -20438,6 +20595,7 @@
        0.53,
        0.53,
        0.53,
+       0.35,
        0.35,
        0.35,
        0.35,
@@ -20582,6 +20740,7 @@
        "spheron",
        "spheron",
        "spheron",
+       "tensordock",
        "tensordock",
        "tensordock",
        "tensordock",
@@ -20858,6 +21017,7 @@
        2,
        2,
        2,
+       2,
        2
       ]
      }
@@ -20867,14 +21027,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "rate_card",
-     "median": 0.57,
+     "median": 0.4825,
      "p25": null,
      "p75": null,
-     "cheapest": 0.57,
-     "cheapest_provider": "Daytona",
-     "provider_count": 1,
+     "cheapest": 0.39,
+     "cheapest_provider": "Lium",
+     "provider_count": 2,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-05",
@@ -20926,7 +21086,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.57,
@@ -20978,7 +21139,8 @@
        0.39,
        0.57,
        0.54,
-       0.57
+       0.57,
+       0.39
       ],
       "provider_ids": [
        "daytona",
@@ -21030,7 +21192,8 @@
        "lium",
        "daytona",
        "lium",
-       "daytona"
+       "daytona",
+       "lium"
       ],
       "source_urls": [
        "https://www.daytona.io/pricing",
@@ -21087,7 +21250,8 @@
        2,
        1,
        2,
-       1
+       1,
+       2
       ]
      }
     },
@@ -21114,7 +21278,7 @@
      "cheapest_provider": "Salad",
      "provider_count": 2,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -21258,7 +21422,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.34,
@@ -21309,6 +21474,7 @@
        0.204,
        0.204,
        0.204,
+       0.16,
        0.16,
        0.16,
        0.16,
@@ -21546,6 +21712,7 @@
        "salad",
        "salad",
        "salad",
+       "salad",
        "salad"
       ],
       "source_urls": [
@@ -21695,6 +21862,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -21704,14 +21872,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 0.45,
+     "median": 0.4,
      "p25": null,
      "p75": null,
-     "cheapest": 0.36,
+     "cheapest": 0.3,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-08",
@@ -21756,7 +21924,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.45,
@@ -21801,9 +21970,11 @@
        0.35,
        0.32,
        0.35,
-       0.36
+       0.36,
+       0.3
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -21894,6 +22065,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -21910,7 +22082,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -21964,7 +22136,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.1,
@@ -22018,9 +22191,11 @@
        1.34,
        1.34,
        1.34,
+       1.34,
        1.34
       ],
       "provider_ids": [
+       "runpod",
        "runpod",
        "runpod",
        "runpod",
@@ -22129,6 +22304,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -22140,30 +22316,30 @@
    "name": "RTX 5090 32GB",
    "vram_gb": 32,
    "family": "Blackwell",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 1.025,
+   "median": 0.875,
    "p25": 0.605,
-   "p75": 1.51,
+   "p75": 1.315,
    "cheapest": 0.35,
    "cheapest_provider": "Hyper.ai",
    "provider_count": 6,
-   "change_7d_pct": 31.41,
+   "change_7d_pct": 2.34,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "thin",
     "methodologyVersion": "2026-11-04.1",
-    "median": 1.025,
+    "median": 0.875,
     "p25": 0.605,
-    "p75": 1.51,
+    "p75": 1.315,
     "providerCount": 6,
-    "index": 114.8222,
+    "index": 103.0255,
     "linkPairs": 6,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -22272,14 +22448,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 1.025,
+     "median": 0.875,
      "p25": 0.605,
-     "p75": 1.51,
+     "p75": 1.315,
      "cheapest": 0.35,
      "cheapest_provider": "Hyper.ai",
      "provider_count": 6,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -22423,7 +22599,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.99,
@@ -22529,6 +22706,7 @@
        0.78,
        0.78,
        0.78,
+       0.35,
        0.35,
        0.35,
        0.35,
@@ -22673,6 +22851,7 @@
        "spheron",
        "spheron",
        "spheron",
+       "hyperai",
        "hyperai",
        "hyperai",
        "hyperai",
@@ -22861,6 +23040,7 @@
        3,
        3,
        3,
+       3,
        3
       ]
      }
@@ -22873,11 +23053,11 @@
      "median": 0.745,
      "p25": null,
      "p75": null,
-     "cheapest": 0.65,
+     "cheapest": 0.54,
      "cheapest_provider": "Lium",
      "provider_count": 2,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-05",
@@ -22929,7 +23109,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.74,
@@ -22981,7 +23162,8 @@
        0.73,
        0.4,
        0.58,
-       0.65
+       0.65,
+       0.54
       ],
       "provider_ids": [
        "daytona",
@@ -23004,6 +23186,7 @@
        "daytona",
        "lium",
        "daytona",
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -23090,6 +23273,7 @@
        2,
        2,
        2,
+       2,
        2
       ]
      }
@@ -23117,7 +23301,7 @@
      "cheapest_provider": "Salad",
      "provider_count": 2,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -23261,7 +23445,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.69,
@@ -23335,6 +23520,7 @@
        0.25,
        0.25,
        0.25,
+       0.1,
        0.1,
        0.1,
        0.1,
@@ -23549,6 +23735,7 @@
        "salad",
        "salad",
        "salad",
+       "salad",
        "salad"
       ],
       "source_urls": [
@@ -23698,6 +23885,7 @@
        1,
        1,
        1,
+       1,
        1
       ]
      }
@@ -23707,14 +23895,14 @@
      "status": "live",
      "risk": "high",
      "price_scope": "marketplace_floor",
-     "median": 0.7,
+     "median": 0.625,
      "p25": null,
      "p75": null,
-     "cheapest": 0.55,
+     "cheapest": 0.5,
      "cheapest_provider": "Lium",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-08",
@@ -23761,7 +23949,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        0.69,
@@ -23808,9 +23997,11 @@
        0.5,
        0.5,
        0.5,
-       0.55
+       0.55,
+       0.5
       ],
       "provider_ids": [
+       "lium",
        "lium",
        "lium",
        "lium",
@@ -23905,6 +24096,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -23921,7 +24113,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 1,
      "thin": true,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-10-03",
@@ -23975,7 +24167,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        1.58,
@@ -24029,9 +24222,11 @@
        1.89,
        1.89,
        1.89,
+       1.89,
        1.89
       ],
       "provider_ids": [
+       "runpod",
        "runpod",
        "runpod",
        "runpod",
@@ -24140,6 +24335,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -24151,7 +24347,7 @@
    "name": "MI300X 192GB",
    "vram_gb": 192,
    "family": "CDNA 3",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
    "median": 3.22,
    "p25": 2.54,
@@ -24174,7 +24370,7 @@
     "linkPairs": 6,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -24296,7 +24492,7 @@
      "cheapest_provider": "RunPod",
      "provider_count": 6,
      "thin": false,
-     "date": "2026-12-01",
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -24440,7 +24636,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        2.19,
@@ -24471,6 +24668,7 @@
        1.99,
        1.99,
        1.99,
+       2.39,
        2.39,
        2.39,
        2.39,
@@ -24615,6 +24813,7 @@
        "digitalocean",
        "digitalocean",
        "digitalocean",
+       "runpod",
        "runpod",
        "runpod",
        "runpod",
@@ -24876,6 +25075,7 @@
        0,
        0,
        0,
+       0,
        0
       ]
      }
@@ -24942,30 +25142,30 @@
    "name": "GH200 96GB",
    "vram_gb": 96,
    "family": "Hopper",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "status": "live",
-   "median": 3.015,
-   "p25": 2.63,
-   "p75": 5.695,
+   "median": 2.805,
+   "p25": null,
+   "p75": null,
    "cheapest": 2.59,
    "cheapest_provider": "Lambda",
-   "provider_count": 4,
-   "change_7d_pct": -0.17,
+   "provider_count": 2,
+   "change_7d_pct": -7.12,
    "weekly_index": {
     "weekStart": "2026-11-30",
     "isoWeek": "2026-W49",
     "vintage": "provisional",
     "status": "thin",
     "methodologyVersion": "2026-11-04.1",
-    "median": 3.015,
-    "p25": 2.63,
+    "median": 3.15,
+    "p25": 2.6975,
     "p75": 5.695,
     "providerCount": 4,
-    "index": 118.2714,
+    "index": 121.0733,
     "linkPairs": 4,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "monthly": [
     {
@@ -25073,14 +25273,14 @@
      "status": "live",
      "risk": "low",
      "price_scope": "rate_card",
-     "median": 3.015,
-     "p25": 2.63,
-     "p75": 5.695,
+     "median": 2.805,
+     "p25": null,
+     "p75": null,
      "cheapest": 2.59,
      "cheapest_provider": "Lambda",
-     "provider_count": 4,
-     "thin": false,
-     "date": "2026-12-01",
+     "provider_count": 2,
+     "thin": true,
+     "date": "2026-12-02",
      "cheapest_series": {
       "dates": [
        "2026-07-05",
@@ -25224,7 +25424,8 @@
        "2026-11-28",
        "2026-11-29",
        "2026-11-30",
-       "2026-12-01"
+       "2026-12-01",
+       "2026-12-02"
       ],
       "values": [
        2.29,
@@ -25368,6 +25569,7 @@
        2.59,
        2.59,
        2.59,
+       2.59,
        2.59
       ],
       "provider_ids": [
@@ -25388,6 +25590,7 @@
        "spheron",
        "spheron",
        "spheron",
+       "lambda",
        "lambda",
        "lambda",
        "lambda",
@@ -25611,6 +25814,7 @@
        0,
        0,
        0,
+       3,
        3,
        3,
        3,

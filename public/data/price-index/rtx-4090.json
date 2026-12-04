@@ -2,7 +2,7 @@
  "name": "AI Compute Economics - weekly GPU supply index",
  "description": "Weekly on-demand median per card, chain-linked base-100 over providers present in both weeks; one provider once per week. Weeks below the provider guard are withheld, not backfilled. Public receipts retain the latest published week only. Monthly values use a fixed pre-committed provider panel and a daily-frequency approximation; see monthly_method.",
  "unit": "USD per GPU per hour; base-100 index",
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "methodology_version": "2026-11-04.1",
  "index_min_providers": 4,
  "index_publish_min": 8,
@@ -12,7 +12,7 @@
  "cards": {
   "RTX 4090": {
    "name": "RTX 4090 24GB",
-   "as_of": "2026-12-01",
+   "as_of": "2026-12-02",
    "min_providers": 4,
    "latest": {
     "weekStart": "2026-11-30",
@@ -20,15 +20,15 @@
     "vintage": "provisional",
     "status": "thin",
     "methodologyVersion": "2026-11-04.1",
-    "median": 0.59,
-    "p25": 0.435,
+    "median": 0.72,
+    "p25": 0.43,
     "p75": 0.94,
     "providerCount": 5,
-    "index": 101.9618,
+    "index": 105.6931,
     "linkPairs": 5,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 1
+    "ageDays": 2
    },
    "weeks": [
     {
@@ -345,15 +345,15 @@
      "vintage": "provisional",
      "status": "thin",
      "methodologyVersion": "2026-11-04.1",
-     "median": 0.59,
-     "p25": 0.435,
+     "median": 0.72,
+     "p25": 0.43,
      "p75": 0.94,
      "providerCount": 5,
-     "index": 101.9618,
+     "index": 105.6931,
      "linkPairs": 5,
      "withheldReason": null,
      "receipt": "2026-W49",
-     "ageDays": 1
+     "ageDays": 2
     }
    ],
    "receipts": {
@@ -363,11 +363,11 @@
      "vintage": "provisional",
      "status": "thin",
      "methodologyVersion": "2026-11-04.1",
-     "median": 0.59,
-     "p25": 0.435,
+     "median": 0.72,
+     "p25": 0.43,
      "p75": 0.94,
      "providerCount": 5,
-     "index": 101.9618,
+     "index": 105.6931,
      "linkPairs": 5,
      "withheldReason": null,
      "notConfirmed48h": 0,
@@ -376,23 +376,23 @@
        "provider": "TensorDock",
        "providerId": "tensordock",
        "value": 0.35,
-       "date": "2026-12-01",
+       "date": "2026-12-02",
        "sourceUrl": "https://www.tensordock.com/cloud-gpus.html",
        "quotes": 1
       },
       {
        "provider": "Runcrate",
        "providerId": "runcrate",
-       "value": 0.52,
-       "date": "2026-12-01",
+       "value": 0.51,
+       "date": "2026-12-02",
        "sourceUrl": "https://www.runcrate.ai/pricing",
        "quotes": 1
       },
       {
        "provider": "Spheron",
        "providerId": "spheron",
-       "value": 0.59,
-       "date": "2026-12-01",
+       "value": 0.72,
+       "date": "2026-12-02",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
@@ -400,7 +400,7 @@
        "provider": "RunPod",
        "providerId": "runpod",
        "value": 0.89,
-       "date": "2026-12-01",
+       "date": "2026-12-02",
        "sourceUrl": "https://www.runpod.io/pricing",
        "quotes": 1
       },
@@ -408,7 +408,7 @@
        "provider": "Daytona",
        "providerId": "daytona",
        "value": 0.99,
-       "date": "2026-12-01",
+       "date": "2026-12-02",
        "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
        "quotes": 1
       }
@@ -674,13 +674,184 @@
        "date": "2026-12-01",
        "sourceUrl": "https://salad.com/pricing",
        "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Daytona",
+       "providerId": "daytona",
+       "market": "spot",
+       "value": 0.57,
+       "date": "2026-12-02",
+       "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.3,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.32,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.34,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.35,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.37,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.38,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.4,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.42,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.45,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.5,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.52,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.55,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.66,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "spot",
+       "value": 0.39,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "spot",
+       "value": 0.4,
+       "date": "2026-12-02",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "RunPod",
+       "providerId": "runpod",
+       "market": "community",
+       "value": 0.34,
+       "date": "2026-12-02",
+       "sourceUrl": "https://www.runpod.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "RunPod",
+       "providerId": "runpod",
+       "market": "serverless",
+       "value": 1.34,
+       "date": "2026-12-02",
+       "sourceUrl": "https://www.runpod.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Salad",
+       "providerId": "salad",
+       "market": "community",
+       "value": 0.16,
+       "date": "2026-12-02",
+       "sourceUrl": "https://salad.com/pricing",
+       "rule": "market_not_on_demand"
       }
      ],
      "excludedQuoteRowsByMarket": {
-      "spot": 3,
-      "marketplace": 20,
-      "community": 4,
-      "serverless": 2
+      "spot": 6,
+      "marketplace": 33,
+      "community": 6,
+      "serverless": 3
      }
     }
    },

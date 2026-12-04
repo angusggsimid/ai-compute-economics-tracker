@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T21:38:28Z",
+  "generatedAt": "2026-12-04T01:04:31Z",
   "inputs": [
     "capex_official_history.json",
     "epoch_chip_sales.json",
@@ -34,7 +34,7 @@
         "面板构成变更",
         "价格与深度方向矛盾"
       ],
-      "next_proof_point": "订单簿深度已积累 83/20 有效日；面板 30D 变化每日更新。",
+      "next_proof_point": "订单簿深度已积累 84/20 有效日；面板 30D 变化每日更新。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -90,14 +90,14 @@
         ],
         "frontierPanels": {
           "semi:B200": {
-            "days": 541,
-            "change30dPct": 5.75,
-            "change90dPct": 17.17
+            "days": 543,
+            "change30dPct": 5.55,
+            "change90dPct": 17.46
           },
           "semi:H100": {
-            "days": 1148,
-            "change30dPct": 2.63,
-            "change90dPct": 7.67
+            "days": 1150,
+            "change30dPct": 1.74,
+            "change90dPct": 7.36
           },
           "ornn:B200": {
             "days": 193,
@@ -115,25 +115,25 @@
             "change90dPct": 49.89
           },
           "neocloud:B200": {
-            "days": 142,
-            "change30dPct": 6.25,
-            "change90dPct": 26.11
+            "days": 143,
+            "change30dPct": 2.56,
+            "change90dPct": 21.66
           },
           "neocloud:H100": {
-            "days": 142,
-            "change30dPct": -0.77,
-            "change90dPct": 20.47
+            "days": 143,
+            "change30dPct": 7.26,
+            "change90dPct": 20.0
           },
           "neocloud:H200": {
-            "days": 142,
-            "change30dPct": -1.32,
-            "change90dPct": 21.68
+            "days": 143,
+            "change30dPct": 0.0,
+            "change90dPct": 21.45
           }
         },
         "depth": {
-          "depthValidDates": 83,
-          "depthLatestTotalOffers": 346,
-          "depthGrowthPct": -6.78,
+          "depthValidDates": 84,
+          "depthLatestTotalOffers": 345,
+          "depthGrowthPct": -5.91,
           "depthWindowDays": 60
         },
         "h100Contract1yBands": [
@@ -173,7 +173,7 @@
     },
     {
       "clock_id": "capacity",
-      "stateBasis": "订单簿已积累 83 个有效日（≥10 达标，趋势可判）；最新 offers 346",
+      "stateBasis": "订单簿已积累 84 个有效日（≥10 达标，趋势可判）；最新 offers 345",
       "title": "Capacity & Utilization",
       "natural_frequency": "daily",
       "state": "Trend",
@@ -187,7 +187,7 @@
         "单一来源驱动",
         "GPU 构成漂移"
       ],
-      "next_proof_point": "积累订单簿至 10/20 有效日（当前 83）。",
+      "next_proof_point": "积累订单簿至 10/20 有效日（当前 84）。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -209,11 +209,11 @@
         }
       },
       "metrics": {
-        "depthValidDates": 83,
-        "latestTotalOffers": 346,
-        "depthGrowthPct": -6.78,
-        "latestGpuCapacity": 10056,
-        "providerSnapshotRows": 49957,
+        "depthValidDates": 84,
+        "latestTotalOffers": 345,
+        "depthGrowthPct": -5.91,
+        "latestGpuCapacity": 10008,
+        "providerSnapshotRows": 50500,
         "providersCovered": 43
       },
       "blockers": [],
@@ -224,10 +224,10 @@
     },
     {
       "clock_id": "demand_unit_economics",
-      "stateBasis": "OpenRouter 用量 52 个完整周（已剔除抓取窗口起点的残周）达标（≥52）；但用量为公开 proxy——契约规定 proxy 不得升级 Inflection，封顶 Trend 属纪律而非保守",
+      "stateBasis": "OpenRouter 用量 51 个完整周（已剔除抓取窗口起点的残周）达标（≥52）；但用量为公开 proxy——契约规定 proxy 不得升级 Inflection，封顶 Trend 属纪律而非保守",
       "title": "Demand & Unit Economics",
       "natural_frequency": "weekly/event",
-      "state": "Trend",
+      "state": "Observing",
       "direction": null,
       "basis": "OpenRouter 完整周公开 proxy（封顶 Trend）+ 活跃模型牌价账本真实调价点 + Ornn OTPI 已实现 token 价。",
       "confirms": [
@@ -260,14 +260,15 @@
         }
       },
       "metrics": {
-        "completeWeeks": 52,
+        "completeWeeks": 51,
         "latestWeeklyTokens": 252183869880045.0,
         "weightedOutputPriceChange8wPct": -0.05,
-        "recentPriceCutModels": 102,
+        "recentPriceCutModels": 99,
         "otpiLabsCovered": 4,
-        "otpiLatestDate": "2026-12-01"
+        "otpiLatestDate": "2026-12-02"
       },
       "blockers": [
+        "incomplete_weeks_51_of_52",
         "proxy_ceiling_requires_official_usage_for_inflection"
       ],
       "sources": [
