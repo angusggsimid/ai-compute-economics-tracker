@@ -2,7 +2,7 @@
  "name": "AI Compute Economics - weekly GPU supply index",
  "description": "Weekly on-demand median per card, chain-linked base-100 over providers present in both weeks; one provider once per week. Weeks below the provider guard are withheld, not backfilled. Public receipts retain the latest published week only. Monthly values use a fixed pre-committed provider panel and a daily-frequency approximation; see monthly_method.",
  "unit": "USD per GPU per hour; base-100 index",
- "as_of": "2026-12-02",
+ "as_of": "2026-12-04",
  "methodology_version": "2026-11-04.1",
  "index_min_providers": 4,
  "index_publish_min": 8,
@@ -12,7 +12,7 @@
  "cards": {
   "A100": {
    "name": "A100 80GB",
-   "as_of": "2026-12-02",
+   "as_of": "2026-12-04",
    "min_providers": 4,
    "latest": {
     "weekStart": "2026-11-30",
@@ -20,15 +20,15 @@
     "vintage": "provisional",
     "status": "published",
     "methodologyVersion": "2026-11-04.1",
-    "median": 2.145,
-    "p25": 1.55875,
-    "p75": 3.074448,
-    "providerCount": 18,
-    "index": 102.1203,
-    "linkPairs": 18,
+    "median": 2.15,
+    "p25": 1.4475,
+    "p75": 3.078896,
+    "providerCount": 17,
+    "index": 100.24,
+    "linkPairs": 17,
     "withheldReason": null,
     "receipt": "2026-W49",
-    "ageDays": 2
+    "ageDays": 4
    },
    "weeks": [
     {
@@ -345,15 +345,15 @@
      "vintage": "provisional",
      "status": "published",
      "methodologyVersion": "2026-11-04.1",
-     "median": 2.145,
-     "p25": 1.55875,
-     "p75": 3.074448,
-     "providerCount": 18,
-     "index": 102.1203,
-     "linkPairs": 18,
+     "median": 2.15,
+     "p25": 1.4475,
+     "p75": 3.078896,
+     "providerCount": 17,
+     "index": 100.24,
+     "linkPairs": 17,
      "withheldReason": null,
      "receipt": "2026-W49",
-     "ageDays": 2
+     "ageDays": 4
     }
    ],
    "receipts": {
@@ -363,20 +363,20 @@
      "vintage": "provisional",
      "status": "published",
      "methodologyVersion": "2026-11-04.1",
-     "median": 2.145,
-     "p25": 1.55875,
-     "p75": 3.074448,
-     "providerCount": 18,
-     "index": 102.1203,
-     "linkPairs": 18,
+     "median": 2.15,
+     "p25": 1.4475,
+     "p75": 3.078896,
+     "providerCount": 17,
+     "index": 100.24,
+     "linkPairs": 17,
      "withheldReason": null,
-     "notConfirmed48h": 0,
+     "notConfirmed48h": 1,
      "included": [
       {
        "provider": "Thunder Compute",
        "providerId": "thundercompute",
        "value": 1.09,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://www.thundercompute.com/pricing",
        "quotes": 1
       },
@@ -384,23 +384,31 @@
        "provider": "JarvisLabs",
        "providerId": "jarvislabs",
        "value": 1.19,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://jarvislabs.ai/pricing",
        "quotes": 2
+      },
+      {
+       "provider": "Runcrate",
+       "providerId": "runcrate",
+       "value": 1.25,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.runcrate.ai/pricing",
+       "quotes": 1
       },
       {
        "provider": "Massed Compute",
        "providerId": "massedcompute",
        "value": 1.405,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://massedcompute.com/pricing",
        "quotes": 2
       },
       {
        "provider": "Spheron",
        "providerId": "spheron",
-       "value": 1.51,
-       "date": "2026-12-02",
+       "value": 1.49,
+       "date": "2026-12-04",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "quotes": 1
       },
@@ -421,26 +429,10 @@
        "quotes": 2
       },
       {
-       "provider": "Runcrate",
-       "providerId": "runcrate",
-       "value": 1.73,
-       "date": "2026-12-02",
-       "sourceUrl": "https://www.runcrate.ai/pricing",
-       "quotes": 1
-      },
-      {
-       "provider": "Verda",
-       "providerId": "datacrunch",
-       "value": 2.1395,
-       "date": "2026-12-02",
-       "sourceUrl": "https://datacrunch.io/pricing",
-       "quotes": 2
-      },
-      {
        "provider": "RunPod",
        "providerId": "runpod",
        "value": 2.14,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://www.runpod.io/pricing",
        "quotes": 2
       },
@@ -453,10 +445,18 @@
        "quotes": 2
       },
       {
+       "provider": "Verda",
+       "providerId": "datacrunch",
+       "value": 2.1695,
+       "date": "2026-12-04",
+       "sourceUrl": "https://datacrunch.io/pricing",
+       "quotes": 2
+      },
+      {
        "provider": "Vultr",
        "providerId": "vultr",
        "value": 2.397,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://api.vultr.com/v2/plans?type=all&per_page=500",
        "quotes": 1
       },
@@ -464,23 +464,15 @@
        "provider": "Lambda",
        "providerId": "lambda",
        "value": 2.59,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://lambda.ai/instances",
        "quotes": 2
-      },
-      {
-       "provider": "CoreWeave",
-       "providerId": "coreweave",
-       "value": 2.7,
-       "date": "2026-12-01",
-       "sourceUrl": "https://www.coreweave.com/pricing",
-       "quotes": 1
       },
       {
        "provider": "OVHcloud",
        "providerId": "ovh",
        "value": 3.07,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://www.ovhcloud.com/en/public-cloud/prices/",
        "quotes": 1
       },
@@ -488,7 +480,7 @@
        "provider": "AWS",
        "providerId": "aws",
        "value": 3.087793,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20(N.%20Virginia)/Linux/index.json",
        "quotes": 2
       },
@@ -496,7 +488,7 @@
        "provider": "Google Cloud",
        "providerId": "gcp",
        "value": 3.430994,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://cloud.google.com/products/compute/gpus-pricing?hl=en",
        "quotes": 2
       },
@@ -504,7 +496,7 @@
        "provider": "Azure",
        "providerId": "azure",
        "value": 3.673,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://prices.azure.com/api/retail/prices",
        "quotes": 3
       },
@@ -512,7 +504,7 @@
        "provider": "Oracle Cloud",
        "providerId": "oracle",
        "value": 4.0,
-       "date": "2026-12-02",
+       "date": "2026-12-04",
        "sourceUrl": "https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD",
        "quotes": 1
       }
@@ -832,6 +824,15 @@
        "date": "2026-12-01",
        "sourceUrl": "https://www.cerebrium.ai/pricing",
        "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "CoreWeave",
+       "providerId": "coreweave",
+       "market": "on_demand",
+       "value": 2.7,
+       "date": "2026-12-01",
+       "sourceUrl": "https://www.coreweave.com/pricing",
+       "rule": "not_confirmed_48h"
       },
       {
        "provider": "Verda",
@@ -1210,14 +1211,230 @@
        "date": "2026-12-02",
        "sourceUrl": "https://www.spheron.network/pricing/",
        "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "AWS",
+       "providerId": "aws",
+       "market": "spot",
+       "value": 1.633338,
+       "date": "2026-12-04",
+       "sourceUrl": "https://website.spot.ec2.aws.a2z.com/spot.js",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Azure",
+       "providerId": "azure",
+       "market": "spot",
+       "value": 0.67877,
+       "date": "2026-12-04",
+       "sourceUrl": "https://prices.azure.com/api/retail/prices",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Azure",
+       "providerId": "azure",
+       "market": "spot",
+       "value": 0.678771,
+       "date": "2026-12-04",
+       "sourceUrl": "https://prices.azure.com/api/retail/prices",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Azure",
+       "providerId": "azure",
+       "market": "spot",
+       "value": 0.738059,
+       "date": "2026-12-04",
+       "sourceUrl": "https://prices.azure.com/api/retail/prices",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Azure",
+       "providerId": "azure",
+       "market": "spot",
+       "value": 0.747918,
+       "date": "2026-12-04",
+       "sourceUrl": "https://prices.azure.com/api/retail/prices",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Azure",
+       "providerId": "azure",
+       "market": "spot",
+       "value": 1.055194,
+       "date": "2026-12-04",
+       "sourceUrl": "https://prices.azure.com/api/retail/prices",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Baseten",
+       "providerId": "baseten",
+       "market": "serverless",
+       "value": 4.0,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.baseten.co/pricing/",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Cerebrium",
+       "providerId": "cerebrium",
+       "market": "serverless",
+       "value": 1.998,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.cerebrium.ai/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Cerebrium",
+       "providerId": "cerebrium",
+       "market": "serverless",
+       "value": 2.0988,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.cerebrium.ai/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Verda",
+       "providerId": "datacrunch",
+       "market": "spot",
+       "value": 0.884,
+       "date": "2026-12-04",
+       "sourceUrl": "https://datacrunch.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Verda",
+       "providerId": "datacrunch",
+       "market": "spot",
+       "value": 1.286,
+       "date": "2026-12-04",
+       "sourceUrl": "https://datacrunch.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Google Cloud",
+       "providerId": "gcp",
+       "market": "spot",
+       "value": 1.7603,
+       "date": "2026-12-04",
+       "sourceUrl": "https://cloud.google.com/products/compute/gpus-pricing?hl=en",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Google Cloud",
+       "providerId": "gcp",
+       "market": "spot",
+       "value": 2.3568,
+       "date": "2026-12-04",
+       "sourceUrl": "https://cloud.google.com/products/compute/gpus-pricing?hl=en",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Koyeb",
+       "providerId": "koyeb",
+       "market": "serverless",
+       "value": 1.6,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.koyeb.com/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Koyeb",
+       "providerId": "koyeb",
+       "market": "serverless",
+       "value": 2.15,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.koyeb.com/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "market": "marketplace",
+       "value": 0.87,
+       "date": "2026-12-04",
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Modal",
+       "providerId": "modal",
+       "market": "serverless",
+       "value": 2.1888,
+       "date": "2026-12-04",
+       "sourceUrl": "https://modal.com/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Modal",
+       "providerId": "modal",
+       "market": "serverless",
+       "value": 2.6892,
+       "date": "2026-12-04",
+       "sourceUrl": "https://modal.com/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Replicate",
+       "providerId": "replicate",
+       "market": "serverless",
+       "value": 5.04,
+       "date": "2026-12-04",
+       "sourceUrl": "https://replicate.com/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "RunPod",
+       "providerId": "runpod",
+       "market": "community",
+       "value": 1.0,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.runpod.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "RunPod",
+       "providerId": "runpod",
+       "market": "community",
+       "value": 1.19,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.runpod.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "RunPod",
+       "providerId": "runpod",
+       "market": "community",
+       "value": 1.39,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.runpod.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "RunPod",
+       "providerId": "runpod",
+       "market": "serverless",
+       "value": 2.99,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.runpod.io/pricing",
+       "rule": "market_not_on_demand"
+      },
+      {
+       "provider": "Spheron",
+       "providerId": "spheron",
+       "market": "spot",
+       "value": 1.46,
+       "date": "2026-12-04",
+       "sourceUrl": "https://www.spheron.network/pricing/",
+       "rule": "market_not_on_demand"
       }
      ],
      "excludedQuoteRowsByMarket": {
-      "spot": 33,
-      "serverless": 27,
+      "spot": 44,
+      "serverless": 36,
       "reserved": 6,
-      "marketplace": 2,
-      "community": 9
+      "marketplace": 3,
+      "community": 12
      }
     }
    },
@@ -1345,13 +1562,13 @@
      "month": "2026-12",
      "value": null,
      "panelCount": 18,
-     "coverageDays": 2,
+     "coverageDays": 3,
      "daysInMonth": 31,
-     "coveragePct": 6.5,
+     "coveragePct": 9.7,
      "status": "withheld",
      "vintage": "provisional",
      "isComplete": false,
-     "withheldReason": "valid days 2/31 (6.5%) below 75% coverage",
+     "withheldReason": "valid days 3/31 (9.7%) below 75% coverage",
      "methodologyVersion": "2026-11-04.1",
      "panel": [
       "aws",

@@ -1,8 +1,8 @@
 {
  "name": "AI Compute Economics - provider coverage",
- "as_of": "2026-12-02",
+ "as_of": "2026-12-04",
  "methodology_version": "2026-11-04.1",
- "count": 39,
+ "count": 36,
  "providers": [
   {
    "id": "spheron",
@@ -81,7 +81,7 @@
    "quotes": 15,
    "cheapest": {
     "card": "RTX 4090",
-    "market": "marketplace",
+    "market": "spot",
     "usd_per_gpu_hour": 0.3,
     "source_url": "https://lium.io/api/public/v1/nodes"
    }
@@ -155,7 +155,7 @@
    "cheapest": {
     "card": "RTX 4090",
     "market": "on_demand",
-    "usd_per_gpu_hour": 0.51,
+    "usd_per_gpu_hour": 0.56,
     "source_url": "https://www.runcrate.ai/pricing"
    }
   },
@@ -202,7 +202,7 @@
    "cheapest": {
     "card": "L40S",
     "market": "spot",
-    "usd_per_gpu_hour": 1.04,
+    "usd_per_gpu_hour": 1.009,
     "source_url": "https://datacrunch.io/pricing"
    }
   },
@@ -229,28 +229,6 @@
    }
   },
   {
-   "id": "crusoe",
-   "name": "Crusoe",
-   "cards": [
-    "A100",
-    "B300",
-    "H100",
-    "H200",
-    "L40S",
-    "MI300X"
-   ],
-   "markets": [
-    "on_demand"
-   ],
-   "quotes": 6,
-   "cheapest": {
-    "card": "L40S",
-    "market": "on_demand",
-    "usd_per_gpu_hour": 1.5,
-    "source_url": "https://www.crusoe.ai/cloud/pricing"
-   }
-  },
-  {
    "id": "gcp",
    "name": "Google Cloud",
    "cards": [
@@ -271,29 +249,6 @@
     "market": "spot",
     "usd_per_gpu_hour": 0.4672,
     "source_url": "https://cloud.google.com/products/compute/gpus-pricing?hl=en"
-   }
-  },
-  {
-   "id": "hyperstack",
-   "name": "Hyperstack",
-   "cards": [
-    "A100",
-    "B200",
-    "B300",
-    "H100",
-    "H200",
-    "RTX PRO 6000"
-   ],
-   "markets": [
-    "on_demand",
-    "reserved"
-   ],
-   "quotes": 11,
-   "cheapest": {
-    "card": "A100",
-    "market": "reserved",
-    "usd_per_gpu_hour": 0.95,
-    "source_url": "https://www.hyperstack.cloud/gpu-pricing"
    }
   },
   {
@@ -625,6 +580,25 @@
    }
   },
   {
+   "id": "hyperstack",
+   "name": "Hyperstack",
+   "cards": [
+    "A100",
+    "B200",
+    "H200"
+   ],
+   "markets": [
+    "reserved"
+   ],
+   "quotes": 3,
+   "cheapest": {
+    "card": "A100",
+    "market": "reserved",
+    "usd_per_gpu_hour": 0.95,
+    "source_url": "https://www.hyperstack.cloud/gpu-pricing"
+   }
+  },
+  {
    "id": "latitude",
    "name": "Latitude.sh",
    "cards": [
@@ -659,28 +633,8 @@
    "cheapest": {
     "card": "L40S",
     "market": "on_demand",
-    "usd_per_gpu_hour": 1.6032,
+    "usd_per_gpu_hour": 1.5914,
     "source_url": "https://www.scaleway.com/en/pricing/gpu/"
-   }
-  },
-  {
-   "id": "tensordock",
-   "name": "TensorDock",
-   "cards": [
-    "A100",
-    "H100",
-    "RTX 4090"
-   ],
-   "markets": [
-    "on_demand",
-    "spot"
-   ],
-   "quotes": 4,
-   "cheapest": {
-    "card": "RTX 4090",
-    "market": "on_demand",
-    "usd_per_gpu_hour": 0.35,
-    "source_url": "https://www.tensordock.com/cloud-gpus.html"
    }
   },
   {
@@ -754,23 +708,6 @@
     "market": "on_demand",
     "usd_per_gpu_hour": 1.09,
     "source_url": "https://www.thundercompute.com/pricing"
-   }
-  },
-  {
-   "id": "gpuwerk",
-   "name": "Gpuwerk",
-   "cards": [
-    "RTX 5090"
-   ],
-   "markets": [
-    "on_demand"
-   ],
-   "quotes": 1,
-   "cheapest": {
-    "card": "RTX 5090",
-    "market": "on_demand",
-    "usd_per_gpu_hour": 0.69,
-    "source_url": "https://gpuwerk.com/availability.txt"
    }
   },
   {
