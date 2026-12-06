@@ -1,22 +1,22 @@
 {
  "id": "RTX 5090",
  "slug": "rtx-5090",
- "as_of": "2026-12-04",
+ "as_of": "2026-12-05",
  "methodology_version": "2026-11-04.1",
  "card": {
   "id": "RTX 5090",
   "name": "RTX 5090 32GB",
   "vramGb": 32,
   "family": "Blackwell",
-  "asOf": "2026-12-04",
+  "asOf": "2026-12-05",
   "status": "live",
-  "median": 0.78,
-  "p25": 0.535,
-  "p75": 1.34,
+  "median": 0.75,
+  "p25": 0.605,
+  "p75": 1.315,
   "cheapest": 0.35,
   "cheapestProvider": "Hyper.ai",
-  "providerCount": 5,
-  "change7dPct": -36.07,
+  "providerCount": 6,
+  "change7dPct": -32.43,
   "weeklyIndex": {
    "weekStart": "2026-11-30",
    "isoWeek": "2026-W49",
@@ -31,7 +31,7 @@
    "linkPairs": 6,
    "withheldReason": null,
    "receipt": "2026-W49",
-   "ageDays": 4
+   "ageDays": 5
   },
   "monthly": [
    {
@@ -2014,31 +2014,51 @@
       "cheapestProvider": "Hyper.ai",
       "cheapestProviderId": "hyperai",
       "cheapestSourceUrl": "https://hyper.ai/en/pricing"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 0.75,
+      "p25": 0.605,
+      "p75": 1.315,
+      "providerCount": 6,
+      "quoteCount": 6,
+      "thin": false,
+      "cheapestValue": 0.35,
+      "cheapestProvider": "Hyper.ai",
+      "cheapestProviderId": "hyperai",
+      "cheapestSourceUrl": "https://hyper.ai/en/pricing"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "on_demand",
-     "value": 0.78,
-     "p25": 0.535,
-     "p75": 1.34,
+     "value": 0.75,
+     "p25": 0.605,
+     "p75": 1.315,
      "low": 0.35,
      "high": 1.39,
-     "providerCount": 5,
-     "quoteCount": 5,
+     "providerCount": 6,
+     "quoteCount": 6,
      "thin": false,
-     "medianSynthetic": false,
+     "medianSynthetic": true,
      "cheapestProvider": "Hyper.ai",
      "cheapestProviderId": "hyperai",
      "cheapestValue": 0.35,
      "cheapestSourceUrl": "https://hyper.ai/en/pricing",
-     "movingAverage30d": 0.922167,
+     "movingAverage30d": 0.9105,
      "offers": [
       {
        "provider": "Hyper.ai",
        "providerId": "hyperai",
        "value": 0.35,
        "sourceUrl": "https://hyper.ai/en/pricing",
+       "quotes": 1
+      },
+      {
+       "provider": "Gpuwerk",
+       "providerId": "gpuwerk",
+       "value": 0.69,
+       "sourceUrl": "https://gpuwerk.com/availability.txt",
        "quotes": 1
       },
       {
@@ -2071,10 +2091,10 @@
       }
      ]
     },
-    "change7dPct": -36.07,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 144,
-    "quoteRows": 456
+    "change7dPct": -32.43,
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 145,
+    "quoteRows": 462
    },
    "spot": {
     "label": "Spot",
@@ -2759,46 +2779,59 @@
       "cheapestProvider": "Lium",
       "cheapestProviderId": "lium",
       "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 0.7475,
+      "p25": null,
+      "p75": null,
+      "providerCount": 2,
+      "quoteCount": 9,
+      "thin": true,
+      "cheapestValue": 0.5,
+      "cheapestProvider": "Lium",
+      "cheapestProviderId": "lium",
+      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "spot",
-     "value": 0.695,
+     "value": 0.7475,
      "p25": null,
      "p75": null,
-     "low": 0.51,
+     "low": 0.5,
      "high": 0.799,
      "providerCount": 2,
-     "quoteCount": 12,
+     "quoteCount": 9,
      "thin": true,
      "medianSynthetic": true,
      "cheapestProvider": "Lium",
      "cheapestProviderId": "lium",
-     "cheapestValue": 0.51,
+     "cheapestValue": 0.5,
      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes",
-     "movingAverage30d": 0.729483,
+     "movingAverage30d": 0.7299,
      "offers": [
-      {
-       "provider": "Lium",
-       "providerId": "lium",
-       "value": 0.65,
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "quotes": 11
-      },
       {
        "provider": "Daytona",
        "providerId": "daytona",
        "value": 0.74,
        "sourceUrl": "https://billing.app.daytona.io/gpu-pricing",
        "quotes": 1
+      },
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "value": 0.755,
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "quotes": 8
       }
      ]
     },
-    "change7dPct": -2.8,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 52,
-    "quoteRows": 320
+    "change7dPct": -1.64,
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 53,
+    "quoteRows": 329
    },
    "reserved": {
     "label": "Reserved",
@@ -4692,10 +4725,23 @@
       "cheapestProvider": "Salad",
       "cheapestProviderId": "salad",
       "cheapestSourceUrl": "https://salad.com/pricing"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 0.4325,
+      "p25": null,
+      "p75": null,
+      "providerCount": 2,
+      "quoteCount": 3,
+      "thin": true,
+      "cheapestValue": 0.1,
+      "cheapestProvider": "Salad",
+      "cheapestProviderId": "salad",
+      "cheapestSourceUrl": "https://salad.com/pricing"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "community",
      "value": 0.4325,
      "p25": null,
@@ -4729,9 +4775,9 @@
      ]
     },
     "change7dPct": 0.0,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 144,
-    "quoteRows": 347
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 145,
+    "quoteRows": 350
    },
    "marketplace": {
     "label": "Marketplace floor",
@@ -5351,39 +5397,52 @@
       "cheapestProvider": "Lium",
       "cheapestProviderId": "lium",
       "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 0.595,
+      "p25": null,
+      "p75": null,
+      "providerCount": 1,
+      "quoteCount": 10,
+      "thin": true,
+      "cheapestValue": 0.5,
+      "cheapestProvider": "Lium",
+      "cheapestProviderId": "lium",
+      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "marketplace",
-     "value": 0.62,
+     "value": 0.595,
      "p25": null,
      "p75": null,
      "low": 0.5,
-     "high": 0.94,
+     "high": 0.75,
      "providerCount": 1,
-     "quoteCount": 16,
+     "quoteCount": 10,
      "thin": true,
      "medianSynthetic": false,
      "cheapestProvider": "Lium",
      "cheapestProviderId": "lium",
      "cheapestValue": 0.5,
      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes",
-     "movingAverage30d": 0.701833,
+     "movingAverage30d": 0.696667,
      "offers": [
       {
        "provider": "Lium",
        "providerId": "lium",
-       "value": 0.62,
+       "value": 0.595,
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "quotes": 16
+       "quotes": 10
       }
      ]
     },
-    "change7dPct": -12.68,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 47,
-    "quoteRows": 375
+    "change7dPct": -13.77,
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 48,
+    "quoteRows": 385
    },
    "serverless": {
     "label": "Serverless",
@@ -6094,10 +6153,23 @@
       "cheapestProvider": "RunPod",
       "cheapestProviderId": "runpod",
       "cheapestSourceUrl": "https://www.runpod.io/pricing"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 1.89,
+      "p25": null,
+      "p75": null,
+      "providerCount": 1,
+      "quoteCount": 1,
+      "thin": true,
+      "cheapestValue": 1.89,
+      "cheapestProvider": "RunPod",
+      "cheapestProviderId": "runpod",
+      "cheapestSourceUrl": "https://www.runpod.io/pricing"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "serverless",
      "value": 1.89,
      "p25": null,
@@ -6112,7 +6184,7 @@
      "cheapestProviderId": "runpod",
      "cheapestValue": 1.89,
      "cheapestSourceUrl": "https://www.runpod.io/pricing",
-     "movingAverage30d": 1.856667,
+     "movingAverage30d": 1.86,
      "offers": [
       {
        "provider": "RunPod",
@@ -6124,9 +6196,9 @@
      ]
     },
     "change7dPct": 0.0,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 54,
-    "quoteRows": 54
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 55,
+    "quoteRows": 55
    }
   }
  },
@@ -6438,8 +6510,8 @@
    "match_id": "rtx-5090",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 0.78,
-   "own_providers": 5,
+   "own_median": 0.75,
+   "own_providers": 6,
    "own_thin": true,
    "ext_median": 0.715,
    "ext_providers": 20,
@@ -6450,18 +6522,19 @@
    "ext_benchmark_id": null,
    "mixed_sku": false,
    "diff_pct": null,
-   "overlap_count": 2,
-   "overlap_count_match": 2,
+   "overlap_count": 3,
+   "overlap_count_match": 3,
    "overlap_scope": "rtx-5090",
    "overlap_providers": [
     "daytona",
+    "gpuwerk",
     "runpod"
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "RTX 5090",
@@ -6469,7 +6542,7 @@
    "match_id": "rtx-5090",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 0.695,
+   "own_median": 0.7475,
    "own_providers": 2,
    "own_thin": true,
    "ext_median": 0.577,
@@ -6489,9 +6562,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 覆盖偏薄（ext 2 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 覆盖偏薄（ext 2 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "RTX 5090",
@@ -6517,9 +6590,9 @@
    "overlap_providers": [],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "RTX 5090",
@@ -6548,9 +6621,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 2 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 2 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "RTX 5090",
@@ -6558,7 +6631,7 @@
    "match_id": "rtx-5090",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 0.62,
+   "own_median": 0.595,
    "own_providers": 1,
    "own_thin": true,
    "ext_median": 0.5324,
@@ -6578,9 +6651,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 external 覆盖偏薄（ext 4 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 external 覆盖偏薄（ext 4 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "RTX 5090",
@@ -6606,9 +6679,9 @@
    "overlap_providers": [],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   }
  ],
  "external": {
@@ -6622,7 +6695,7 @@
   "methodology_version": "1.33.63",
   "data_updated_at": "2026-11-03T12:48:20.451387+00:00",
   "retrieved_at": "2026-11-04T09:12:14Z",
-  "as_of": "2026-12-04",
+  "as_of": "2026-12-05",
   "ext_as_of": "2026-11-03",
   "markets": {
    "on_demand": {
@@ -6634,10 +6707,10 @@
     "ext_benchmark_id": null,
     "ext_benchmark_median": null,
     "diff_pct": null,
-    "overlap_count": 2,
+    "overlap_count": 3,
     "coverage": "thin",
     "comparable": false,
-    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "spot": {
     "ext_gpu_id": "rtx-5090",
@@ -6651,7 +6724,7 @@
     "overlap_count": 1,
     "coverage": "thin",
     "comparable": false,
-    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 覆盖偏薄（ext 2 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 覆盖偏薄（ext 2 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "reserved": {
     "ext_gpu_id": "rtx-5090",
@@ -6665,7 +6738,7 @@
     "overlap_count": 0,
     "coverage": "thin",
     "comparable": false,
-    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "community": {
     "ext_gpu_id": "rtx-5090",
@@ -6679,7 +6752,7 @@
     "overlap_count": 2,
     "coverage": "thin",
     "comparable": false,
-    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 2 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 2 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "marketplace": {
     "ext_gpu_id": "rtx-5090",
@@ -6693,7 +6766,7 @@
     "overlap_count": 1,
     "coverage": "thin",
     "comparable": false,
-    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 external 覆盖偏薄（ext 4 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 external 覆盖偏薄（ext 4 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "serverless": {
     "ext_gpu_id": "rtx-5090",
@@ -6707,7 +6780,7 @@
     "overlap_count": 0,
     "coverage": "thin",
     "comparable": false,
-    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "我方仅少量 provider，样本弱；external 覆盖更广，不改写我方中位。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 1 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    }
   }
  }

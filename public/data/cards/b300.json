@@ -1,22 +1,22 @@
 {
  "id": "B300",
  "slug": "b300",
- "as_of": "2026-12-04",
+ "as_of": "2026-12-05",
  "methodology_version": "2026-11-04.1",
  "card": {
   "id": "B300",
   "name": "B300 288GB",
   "vramGb": 288,
   "family": "Blackwell",
-  "asOf": "2026-12-04",
+  "asOf": "2026-12-05",
   "status": "live",
-  "median": 11.44,
+  "median": 11.4,
   "p25": 9.395,
   "p75": 15.295,
-  "cheapest": 8.1203,
+  "cheapest": 8.1008,
   "cheapestProvider": "Scaleway",
   "providerCount": 13,
-  "change7dPct": -0.44,
+  "change7dPct": -0.78,
   "weeklyIndex": {
    "weekStart": "2026-11-30",
    "isoWeek": "2026-W49",
@@ -24,14 +24,14 @@
    "status": "published",
    "methodologyVersion": "2026-11-04.1",
    "median": 11.4,
-   "p25": 9.5,
-   "p75": 14.59,
-   "providerCount": 15,
-   "index": 129.5515,
-   "linkPairs": 15,
+   "p25": 9.395,
+   "p75": 15.295,
+   "providerCount": 13,
+   "index": 125.5657,
+   "linkPairs": 13,
    "withheldReason": null,
    "receipt": "2026-W49",
-   "ageDays": 4
+   "ageDays": 5
   },
   "monthly": [
    {
@@ -131,13 +131,13 @@
     "month": "2026-12",
     "value": null,
     "panelCount": 10,
-    "coverageDays": 3,
+    "coverageDays": 4,
     "daysInMonth": 31,
-    "coveragePct": 9.7,
+    "coveragePct": 12.9,
     "status": "withheld",
     "vintage": "provisional",
     "isComplete": false,
-    "withheldReason": "valid days 3/31 (9.7%) below 75% coverage",
+    "withheldReason": "valid days 4/31 (12.9%) below 75% coverage",
     "methodologyVersion": "2026-11-04.1",
     "panel": [
      "crusoe",
@@ -1851,15 +1851,28 @@
       "cheapestProvider": "Scaleway",
       "cheapestProviderId": "scaleway",
       "cheapestSourceUrl": "https://www.scaleway.com/en/pricing/gpu/"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 11.4,
+      "p25": 9.395,
+      "p75": 15.295,
+      "providerCount": 13,
+      "quoteCount": 15,
+      "thin": false,
+      "cheapestValue": 8.1008,
+      "cheapestProvider": "Scaleway",
+      "cheapestProviderId": "scaleway",
+      "cheapestSourceUrl": "https://www.scaleway.com/en/pricing/gpu/"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "on_demand",
-     "value": 11.44,
+     "value": 11.4,
      "p25": 9.395,
      "p75": 15.295,
-     "low": 8.1203,
+     "low": 8.1008,
      "high": 21.5,
      "providerCount": 13,
      "quoteCount": 15,
@@ -1867,14 +1880,14 @@
      "medianSynthetic": false,
      "cheapestProvider": "Scaleway",
      "cheapestProviderId": "scaleway",
-     "cheapestValue": 8.1203,
+     "cheapestValue": 8.1008,
      "cheapestSourceUrl": "https://www.scaleway.com/en/pricing/gpu/",
-     "movingAverage30d": 10.592167,
+     "movingAverage30d": 10.639167,
      "offers": [
       {
        "provider": "Scaleway",
        "providerId": "scaleway",
-       "value": 8.1203,
+       "value": 8.1008,
        "sourceUrl": "https://www.scaleway.com/en/pricing/gpu/",
        "quotes": 1
       },
@@ -1907,17 +1920,17 @@
        "quotes": 1
       },
       {
+       "provider": "Runcrate",
+       "providerId": "runcrate",
+       "value": 11.3,
+       "sourceUrl": "https://www.runcrate.ai/pricing",
+       "quotes": 1
+      },
+      {
        "provider": "Spheron",
        "providerId": "spheron",
        "value": 11.4,
        "sourceUrl": "https://www.spheron.network/pricing/",
-       "quotes": 1
-      },
-      {
-       "provider": "Runcrate",
-       "providerId": "runcrate",
-       "value": 11.44,
-       "sourceUrl": "https://www.runcrate.ai/pricing",
        "quotes": 1
       },
       {
@@ -1964,10 +1977,10 @@
       }
      ]
     },
-    "change7dPct": -0.44,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 130,
-    "quoteRows": 1457
+    "change7dPct": -0.78,
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 131,
+    "quoteRows": 1472
    },
    "spot": {
     "label": "Spot",
@@ -3575,26 +3588,46 @@
       "cheapestProvider": "Lium",
       "cheapestProviderId": "lium",
       "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 5.75,
+      "p25": 4.585,
+      "p75": 6.567,
+      "providerCount": 5,
+      "quoteCount": 6,
+      "thin": false,
+      "cheapestValue": 4.0,
+      "cheapestProvider": "Lium",
+      "cheapestProviderId": "lium",
+      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "spot",
-     "value": 5.84,
-     "p25": 5.46,
-     "p75": 6.8845,
+     "value": 5.75,
+     "p25": 4.585,
+     "p75": 6.567,
      "low": 4.0,
-     "high": 8.95,
+     "high": 7.803,
      "providerCount": 5,
-     "quoteCount": 7,
+     "quoteCount": 6,
      "thin": false,
      "medianSynthetic": false,
      "cheapestProvider": "Lium",
      "cheapestProviderId": "lium",
      "cheapestValue": 4.0,
      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes",
-     "movingAverage30d": 5.8939,
+     "movingAverage30d": 5.899733,
      "offers": [
+      {
+       "provider": "Lium",
+       "providerId": "lium",
+       "value": 4.0,
+       "sourceUrl": "https://lium.io/api/public/v1/nodes",
+       "quotes": 1
+      },
       {
        "provider": "Daytona",
        "providerId": "daytona",
@@ -3617,13 +3650,6 @@
        "quotes": 1
       },
       {
-       "provider": "Lium",
-       "providerId": "lium",
-       "value": 6.475,
-       "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "quotes": 2
-      },
-      {
        "provider": "Verda",
        "providerId": "datacrunch",
        "value": 7.294,
@@ -3632,10 +3658,10 @@
       }
      ]
     },
-    "change7dPct": 1.57,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 123,
-    "quoteRows": 383
+    "change7dPct": 0.0,
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 124,
+    "quoteRows": 389
    },
    "reserved": {
     "label": "Reserved",
@@ -4346,10 +4372,23 @@
       "cheapestProvider": "Latitude.sh",
       "cheapestProviderId": "latitude",
       "cheapestSourceUrl": "https://www.latitude.sh/pricing"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 6.54764,
+      "p25": null,
+      "p75": null,
+      "providerCount": 2,
+      "quoteCount": 3,
+      "thin": true,
+      "cheapestValue": 5.6,
+      "cheapestProvider": "Latitude.sh",
+      "cheapestProviderId": "latitude",
+      "cheapestSourceUrl": "https://www.latitude.sh/pricing"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "reserved",
      "value": 6.54764,
      "p25": null,
@@ -4364,7 +4403,7 @@
      "cheapestProviderId": "latitude",
      "cheapestValue": 5.6,
      "cheapestSourceUrl": "https://www.latitude.sh/pricing",
-     "movingAverage30d": 6.432895,
+     "movingAverage30d": 6.443159,
      "offers": [
       {
        "provider": "Synteq",
@@ -4383,9 +4422,9 @@
      ]
     },
     "change7dPct": 1.12,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 54,
-    "quoteRows": 620
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 55,
+    "quoteRows": 623
    },
    "community": {
     "label": "Community",
@@ -6084,10 +6123,23 @@
       "cheapestProvider": "RunPod",
       "cheapestProviderId": "runpod",
       "cheapestSourceUrl": "https://www.runpod.io/pricing"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 6.94,
+      "p25": null,
+      "p75": null,
+      "providerCount": 1,
+      "quoteCount": 1,
+      "thin": true,
+      "cheapestValue": 6.94,
+      "cheapestProvider": "RunPod",
+      "cheapestProviderId": "runpod",
+      "cheapestSourceUrl": "https://www.runpod.io/pricing"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "community",
      "value": 6.94,
      "p25": null,
@@ -6114,9 +6166,9 @@
      ]
     },
     "change7dPct": 0.0,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 130,
-    "quoteRows": 130
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 131,
+    "quoteRows": 131
    },
    "marketplace": {
     "label": "Marketplace floor",
@@ -6684,39 +6736,52 @@
       "cheapestProvider": "Lium",
       "cheapestProviderId": "lium",
       "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 9.5,
+      "p25": null,
+      "p75": null,
+      "providerCount": 1,
+      "quoteCount": 7,
+      "thin": true,
+      "cheapestValue": 7.9,
+      "cheapestProvider": "Lium",
+      "cheapestProviderId": "lium",
+      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "marketplace",
-     "value": 9.865,
+     "value": 9.5,
      "p25": null,
      "p75": null,
-     "low": 8.0,
-     "high": 12.6,
+     "low": 7.9,
+     "high": 12.65,
      "providerCount": 1,
-     "quoteCount": 8,
+     "quoteCount": 7,
      "thin": true,
      "medianSynthetic": false,
      "cheapestProvider": "Lium",
      "cheapestProviderId": "lium",
-     "cheapestValue": 8.0,
+     "cheapestValue": 7.9,
      "cheapestSourceUrl": "https://lium.io/api/public/v1/nodes",
-     "movingAverage30d": 10.939333,
+     "movingAverage30d": 10.926833,
      "offers": [
       {
        "provider": "Lium",
        "providerId": "lium",
-       "value": 9.865,
+       "value": 9.5,
        "sourceUrl": "https://lium.io/api/public/v1/nodes",
-       "quotes": 8
+       "quotes": 7
       }
      ]
     },
-    "change7dPct": -17.1,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 43,
-    "quoteRows": 114
+    "change7dPct": -17.39,
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 44,
+    "quoteRows": 121
    },
    "serverless": {
     "label": "Serverless",
@@ -8415,10 +8480,23 @@
       "cheapestProvider": "Modal",
       "cheapestProviderId": "modal",
       "cheapestSourceUrl": "https://modal.com/pricing"
+     },
+     {
+      "date": "2026-12-05",
+      "value": 13.49,
+      "p25": 9.9894,
+      "p75": 16.6225,
+      "providerCount": 4,
+      "quoteCount": 5,
+      "thin": false,
+      "cheapestValue": 8.9892,
+      "cheapestProvider": "Modal",
+      "cheapestProviderId": "modal",
+      "cheapestSourceUrl": "https://modal.com/pricing"
      }
     ],
     "latest": {
-     "date": "2026-12-04",
+     "date": "2026-12-05",
      "series": "serverless",
      "value": 13.49,
      "p25": 9.9894,
@@ -8433,7 +8511,7 @@
      "cheapestProviderId": "modal",
      "cheapestValue": 8.9892,
      "cheapestSourceUrl": "https://modal.com/pricing",
-     "movingAverage30d": 12.456667,
+     "movingAverage30d": 12.49,
      "offers": [
       {
        "provider": "Modal",
@@ -8466,9 +8544,9 @@
      ]
     },
     "change7dPct": 0.0,
-    "change7dBaseDate": "2026-11-27",
-    "coverageDays": 130,
-    "quoteRows": 498
+    "change7dBaseDate": "2026-11-28",
+    "coverageDays": 131,
+    "quoteRows": 503
    }
   }
  },
@@ -8739,11 +8817,11 @@
    "vintage": "provisional",
    "status": "published",
    "median": 11.4,
-   "p25": 9.5,
-   "p75": 14.59,
-   "providerCount": 15,
-   "index": 129.5515,
-   "linkPairs": 15,
+   "p25": 9.395,
+   "p75": 15.295,
+   "providerCount": 13,
+   "index": 125.5657,
+   "linkPairs": 13,
    "withheldReason": null
   }
  ],
@@ -8754,7 +8832,7 @@
    "match_id": "b300",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 11.44,
+   "own_median": 11.4,
    "own_providers": 13,
    "own_thin": false,
    "ext_median": 8.99,
@@ -8780,9 +8858,9 @@
    ],
    "coverage": "stale",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "B300",
@@ -8790,7 +8868,7 @@
    "match_id": "b300",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 5.84,
+   "own_median": 5.75,
    "own_providers": 5,
    "own_thin": true,
    "ext_median": 5.035,
@@ -8811,9 +8889,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "B300",
@@ -8839,9 +8917,9 @@
    "overlap_providers": [],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 5 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 5 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "B300",
@@ -8869,9 +8947,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 1 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 1 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "B300",
@@ -8879,7 +8957,7 @@
    "match_id": "b300",
    "benchmark_id": null,
    "context_ids": [],
-   "own_median": 9.865,
+   "own_median": 9.5,
    "own_providers": 1,
    "own_thin": true,
    "ext_median": null,
@@ -8897,9 +8975,9 @@
    "overlap_providers": [],
    "coverage": "none",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   },
   {
    "card_id": "B300",
@@ -8928,9 +9006,9 @@
    ],
    "coverage": "thin",
    "comparable": false,
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-05",
    "ext_as_of": "2026-11-03",
-   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 3 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+   "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 3 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
   }
  ],
  "external": {
@@ -8944,7 +9022,7 @@
   "methodology_version": "1.33.63",
   "data_updated_at": "2026-11-03T12:48:20.451387+00:00",
   "retrieved_at": "2026-11-04T09:12:14Z",
-  "as_of": "2026-12-04",
+  "as_of": "2026-12-05",
   "ext_as_of": "2026-11-03",
   "markets": {
    "on_demand": {
@@ -8959,7 +9037,7 @@
     "overlap_count": 7,
     "coverage": "stale",
     "comparable": false,
-    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "spot": {
     "ext_gpu_id": "b300",
@@ -8973,7 +9051,7 @@
     "overlap_count": 2,
     "coverage": "thin",
     "comparable": false,
-    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同（live、非 floor、USD、每 provider 最低价）；spot 可被收回，不能当 on-demand。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "reserved": {
     "ext_gpu_id": "b300",
@@ -8987,7 +9065,7 @@
     "overlap_count": 0,
     "coverage": "thin",
     "comparable": false,
-    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 5 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 把 reserved 拆成无期限/1y/3y；我方不保留期限，不能合成一个可比中位。 external 覆盖偏薄（ext 5 家，重叠 0 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "community": {
     "ext_gpu_id": "b300",
@@ -9001,7 +9079,7 @@
     "overlap_count": 1,
     "coverage": "thin",
     "comparable": false,
-    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 1 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 GPU Economy 的 community 同时包含 marketplace floor 与实例供给；我方把 floor 单列为 marketplace，语义不等价。 external 覆盖偏薄（ext 1 家，重叠 1 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "marketplace": {
     "ext_gpu_id": "b300",
@@ -9015,7 +9093,7 @@
     "overlap_count": 0,
     "coverage": "none",
     "comparable": false,
-    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 我方 marketplace 对应 GPU Economy community 中的 marketplace floor 子集；只是子集，不是等号。 该 market 没有可比 external 报价。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    },
    "serverless": {
     "ext_gpu_id": "b300",
@@ -9029,7 +9107,7 @@
     "overlap_count": 2,
     "coverage": "thin",
     "comparable": false,
-    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 3 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-04）。"
+    "note": "B300 实例显存有 262/270/280/288GB 变体；仅作卡级参考。 可比口径与 on-demand 相同；serverless 按秒/共享，不能与整租混读。 external 覆盖偏薄（ext 3 家，重叠 2 家）。 external 数据比我方旧（2026-11-03 vs 2026-12-05）。"
    }
   }
  }

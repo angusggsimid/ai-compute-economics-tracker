@@ -1,8 +1,8 @@
 {
  "name": "AI Compute Economics - provider coverage",
- "as_of": "2026-12-04",
+ "as_of": "2026-12-05",
  "methodology_version": "2026-11-04.1",
- "count": 36,
+ "count": 37,
  "providers": [
   {
    "id": "spheron",
@@ -78,11 +78,11 @@
     "marketplace",
     "spot"
    ],
-   "quotes": 15,
+   "quotes": 16,
    "cheapest": {
     "card": "RTX 4090",
-    "market": "spot",
-    "usd_per_gpu_hour": 0.3,
+    "market": "marketplace",
+    "usd_per_gpu_hour": 0.34,
     "source_url": "https://lium.io/api/public/v1/nodes"
    }
   },
@@ -153,9 +153,9 @@
    ],
    "quotes": 8,
    "cheapest": {
-    "card": "RTX 4090",
+    "card": "L40S",
     "market": "on_demand",
-    "usd_per_gpu_hour": 0.56,
+    "usd_per_gpu_hour": 0.55,
     "source_url": "https://www.runcrate.ai/pricing"
    }
   },
@@ -633,7 +633,7 @@
    "cheapest": {
     "card": "L40S",
     "market": "on_demand",
-    "usd_per_gpu_hour": 1.5914,
+    "usd_per_gpu_hour": 1.5876,
     "source_url": "https://www.scaleway.com/en/pricing/gpu/"
    }
   },
@@ -708,6 +708,23 @@
     "market": "on_demand",
     "usd_per_gpu_hour": 1.09,
     "source_url": "https://www.thundercompute.com/pricing"
+   }
+  },
+  {
+   "id": "gpuwerk",
+   "name": "Gpuwerk",
+   "cards": [
+    "RTX 5090"
+   ],
+   "markets": [
+    "on_demand"
+   ],
+   "quotes": 1,
+   "cheapest": {
+    "card": "RTX 5090",
+    "market": "on_demand",
+    "usd_per_gpu_hour": 0.69,
+    "source_url": "https://gpuwerk.com/availability.txt"
    }
   },
   {
