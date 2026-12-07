@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generatedAt": "2026-12-06T07:28:38Z",
+    "generatedAt": "2026-12-07T08:02:56Z",
     "minDate": "2025-12-08",
-    "maxDate": "2026-12-06",
+    "maxDate": "2026-12-07",
     "basisCommonStart": {
       "H100": "2026-07-05",
       "H200": "2026-07-05",
       "B200": "2026-07-05"
     },
-    "orderbookValidDays": 86,
-    "otpiValidDays": 81,
+    "orderbookValidDays": 87,
+    "otpiValidDays": 82,
     "contractPeriods": 24,
     "panelMembers": {
       "H100": {
@@ -114,17 +114,17 @@
       }
     ],
     "providerUniverse": 43,
-    "volumeYoYLabel": "自首个完整周（2025-12-08起）×44",
-    "volumePartialWeekDropped": "2025-12-01",
-    "scarcityValidDays": 56,
-    "gapValidDays": 23,
+    "volumeYoYLabel": "自首个完整周（2025-12-08起）×41",
+    "volumePartialWeekDropped": null,
+    "scarcityValidDays": 57,
+    "gapValidDays": 24,
     "supplySwitch": "2026-11-20",
-    "supplyPointsSinceSwitch": 16,
+    "supplyPointsSinceSwitch": 17,
     "supplyFeed": "GrabGPU provider 在库占比（2026-11-20 起）",
     "landscapeAsOf": "2026-12-05",
     "methodologyVersion": "2026-11-04.1",
     "executiveSummary": {
-      "generatedAt": "2026-12-06T07:28:38Z",
+      "generatedAt": "2026-12-07T08:02:56Z",
       "macroStance": "现货偏紧，但资本开支指引不是单边上修",
       "stanceLevel": "intensifying",
       "coreNarrative": "供给价格长窗口仍偏紧。指引里同时有上移和下移，不能写成两套时钟同向上修。",
@@ -133,19 +133,19 @@
           "clock": "Supply Price",
           "title": "现货价格",
           "badge": "Confirmed · intensifying",
-          "text": "90 日面板：B200 +21.9% 至 +27.1%（3 源）；H100 +8.3% 至 +18.4%（3 源）；H200 +21.4% 至 +25.4%（2 源）。这些是时钟用来确认的面板读数（成交、综合、正规 on-demand 挂牌），不是单一挂牌价。哪一代没进确认名单，就不能写成同涨。"
+          "text": "90 日面板：B200 +22.8% 至 +27.1%（3 源）；H100 +8.0% 至 +18.4%（3 源）；H200 +12.8% 至 +21.4%（2 源）。这些是时钟用来确认的面板读数（成交、综合、正规 on-demand 挂牌），不是单一挂牌价。哪一代没进确认名单，就不能写成同涨。"
         },
         {
           "clock": "Capacity",
           "title": "在库与挂牌水分",
-          "badge": "Trend · 订单簿 86 日",
-          "text": "报价虚低度：H100 0.0%，H200 0.0%，B200 26.3%。快照日期：2026-12-06。这是快照，不是趋势；虚低度高表示最低挂牌价和最低在库价分开。"
+          "badge": "Trend · 订单簿 87 日",
+          "text": "报价虚低度：H100 0.0%，H200 0.0%，B200 32.5%。快照日期：2026-12-07。这是快照，不是趋势；虚低度高表示最低挂牌价和最低在库价分开。"
         },
         {
           "clock": "Demand",
           "title": "Token 用量",
-          "badge": "Observing · 公开 proxy",
-          "text": "最新完整周 token 252.2T（2026-11-23）。近 90 日降价模型 101 个。用量是公开榜代理，不能乘牌价篮子估算全市场支出。"
+          "badge": "Trend · 公开 proxy",
+          "text": "最新完整周 token 234.7T（2026-11-30）。近 90 日降价模型 101 个。用量是公开榜代理，不能乘牌价篮子估算全市场支出。"
         },
         {
           "clock": "Commitment",
@@ -415,9 +415,9 @@
         "value": 252.183869880045
       },
       {
-        "date": "2025-12-22",
-        "series": "4W average",
-        "value": 4.4994520803695
+        "date": "2026-11-30",
+        "series": "Weekly tokens",
+        "value": 234.735339132135
       },
       {
         "date": "2025-12-29",
@@ -658,6 +658,11 @@
         "date": "2026-11-23",
         "series": "4W average",
         "value": 208.38293392779724
+      },
+      {
+        "date": "2026-11-30",
+        "series": "4W average",
+        "value": 220.79850165969475
       }
     ],
     "openrouterComposition": [
@@ -4740,6 +4745,86 @@
         "vendor": "OpenRouter",
         "tokens": 72.347612469444,
         "share": 28.68843772754269
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 1,
+        "model": "deepseek/deepseek-v4.1-flash-20261017",
+        "vendor": "deepseek",
+        "tokens": 85.893787488115,
+        "share": 36.591758107527426
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 2,
+        "model": "deepseek/deepseek-v4.1-flash-20260910",
+        "vendor": "deepseek",
+        "tokens": 13.333829304242,
+        "share": 5.6803672397773255
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 3,
+        "model": "z-ai/glm-5.3-flash-20260826",
+        "vendor": "z-ai",
+        "tokens": 11.993791170403,
+        "share": 5.109495321303781
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 4,
+        "model": "tencent/hy4-flash-20261116",
+        "vendor": "tencent",
+        "tokens": 10.745700185009,
+        "share": 4.577793963507188
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 5,
+        "model": "anthropic/claude-opus-5.5-20260921",
+        "vendor": "anthropic",
+        "tokens": 9.207325312302,
+        "share": 3.9224282744743
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 6,
+        "model": "openai/gpt-6-luna-20260922",
+        "vendor": "openai",
+        "tokens": 7.415849402034,
+        "share": 3.1592385831004086
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 7,
+        "model": "moonshotai/kimi-k3.1-pro-20261023",
+        "vendor": "moonshotai",
+        "tokens": 4.783564067586,
+        "share": 2.0378542426853254
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 8,
+        "model": "minimax/minimax-m3.1-flash-20261019",
+        "vendor": "minimax",
+        "tokens": 4.764118103212,
+        "share": 2.029570034416602
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 9,
+        "model": "nvidia/nemotron-3-ultra-550b-a55b-20260604:free",
+        "vendor": "nvidia",
+        "tokens": 4.629476913897,
+        "share": 1.972211312967673
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 10,
+        "model": "Others",
+        "vendor": "OpenRouter",
+        "tokens": 81.967897185335,
+        "share": 34.91928292023997
       }
     ],
     "openrouterDisclosure": [
@@ -4997,6 +5082,11 @@
         "date": "2026-11-23",
         "othersShare": 28.68843772754269,
         "namedShare": 71.31156227245731
+      },
+      {
+        "date": "2026-11-30",
+        "othersShare": 34.91928292023997,
+        "namedShare": 65.08071707976002
       }
     ],
     "activePriceTiers": [
@@ -6274,6 +6364,31 @@
         "date": "2026-11-23",
         "series": "Others / 无法匹配",
         "value": 73.08957230642967
+      },
+      {
+        "date": "2026-11-30",
+        "series": "免费",
+        "value": 1.972211312967673
+      },
+      {
+        "date": "2026-11-30",
+        "series": "<$1",
+        "value": 15.446969820801524
+      },
+      {
+        "date": "2026-11-30",
+        "series": "$1–5",
+        "value": 0.0
+      },
+      {
+        "date": "2026-11-30",
+        "series": ">$5",
+        "value": 5.960282517159626
+      },
+      {
+        "date": "2026-11-30",
+        "series": "Others / 无法匹配",
+        "value": 76.62053634907117
       }
     ],
     "activeInputBasket": [
@@ -6584,10 +6699,10 @@
         "coverage": 26.910427693570334
       },
       {
-        "date": "2025-12-22",
-        "series": "4W average",
-        "value": 0.7281421938446673,
-        "coverage": 38.74567177891943
+        "date": "2026-11-30",
+        "series": "Weekly weighted rate",
+        "value": 0.40674914763833236,
+        "coverage": 23.379463650928823
       },
       {
         "date": "2025-12-29",
@@ -6876,6 +6991,12 @@
         "series": "4W average",
         "value": 0.3944632257228794,
         "coverage": 24.992277319765396
+      },
+      {
+        "date": "2026-11-30",
+        "series": "4W average",
+        "value": 0.37817435314028036,
+        "coverage": 25.354758916199724
       }
     ],
     "activeOutputBasket": [
@@ -7186,10 +7307,10 @@
         "coverage": 26.910427693570334
       },
       {
-        "date": "2025-12-22",
-        "series": "4W average",
-        "value": 4.011169991754639,
-        "coverage": 38.74567177891943
+        "date": "2026-11-30",
+        "series": "Weekly weighted rate",
+        "value": 2.3141852436708974,
+        "coverage": 23.379463650928823
       },
       {
         "date": "2025-12-29",
@@ -7478,6 +7599,12 @@
         "series": "4W average",
         "value": 2.0277594137414505,
         "coverage": 24.992277319765396
+      },
+      {
+        "date": "2026-11-30",
+        "series": "4W average",
+        "value": 2.0295843878178204,
+        "coverage": 25.354758916199724
       }
     ],
     "activeModels": [
@@ -7485,13 +7612,13 @@
         "rankId": "deepseek/deepseek-v4.1-flash-20261017",
         "baseId": "deepseek/deepseek-v4.1-flash-1017:tee",
         "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)",
-        "tokens": 280.299150927121,
-        "share": 33.62789188679938,
+        "tokens": 310.157065715029,
+        "share": 35.11765969692335,
         "inputPrice": 0.3,
         "outputPrice": 1.2,
         "historyPoints": 1,
         "firstSeen": "2026-12-03",
-        "lastSeen": "2026-12-06",
+        "lastSeen": "2026-12-07",
         "priceHistory": [
           {
             "date": "2026-12-03",
@@ -7505,13 +7632,13 @@
         "rankId": "deepseek/deepseek-v4.1-flash-20260910",
         "baseId": "deepseek/deepseek-v4.1-flash:batch",
         "name": "DeepSeek: DeepSeek V4.1 Flash (batch)",
-        "tokens": 62.000117432412,
-        "share": 7.438243173730156,
+        "tokens": 57.725100255447,
+        "share": 6.535947914222681,
         "inputPrice": 0.05,
         "outputPrice": 0.15,
         "historyPoints": 6,
         "firstSeen": "2026-09-22",
-        "lastSeen": "2026-12-06",
+        "lastSeen": "2026-12-07",
         "priceHistory": [
           {
             "date": "2026-09-22",
@@ -7547,36 +7674,16 @@
         "free": false
       },
       {
-        "rankId": "z-ai/glm-5.3-flash-20260826",
-        "baseId": "z-ai/glm-5.3-flash:tee",
-        "name": "Z.ai: GLM 5.3 Flash (TEE)",
-        "tokens": 49.332255264356,
-        "share": 5.918461547509592,
-        "inputPrice": 0.08,
-        "outputPrice": 0.5,
-        "historyPoints": 1,
-        "firstSeen": "2026-12-03",
-        "lastSeen": "2026-12-06",
-        "priceHistory": [
-          {
-            "date": "2026-12-03",
-            "input": 0.08,
-            "output": 0.5
-          }
-        ],
-        "free": false
-      },
-      {
         "rankId": "tencent/hy4-flash-20261116",
         "baseId": "tencent/hy4-flash",
         "name": "Tencent: Hy4 flash",
-        "tokens": 44.669265671942,
-        "share": 5.359035986053863,
+        "tokens": 55.414965856951,
+        "share": 6.274382008982019,
         "inputPrice": 0.07,
         "outputPrice": 0.281,
         "historyPoints": 3,
         "firstSeen": "2026-11-16",
-        "lastSeen": "2026-12-06",
+        "lastSeen": "2026-12-07",
         "priceHistory": [
           {
             "date": "2026-11-16",
@@ -7597,21 +7704,21 @@
         "free": false
       },
       {
-        "rankId": "openai/gpt-6-luna-20260922",
-        "baseId": "openai/gpt-6-luna:batch",
-        "name": "OpenAI: GPT-6 Luna (batch)",
-        "tokens": 30.750293500169,
-        "share": 3.6891568950199747,
-        "inputPrice": 0.05,
-        "outputPrice": 0.25,
+        "rankId": "z-ai/glm-5.3-flash-20260826",
+        "baseId": "z-ai/glm-5.3-flash:tee",
+        "name": "Z.ai: GLM 5.3 Flash (TEE)",
+        "tokens": 48.105811647598,
+        "share": 5.446800055933009,
+        "inputPrice": 0.08,
+        "outputPrice": 0.5,
         "historyPoints": 1,
-        "firstSeen": "2026-09-23",
-        "lastSeen": "2026-12-06",
+        "firstSeen": "2026-12-03",
+        "lastSeen": "2026-12-07",
         "priceHistory": [
           {
-            "date": "2026-09-23",
-            "input": 0.05,
-            "output": 0.25
+            "date": "2026-12-03",
+            "input": 0.08,
+            "output": 0.5
           }
         ],
         "free": false
@@ -23928,6 +24035,21 @@
         "date": "2026-12-06",
         "series": "H200",
         "value": 66.67
+      },
+      {
+        "date": "2026-12-07",
+        "series": "B200",
+        "value": 66.67
+      },
+      {
+        "date": "2026-12-07",
+        "series": "H100",
+        "value": 41.67
+      },
+      {
+        "date": "2026-12-07",
+        "series": "H200",
+        "value": 66.67
       }
     ],
     "listedGap": [
@@ -24273,6 +24395,21 @@
       },
       {
         "date": "2026-12-06",
+        "series": "H200",
+        "value": 0.0
+      },
+      {
+        "date": "2026-12-07",
+        "series": "B200",
+        "value": 32.49
+      },
+      {
+        "date": "2026-12-07",
+        "series": "H100",
+        "value": 0.0
+      },
+      {
+        "date": "2026-12-07",
         "series": "H200",
         "value": 0.0
       }
@@ -25117,18 +25254,33 @@
         "date": "2026-12-06",
         "series": "H200",
         "value": 4
+      },
+      {
+        "date": "2026-12-07",
+        "series": "B200",
+        "value": 4
+      },
+      {
+        "date": "2026-12-07",
+        "series": "H100",
+        "value": 5
+      },
+      {
+        "date": "2026-12-07",
+        "series": "H200",
+        "value": 4
       }
     ],
     "priceChangeCounts": [
       {
-        "name": "DeepSeek: DeepSeek V4.1 Flash",
-        "recent4w": 3,
-        "total": 6
-      },
-      {
         "name": "Tencent: Hy4 flash",
         "recent4w": 3,
         "total": 3
+      },
+      {
+        "name": "DeepSeek: DeepSeek V4.1 Flash",
+        "recent4w": 2,
+        "total": 6
       },
       {
         "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
@@ -25138,11 +25290,6 @@
       {
         "name": "Z.ai: GLM 5.3 Flash",
         "recent4w": 1,
-        "total": 1
-      },
-      {
-        "name": "OpenAI: GPT-6 Luna",
-        "recent4w": 0,
         "total": 1
       }
     ],
@@ -29600,6 +29747,11 @@
         "date": "2026-12-06",
         "series": "SemiAnalysis 综合指数",
         "value": 114.56
+      },
+      {
+        "date": "2026-12-07",
+        "series": "SemiAnalysis 综合指数",
+        "value": 114.24
       }
     ],
     "basisH200": [
@@ -31092,6 +31244,11 @@
         "date": "2026-12-05",
         "series": "Neocloud 报价中位",
         "value": 125.43
+      },
+      {
+        "date": "2026-12-05",
+        "series": "Ornn 成交指数",
+        "value": 148.14
       }
     ],
     "basisB200": [
@@ -33363,7 +33520,12 @@
       {
         "date": "2026-12-06",
         "series": "SemiAnalysis 综合指数",
-        "value": 143.54
+        "value": 143.75
+      },
+      {
+        "date": "2026-12-07",
+        "series": "SemiAnalysis 综合指数",
+        "value": 146.25
       }
     ],
     "contractBand": [
@@ -35228,6 +35390,26 @@
         "date": "2026-12-04",
         "series": "openai OTPI",
         "value": 0.3171
+      },
+      {
+        "date": "2026-12-05",
+        "series": "anthropic OTPI",
+        "value": 0.6976
+      },
+      {
+        "date": "2026-12-05",
+        "series": "deepseek OTPI",
+        "value": 0.0293
+      },
+      {
+        "date": "2026-12-05",
+        "series": "google OTPI",
+        "value": 0.7283
+      },
+      {
+        "date": "2026-12-05",
+        "series": "openai OTPI",
+        "value": 0.3826
       }
     ],
     "orderbookDepth": [
@@ -36520,6 +36702,21 @@
         "date": "2026-12-06",
         "series": "vast",
         "value": 24
+      },
+      {
+        "date": "2026-12-07",
+        "series": "gpuperhour",
+        "value": 318
+      },
+      {
+        "date": "2026-12-07",
+        "series": "runpod",
+        "value": 15
+      },
+      {
+        "date": "2026-12-07",
+        "series": "vast",
+        "value": 23
       }
     ]
   },
@@ -36530,7 +36727,7 @@
         "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart"
       ],
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "sha256": "sha256:6262ee7d51e4d96686858be2bfeb14e1be00dea345d05c74da3687d964ee3332",
+      "sha256": "sha256:63109e5646c05d5d63da47d7bc196a4969612bc239c02e64a8ae455ed27702b7",
       "definition": "Sum of source-provided named model rows and Others for each OpenRouter chart week."
     },
     "openrouterComposition": {
@@ -36539,7 +36736,7 @@
         "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart"
       ],
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "sha256": "sha256:6262ee7d51e4d96686858be2bfeb14e1be00dea345d05c74da3687d964ee3332",
+      "sha256": "sha256:63109e5646c05d5d63da47d7bc196a4969612bc239c02e64a8ae455ed27702b7",
       "definition": "Each weekly column independently stacks every model disclosed by the public chart plus Others. Segment height is share of that week's total token volume. Columns are not connected, so a model missing from another week is never treated as zero usage."
     },
     "activePrice": {
@@ -36571,12 +36768,12 @@
       "definition": "Rolling 30-day median of H200/H100 and B200/H100 daily rental-price ratios. A value above 1 means a premium to H100."
     },
     "scarcity": {
-      "label": "GrabGPU 逐日在库快照（grabgpu.com）· 最近抓取 2026-12-06 07:11 UTC",
+      "label": "GrabGPU 逐日在库快照（grabgpu.com）· 最近抓取 2026-12-07 07:11 UTC",
       "urls": [
         "https://grabgpu.com/api/offers.json"
       ],
       "url": "https://grabgpu.com/api/offers.json",
-      "sha256": "sha256:f63d67a35c57942d52c4063f75eaa7ee8e4c12dd21c9afd0891d0924691dc268",
+      "sha256": "sha256:041c67cc547e95e671ec4195f0d1524f8f09774f7d15867dc35eedc1684a5dce",
       "definition": "有报价的 provider 中，当前报告有库存的占比（分母只算状态已知的 provider）。切换日 2026-11-20 之前的历史点用 GPU Finder 的 availabilityByProvider 按同一公式现算，所以两段是同一条公式、不同 provider 池（旧 19 家 / 新 29 家，状态已知 15 家）；跨池比较只看形状与转折，不看绝对高度。2026-11-01→11-19 链路停摆无观测，图上用虚线连接并标注，虚线不代表测量值。"
     },
     "listedGap": {
@@ -36585,7 +36782,7 @@
         "https://grabgpu.com/api/offers.json"
       ],
       "url": "https://grabgpu.com/api/offers.json",
-      "sha256": "sha256:f63d67a35c57942d52c4063f75eaa7ee8e4c12dd21c9afd0891d0924691dc268",
+      "sha256": "sha256:041c67cc547e95e671ec4195f0d1524f8f09774f7d15867dc35eedc1684a5dce",
       "definition": "最低在库价 ÷ 最低报价 − 1（与 GPU Finder 同名指标公式一致，2026-11-20 起改由 GrabGPU 每日产出）。市场越紧，最低报价越可能是没有库存的虚价，该差值越大。"
     },
     "breadth": {
@@ -36594,7 +36791,7 @@
         "https://grabgpu.com/api/offers.json"
       ],
       "url": "https://grabgpu.com/api/offers.json",
-      "sha256": "sha256:f63d67a35c57942d52c4063f75eaa7ee8e4c12dd21c9afd0891d0924691dc268",
+      "sha256": "sha256:041c67cc547e95e671ec4195f0d1524f8f09774f7d15867dc35eedc1684a5dce",
       "definition": "报告在库库存的 provider 家数（同一 provider 多条报价只算一次）。2026-10-11 起放弃‘目录挂牌家数’，2026-11-20 起统一为‘有库存的 provider 数’——价格上行+家数增加=供给在响应；价格上行+家数减少=实质性紧缩。"
     },
     "capex": {
@@ -36626,7 +36823,7 @@
         "https://www.alibabagroup.com/en-US/document-1930116148192346112"
       ],
       "url": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Third-Quarter-Results/default.aspx",
-      "definition": "季度与事件频率观测保留来源单位、不插值。共 58 个一手披露链接（SEC EDGAR / 投资者关系页），表中每行均可回溯。缓存覆盖：AMZN 最新 2026-09-30（滞后 67 天）、GOOGL 最新 2026-09-30（滞后 67 天）、META 最新 2026-09-30（滞后 67 天）、MSFT 最新 2026-09-30（滞后 67 天）、ORCL 最新 2026-08-31（滞后 97 天）；本期 5 家上游失败，全部来自缓存。"
+      "definition": "季度与事件频率观测保留来源单位、不插值。共 58 个一手披露链接（SEC EDGAR / 投资者关系页），表中每行均可回溯。缓存覆盖：AMZN 最新 2026-09-30（滞后 68 天）、GOOGL 最新 2026-09-30（滞后 68 天）、META 最新 2026-09-30（滞后 68 天）、MSFT 最新 2026-09-30（滞后 68 天）、ORCL 最新 2026-08-31（滞后 98 天）；本期 5 家上游失败，全部来自缓存。"
     },
     "basisH100": {
       "urls": [
@@ -36635,7 +36832,7 @@
         "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:9c78fb02e739012d0184c66e47e6835e8c9afdbd9cc46c6a20907d4ab1ff1306 sha256:4c4d27ef1e4055249304bc7a74a256c4b3c07dbd871cb45575b10ab709808e32 sha256:5e92788855cbbb53befd3d452b259914f60f867eec16398fc93dd3863d9786c2",
+      "sha256": "sha256:25f135eb786d35181889947e9c15cfc7ac1d802a8d761534ac9243c6c24f7a27 sha256:137882405f8ae3d1029b3f150a8f96a3083ef092c3f4563f7e4f0bcaa3e01816 sha256:5e92788855cbbb53befd3d452b259914f60f867eec16398fc93dd3863d9786c2",
       "label": "H100 三源价格对照",
       "definition": "同一 GPU 家族下三种口径并列：供应商报价中位、综合现货-合约指数、成交加权指数。口径不同，仅作交叉对照，不构成同质序列。"
     },
@@ -36646,7 +36843,7 @@
         "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:9c78fb02e739012d0184c66e47e6835e8c9afdbd9cc46c6a20907d4ab1ff1306 sha256:4c4d27ef1e4055249304bc7a74a256c4b3c07dbd871cb45575b10ab709808e32 sha256:5e92788855cbbb53befd3d452b259914f60f867eec16398fc93dd3863d9786c2",
+      "sha256": "sha256:25f135eb786d35181889947e9c15cfc7ac1d802a8d761534ac9243c6c24f7a27 sha256:137882405f8ae3d1029b3f150a8f96a3083ef092c3f4563f7e4f0bcaa3e01816 sha256:5e92788855cbbb53befd3d452b259914f60f867eec16398fc93dd3863d9786c2",
       "label": "H200 两源价格对照（SemiAnalysis 无公开 H200 指数）",
       "definition": "口径同上（H200 无 SemiAnalysis 公开指数，为两源对照）。Neocloud 与 Ornn 可能方向分歧，分歧本身是证据而非噪声。"
     },
@@ -36657,7 +36854,7 @@
         "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:9c78fb02e739012d0184c66e47e6835e8c9afdbd9cc46c6a20907d4ab1ff1306 sha256:4c4d27ef1e4055249304bc7a74a256c4b3c07dbd871cb45575b10ab709808e32 sha256:5e92788855cbbb53befd3d452b259914f60f867eec16398fc93dd3863d9786c2",
+      "sha256": "sha256:25f135eb786d35181889947e9c15cfc7ac1d802a8d761534ac9243c6c24f7a27 sha256:137882405f8ae3d1029b3f150a8f96a3083ef092c3f4563f7e4f0bcaa3e01816 sha256:5e92788855cbbb53befd3d452b259914f60f867eec16398fc93dd3863d9786c2",
       "label": "B200 三源价格对照",
       "definition": "口径同上。"
     },
@@ -36666,7 +36863,7 @@
         "https://gpu-index.semianalysis.com/api/public-data"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:9c78fb02e739012d0184c66e47e6835e8c9afdbd9cc46c6a20907d4ab1ff1306",
+      "sha256": "sha256:25f135eb786d35181889947e9c15cfc7ac1d802a8d761534ac9243c6c24f7a27",
       "label": "SemiAnalysis H100 1Y 合约调查区间",
       "definition": "月度调查的25-75分位合约价区间，半年期阶梯展示。许可：公开页引用需署名。"
     },
@@ -36677,7 +36874,7 @@
         "https://api.runpod.io/graphql"
       ],
       "url": "https://api.gpuindexes.com/api/offers",
-      "sha256": "sha256:983ed10813bec17f2d3eaa6a09c4f20f8f37ed3de2d713065f865179410e2ad0 sha256:6b8474661beb22b98386bbe9e53b303087f264ce0a30ea0bf8e79c8d30ac561f sha256:e669338eae7744320d18add4c819288d20deedbbf8c621d61c42f62a145fcd8c",
+      "sha256": "sha256:ecf237ae8f7f30e6901e8a67f431e2f1c4dbe77dbd61621513172dff36ef0c2a sha256:ff3d4ac2ff8882866d9e4eb8cb14584da1b2e9eb5630ca3d9e6e0a79b2d8e8dd sha256:8916283457efb2702080aeef4aea15974c31511700bb203f727e59057a214039",
       "label": "GPU 订单簿逐源观测",
       "definition": "gpuperhour/vast 为逐条报价 offers、runpod 为型号挂牌 types，单位语义不同故分序列展示不合并。时点观测，<10 有效日只画点不连线。"
     },
@@ -36686,7 +36883,7 @@
         "https://index.ornn.com/api/otpi"
       ],
       "url": "https://index.ornn.com/api/otpi",
-      "sha256": "sha256:0bd33d2ad49a3e8809eab999b23464eb3c950de4f342ef21afbfeaba140f1452",
+      "sha256": "sha256:18687bfe1b958e74addcaf42693916429e18dd933070c2c17c4e0ffc6e90599b",
       "label": "Ornn OTPI 已实现 token 价",
       "definition": "按 lab 的成交加权 token 实现价（USD/Mtok），免费层滚动窗口每日快照累积。许可：Ornn 免费层署名引用。"
     },
@@ -36695,7 +36892,7 @@
         "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart"
       ],
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "sha256": "sha256:6262ee7d51e4d96686858be2bfeb14e1be00dea345d05c74da3687d964ee3332",
+      "sha256": "sha256:63109e5646c05d5d63da47d7bc196a4969612bc239c02e64a8ae455ed27702b7",
       "label": "OpenRouter 公开周榜（Top-5 派生）",
       "definition": "每周公开榜单里最新 Top-5 模型各自的用量占比走势。看的是排名与份额的稳定性：曲线频繁交叉=头部不稳。"
     },
@@ -36762,8 +36959,8 @@
   ],
   "gpuLandscape": {
     "asOf": "2026-12-05",
-    "builtAt": "2026-12-06",
-    "dataAgeDays": 1,
+    "builtAt": "2026-12-07",
+    "dataAgeDays": 2,
     "dataFreshness": "current",
     "methodologyVersion": "2026-11-04.1",
     "minProviders": 4,
