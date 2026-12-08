@@ -36,7 +36,13 @@ except ImportError:  # pragma: no cover
     )
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload, write_monthly_archive  # noqa: E402
+
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "neocloud_provider_price_history.json"
+ARCHIVE_DIR = ARCHIVE_ROOT / "neocloud"
 SNAPSHOT_BASE = "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/snapshots"
 # 仓库里最早的快照是 2026-08-16；比这更早的缺口上游没有原始文件，回填不了。
 SNAPSHOT_FLOOR = date(2026, 8, 16)
@@ -103,7 +109,7 @@ def _fetch(day: str) -> tuple[dict[str, Any] | None, str, str | None]:
 
 
 def main() -> int:
-    stored = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+    stored = load_dataset_payload(archive_dir=ARCHIVE_DIR, legacy_path=OUTPUT_PATH)
     previous = stored.get("rows") or []
     present = {str(r["date"]) for r in previous}
     earliest = date.fromisoformat(min(present))
@@ -155,12 +161,16 @@ def main() -> int:
         "rule": "只回补上游逐日快照真实存在的日期；上游缺失的日期保持空缺，不插值、不借用邻近日。",
         "snapshotBase": SNAPSHOT_BASE,
     }
-    temporary = OUTPUT_PATH.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(stored, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(OUTPUT_PATH)
+    meta = {k: v for k, v in stored.items() if k != "rows"}
+    write_monthly_archive(
+        ARCHIVE_DIR,
+        merged,
+        metadata=meta,
+        sort_key=lambda row: (row["date"], row["provider"], row["series"], row["kind"]),
+    )
 
     print(json.dumps({
-        "output": str(OUTPUT_PATH),
+        "output": str(ARCHIVE_DIR / "index.json"),
         "refreshStatus": "fresh" if filled else "current_for_frequency",
         "publishable": True,
         "rowsTotal": len(merged),

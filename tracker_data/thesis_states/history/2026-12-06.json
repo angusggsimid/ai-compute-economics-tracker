@@ -1,40 +1,41 @@
 {
-  "generatedAt": "2026-12-06T07:28:37Z",
+  "generatedAt": "2026-12-06T15:35:21Z",
   "inputs": [
     "capex_official_history.json",
     "epoch_chip_sales.json",
-    "foundry_signals_gpu_history.json",
+    "epoch_data_centers.json",
     "fred_cost_anchors.json",
+    "gpu_availability_multisource.json",
     "gpu_market_stock.json",
-    "gpu_markets_fixings.json",
-    "gpu_orderbook_history.json",
     "gpufinder_market.json",
-    "litellm_key_model_prices_1y.json",
-    "neocloud_provider_price_history.json",
+    "inferencex_benchmarks.json",
     "openrouter_active_price_history.json",
     "openrouter_cost_index.json",
+    "openrouter_price_ledger.json",
     "reference_index_history.json",
+    "sec_supply_chain.json",
+    "taiwan_supply_chain_revenue.json",
     "throughput_benchmarks.json"
   ],
   "clocks": [
     {
       "clock_id": "supply_price",
-      "stateBasis": "90D 确认窗口：B200、H100、H200 家族涨幅 ≥15%（跨来源去重，≥2 家族达标）",
+      "stateBasis": "90D 跨层一致确认：B200、H100、H200 家族涨幅 ≥15%（无成交/综合层反向背离，≥2 家族达标）",
       "title": "Supply Price",
       "natural_frequency": "daily",
       "state": "Confirmed",
       "direction": "intensifying",
-      "basis": "固定来源价格面板（SemiAnalysis 综合指数/Ornn 成交指数/Neocloud 正规 on-demand 中位，不含 community/spot），横截面不连线。",
+      "basis": "固定来源价格面板（SemiAnalysis 综合指数/Ornn 成交指数/Neocloud 正规 on-demand 每家一票中位，不含 community/spot），跨层一致才确认，背离单列。",
       "confirms": [
-        "松动：≥2 前沿面板 30D 跌幅≥10% 且订单簿深度增长≥10%（≥20 有效日）",
-        "紧缩：≥2 前沿面板 30D 涨幅≥10% 且订单簿深度收缩≥10%（≥20 有效日）"
+        "松动：≥2 前沿家族 30D 跌幅≥10% 且订单簿深度增长≥10%（Watch）；90D 跌幅≥15% 且成交层不背离（Confirmed）",
+        "紧缩：≥2 前沿家族 30D 涨幅≥10% 且订单簿深度收缩≥10%（Watch）；90D 涨幅≥15% 且成交层不背离（Confirmed）"
       ],
       "disconfirms": [
         "变化孤立于单一 GPU 家族",
-        "面板构成变更",
+        "挂牌层与成交层方向背离",
         "价格与深度方向矛盾"
       ],
-      "next_proof_point": "订单簿深度已积累 86/20 有效日；面板 30D 变化每日更新。",
+      "next_proof_point": "订单簿深度已积累 86 有效日（60D 对半变化 -4.1%）；关注跨层背离是否收敛。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -64,7 +65,9 @@
             {
               "condition": ">=2 个前沿 GPU 家族 30D 涨幅 >=10%（短线触发窗口 · 跨来源去重）",
               "met": false,
-              "evidence": []
+              "evidence": [
+                "B200"
+              ]
             },
             {
               "condition": "订单簿深度收缩 >=10%",
@@ -87,11 +90,13 @@
           "H100",
           "H200"
         ],
+        "divergentFamilies": [],
+        "divergenceNotes": {},
         "frontierPanels": {
           "semi:B200": {
             "days": 545,
-            "change30dPct": 9.89,
-            "change90dPct": 21.95
+            "change30dPct": 10.05,
+            "change90dPct": 22.12
           },
           "semi:H100": {
             "days": 1152,
@@ -109,30 +114,30 @@
             "change90dPct": 8.4
           },
           "ornn:H200": {
-            "days": 196,
-            "change30dPct": -8.03,
-            "change90dPct": 25.41
+            "days": 197,
+            "change30dPct": -4.94,
+            "change90dPct": 12.85
           },
           "neocloud:B200": {
-            "days": 145,
-            "change30dPct": 6.32,
-            "change90dPct": 27.06
+            "days": 144,
+            "change30dPct": 7.53,
+            "change90dPct": 40.79
           },
           "neocloud:H100": {
-            "days": 145,
-            "change30dPct": 5.87,
-            "change90dPct": 18.44
+            "days": 144,
+            "change30dPct": 5.44,
+            "change90dPct": 15.0
           },
           "neocloud:H200": {
-            "days": 145,
-            "change30dPct": 0.0,
-            "change90dPct": 21.45
+            "days": 144,
+            "change30dPct": 8.98,
+            "change90dPct": 22.36
           }
         },
         "depth": {
           "depthValidDates": 86,
-          "depthLatestTotalOffers": 391,
-          "depthGrowthPct": -4.35,
+          "depthLatestTotalOffers": 377,
+          "depthGrowthPct": -4.13,
           "depthWindowDays": 60
         },
         "h100Contract1yBands": [
@@ -172,28 +177,34 @@
     },
     {
       "clock_id": "capacity",
-      "stateBasis": "订单簿已积累 86 个有效日（≥10 达标，趋势可判）；最新 offers 391",
+      "stateBasis": "订单簿已积累 86 个有效日（≥10 达标，60D 深度变化 -4.1%）；未触发 ±25% 拐点阈值；最新 offers 377",
       "title": "Capacity & Utilization",
       "natural_frequency": "daily",
       "state": "Trend",
       "direction": null,
-      "basis": "订单簿 offer 数与可租 GPU 总量；供应商覆盖为截面快照。",
+      "basis": "订单簿 offer 数与可租 GPU 总量（60D 对半窗口）+ 跨 GPU 家族广度验证；供应商覆盖为截面快照。",
       "confirms": [
-        "松动：深度扩大 ≥25% 且 ≥20 有效日",
-        "紧缩：深度收缩 ≥25% 且 ≥20 有效日"
+        "松动：60D 深度扩大 ≥25% 且 ≥20 有效日（Watch）；≥60 日且 ≥2 家族同向扩大（Confirmed）",
+        "紧缩：60D 深度收缩 ≥25% 且 ≥20 有效日（Watch）；≥60 日且 ≥2 家族同向收缩（Confirmed）"
       ],
       "disconfirms": [
         "单一来源驱动",
         "GPU 构成漂移"
       ],
-      "next_proof_point": "积累订单簿至 10/20 有效日（当前 86）。",
+      "next_proof_point": "已满 86 有效日（当前 60D 对半变化 -4.1%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。",
       "watch": {
         "loosening": {
           "triggered": false,
           "conditions": [
             {
-              "condition": "深度扩大≥25% 且 ≥20 日",
-              "met": false
+              "condition": "深度扩大 ≥25% 且 ≥20 日",
+              "met": false,
+              "evidence": []
+            },
+            {
+              "condition": "≥60 有效日且 ≥2 家族同向扩大（Confirmed）",
+              "met": false,
+              "evidence": []
             }
           ]
         },
@@ -201,18 +212,32 @@
           "triggered": false,
           "conditions": [
             {
-              "condition": "深度收缩≥25% 且 ≥20 日",
-              "met": false
+              "condition": "深度收缩 ≥25% 且 ≥20 日",
+              "met": false,
+              "evidence": [
+                "MI300X"
+              ]
+            },
+            {
+              "condition": "≥60 有效日且 ≥2 家族同向收缩（Confirmed）",
+              "met": false,
+              "evidence": [
+                "MI300X"
+              ]
             }
           ]
         }
       },
       "metrics": {
         "depthValidDates": 86,
-        "latestTotalOffers": 391,
-        "depthGrowthPct": -4.35,
-        "latestGpuCapacity": 10142,
-        "providerSnapshotRows": 51531,
+        "latestTotalOffers": 377,
+        "depthGrowthPct": -4.13,
+        "expandingFamilies": [],
+        "shrinkingFamilies": [
+          "MI300X"
+        ],
+        "latestGpuCapacity": 10073,
+        "providerSnapshotRows": 51015,
         "providersCovered": 43
       },
       "blockers": [],
@@ -223,7 +248,7 @@
     },
     {
       "clock_id": "demand_unit_economics",
-      "stateBasis": "OpenRouter 用量 51 个完整周（已剔除抓取窗口起点的残周）达标（≥52）；但用量为公开 proxy——契约规定 proxy 不得升级 Inflection，封顶 Trend 属纪律而非保守",
+      "stateBasis": "OpenRouter 当前 51/52 个完整周（已剔除残周，仍缺 1 周达标）；且用量为公开 proxy，后续即便满 52 周也封顶 Trend",
       "title": "Demand & Unit Economics",
       "natural_frequency": "weekly/event",
       "state": "Observing",
@@ -237,7 +262,7 @@
         "降价未换来用量上升",
         "重复目录快照冒充连续曲线"
       ],
-      "next_proof_point": "获取官方 usage 授权或接入新的非 proxy 用量源；OTPI 继续按日累积。",
+      "next_proof_point": "补齐至 52 个完整周（当前 51/52）；OTPI 与推理成本持续按日累积。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -261,10 +286,17 @@
       "metrics": {
         "completeWeeks": 51,
         "latestWeeklyTokens": 252183869880045.0,
-        "weightedOutputPriceChange8wPct": -0.05,
-        "recentPriceCutModels": 101,
+        "recentPriceCutModels": 52,
+        "recentPriceHikeModels": 63,
+        "recentPriceNetBreadth": 11,
         "otpiLabsCovered": 4,
-        "otpiLatestDate": "2026-12-04"
+        "otpiLatestDate": "2026-12-05",
+        "otpiChange30dByLab": {
+          "anthropic": -18.36,
+          "deepseek": -6.39,
+          "google": -8.56,
+          "openai": -13.34
+        }
       },
       "blockers": [
         "incomplete_weeks_51_of_52",
@@ -278,33 +310,37 @@
     },
     {
       "clock_id": "commitment_monetization",
-      "stateBasis": "2 家公司 guidance 上修（Meta、Alphabet）触发紧缩 Watch",
+      "stateBasis": "活跃财年指引分化：上修 Alphabet、Meta，下调 Microsoft；单边 ≥2 家触发 Watch，但存在反向修订故暂不升级 Confirmed",
       "title": "Commitment & Monetization",
       "natural_frequency": "quarterly/event",
       "state": "Inflection Watch",
       "direction": "intensifying",
-      "basis": "SEC/官方季度 CAPEX actual（原生季度频率，不插值）+ SemiAnalysis H100 1Y 合约区间方向。",
+      "basis": "SEC/官方单季 CAPEX actual（按财季去重，不插值）+ 各公司最新活跃财年指引修订 + SemiAnalysis H100 1Y 合约带。",
       "confirms": [
-        "Inflection：两家公司 guidance 下修（松动）",
-        "Confirmed：两家公司后续 actual 同向验证"
+        "松动：≥2 家公司活跃财年指引下修（Watch）且 ≥2 家后续单季 actual 环比下降（Confirmed）",
+        "紧缩：≥2 家公司活跃财年指引上修（Watch）且 ≥2 家后续单季 actual 环比上升、无反向指引下调（Confirmed）"
       ],
       "disconfirms": [
         "单季度数据冒充趋势",
-        "混入非 AI 支出口径"
+        "旧财年历史修订冒充当季信号",
+        "指引与实际支出分化"
       ],
-      "next_proof_point": "下一财报季追加季度行；合约区间每半年更新。",
+      "next_proof_point": "下一财报季更新 SEC 单季 actual 与活跃财年指引修订；关注指引分化是否收敛。",
       "watch": {
         "loosening": {
           "triggered": false,
           "conditions": [
             {
-              "condition": ">=2 家公司 guidance 下修（事件触发）",
+              "condition": ">=2 家公司最新活跃财年 guidance 下修",
               "met": false,
-              "evidence": []
+              "evidence": [
+                "Microsoft"
+              ]
             },
             {
-              "condition": "后续 actual 同向验证（Inflection→Confirmed）",
-              "met": false
+              "condition": ">=2 家公司后续单季 actual 环比下降（Confirmed）",
+              "met": false,
+              "evidence": []
             }
           ]
         },
@@ -312,11 +348,22 @@
           "triggered": true,
           "conditions": [
             {
-              "condition": ">=2 家公司 guidance 上修（事件触发）",
+              "condition": ">=2 家公司最新活跃财年 guidance 上修",
               "met": true,
               "evidence": [
+                "Alphabet",
+                "Meta"
+              ]
+            },
+            {
+              "condition": ">=2 家公司后续单季 actual 环比上升（Confirmed）",
+              "met": true,
+              "evidence": [
+                "Microsoft",
                 "Meta",
-                "Alphabet"
+                "Amazon",
+                "Alphabet",
+                "Oracle"
               ]
             },
             {
@@ -328,25 +375,38 @@
       },
       "metrics": {
         "companiesCovered": 5,
-        "companiesWith3ConsecutiveQuarters": 4,
-        "maxConsecutiveQuarters": 3,
+        "companiesWith3ConsecutiveQuarters": 5,
+        "maxConsecutiveQuarters": 11,
         "consecutiveQuartersByCompany": {
-          "Alphabet": 3,
-          "Amazon": 3,
-          "Meta": 3,
-          "Microsoft": 3,
-          "Oracle": 1
+          "Alphabet": 11,
+          "Amazon": 11,
+          "Meta": 11,
+          "Microsoft": 11,
+          "Oracle": 10
         },
         "guidanceRevisedUp": [
           "Alphabet",
           "Meta"
         ],
-        "guidanceRevisedDown": [],
+        "guidanceRevisedDown": [
+          "Microsoft"
+        ],
+        "mixedGuidance": true,
+        "actualCapexQoQUp": [
+          "Alphabet",
+          "Amazon",
+          "Meta",
+          "Microsoft",
+          "Oracle"
+        ],
+        "actualCapexQoQDown": [],
         "h100ContractDirectionSinceStart": "falling",
         "h100ContractFirstMidpoint": 3.05,
         "h100ContractLatestMidpoint": 2.9
       },
-      "blockers": [],
+      "blockers": [
+        "mixed_guidance_revisions_block_confirmed"
+      ],
       "sources": [
         "sec_capex",
         "semianalysis_contract"
@@ -362,6 +422,27 @@
       "Confirmed"
     ],
     "bidirectional": "每个时钟并行评估松动(loosening)与紧缩(intensifying)两套 Watch 条件。",
-    "discipline": "证据不足保持低状态；proxy 用量封顶 Trend；季度数据不插值。"
+    "discipline": "证据不足保持低状态；跨层背离单列不强行确认；proxy 用量封顶 Trend；季度数据不插值。"
+  },
+  "whatChanged": {
+    "baselineDate": "2026-11-29",
+    "daysApart": 7,
+    "items": [
+      {
+        "clock": "Supply Price",
+        "kind": "panel_move",
+        "text": "价格动量显著变化：neocloud:H200 30D +1.8%→+9.0%；ornn:B200 30D -4.1%→-10.7%；ornn:H200 30D +4.5%→-4.9%"
+      },
+      {
+        "clock": "Capacity",
+        "kind": "depth_move",
+        "text": "在架订单簿 offers：349 → 377（+8.0%）"
+      },
+      {
+        "clock": "Commitment",
+        "kind": "guidance_change",
+        "text": "活跃指引修订更新：上修 Alphabet、Meta，下调 Microsoft"
+      }
+    ]
   }
 }

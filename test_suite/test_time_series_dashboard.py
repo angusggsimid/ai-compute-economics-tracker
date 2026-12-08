@@ -84,12 +84,10 @@ def test_supply_tension_panels_accumulate_and_stay_point_only_until_threshold():
         rows = snapshot["datasets"][name]
         assert {row["series"] for row in rows} == {"H100", "H200", "B200"}, name
     html = build_html(snapshot)
-    assert "scarcity-chart" in html and "gap-chart" in html and "breadth-chart" in html
-    # 2026-11-21 起供给端有"历史段 + 新段"可读，门槛从 10 天降到 4 天：不再整块退化成 KPI 卡
-    assert "pointOnly:_sd<4" in html
-    assert "pointOnly:_gd<4" in html
-    # 缺口只画虚线桥，后端不补点
-    assert html.count("bridgeGaps:true") >= 4
+    assert 'id="section-b3"' in html and 'id="b3-view-tabs"' in html and 'id="b3-chart"' in html
+    # 缺口只画虚线桥或硬抬笔断线，后端不补点
+    assert html.count("bridgeGaps: true") >= 4
+    assert "breakGapDays: 7" in html
     assert "gpu-availability" not in html
 
 
@@ -128,7 +126,8 @@ def test_fixed_representative_token_price_section_is_removed():
     assert "代表模型 Output Token 牌价" not in html
     assert "代表模型 Input Token 牌价" not in html
     assert "Token价格" not in html
-    assert "OpenRouter 活跃模型组合更替" in html
+    assert "OpenRouter 52 周估算支出走廊与量价哑铃" in html
+    assert "52周档位堆叠" in html
 
 
 def test_executive_summary_contract():
@@ -141,7 +140,7 @@ def test_executive_summary_contract():
         assert item["clock"] in ("Supply Price", "Capacity", "Demand", "Commitment")
         assert len(item["text"]) >= 10
     html = build_html(snapshot)
-    assert 'id="executive-summary"' in html
+    assert 'id="macro-brief"' in html
     capacity = next(item for item in summary["takeaways"] if item["clock"] == "Capacity")
     gap = next(row["value"] for row in reversed(snapshot["datasets"]["listedGap"]) if row["series"] == "H100")
     gap_date = max(row["date"] for row in snapshot["datasets"]["listedGap"] if row["series"] == "H100")
@@ -228,22 +227,21 @@ def test_industry_events_are_dated_and_sourced():
 
 
 def test_cross_clock_sandbox_is_in_the_page():
+    from build_time_series_dashboard import build_slices
     snapshot = build_snapshot()
     html = build_html(snapshot)
     assert 'id="sandbox-chart"' in html
     assert 'id="toggle-events"' in html
-    assert "SANDBOX_SERIES_CATALOG" in html
-    # 下拉里的 dataset/series 必须真的能取到点；否则默认选项和切换都会画出空图。
-    pairs = re.findall(r"\{id:'([^']+)',label:'[^']*',dataset:'([^']+)',series:'([^']+)'\}", html)
-    assert len(pairs) >= 7
-    for combo_id, dataset, series in pairs:
-        rows = [row for row in snapshot["datasets"].get(dataset, []) if row.get("series") == series]
-        assert rows, f"{combo_id} -> {dataset}/{series} 没有数据"
+    slices = build_slices(snapshot)
+    catalog = slices["sandbox"]["series"]
+    # 跨主线沙盘目录必须覆盖 A/B/C 三条主线且每条都有真实数据点
+    assert len(catalog) >= 7
+    for item in catalog:
+        assert item.get("points"), f"{item.get('id')} 没有数据点"
 
 
 def test_event_markers_reach_primary_volume_and_price_charts():
     html = build_html(build_snapshot())
-    # 事件线不能只落在次要图上：主图（Token 总量、H100 价格）必须调用同一个渲染器。
-    assert "function eventMarkers" in html
-    assert html.count("eventMarkers(start,end,x") >= 2
-    assert "g==='H100'?{eventLabels:true}" in html
+    # 事件线必须统一经由 charts.js 渲染器叠加到主线关键图（台湾营收、租金全景、跨层基差、Token 总量、沙盘）
+    assert "events: activeEvents()" in html
+    assert html.count("events: activeEvents()") >= 6

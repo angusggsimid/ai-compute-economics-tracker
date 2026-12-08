@@ -83,7 +83,8 @@ def test_committed_artifact_only_contains_real_dates():
 
     如果某个日期既不在 `backfills` 里、也不是最近几次采集日，说明有人往缺口里塞了数据。
     """
-    payload = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+    from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload
+    payload = load_dataset_payload(archive_dir=ARCHIVE_ROOT / "neocloud", legacy_path=OUTPUT_PATH)
     rows = payload["rows"]
     dates = sorted({r["date"] for r in rows})
     assert dates[0] >= "2026-07-05"
@@ -104,7 +105,8 @@ def test_committed_artifact_only_contains_real_dates():
 
 
 def test_no_duplicate_observations_per_day_provider_series():
-    payload = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+    from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload
+    payload = load_dataset_payload(archive_dir=ARCHIVE_ROOT / "neocloud", legacy_path=OUTPUT_PATH)
     seen: set[tuple] = set()
     for row in payload["rows"]:
         key = (row["date"], row["provider"], row["series"], row["vramGb"], row["kind"], row["usdPerGpuHour"])

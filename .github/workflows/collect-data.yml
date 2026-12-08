@@ -1,0 +1,62 @@
+name: Collect AI compute data
+
+on:
+  schedule:
+    - cron: "10 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-ai-compute-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-deploy.txt
+      - run: pip install -r requirements-deploy.txt
+      - name: Collect raw & monthly-archived data (decoupled from UI publish)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEC_USER_AGENT: "AI Compute Economics Research research@aicomputeeconomics.org"
+          GRABGPU_API_KEY: ${{ secrets.GRABGPU_API_KEY }}
+        # 即便个别源失败也允许落盘其它源当天不可再生的时点观测；
+        # 阻塞源的真实状态写入 deploy_refresh_status.json，交由发布门把关。
+        continue-on-error: true
+        id: collect
+        run: python scripts/refresh_and_build.py --collect-only
+      - name: Commit collected point-in-time data
+        run: |
+          git config user.name "Angus"
+          git config user.email "281128372+angusggsimid@users.noreply.github.com"
+          git add tracker_data/archive tracker_data/backfills tracker_data/deploy_refresh_status.json
+          git diff --cached --quiet && exit 0
+          git commit -m "data: collect daily snapshots"
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash -q; then
+              :
+            else
+              for f in $(git diff --name-only --diff-filter=U); do
+                git checkout --theirs "$f" 2>/dev/null && git add "$f"
+              done
+              GIT_EDITOR=true git rebase --continue || { git rebase --abort; exit 1; }
+            fi
+            git push && exit 0
+            echo "push 失败（第 $attempt 次），重试…"
+            sleep 10
+          done
+          echo "三次推送均失败" && exit 1
+      - name: Surface blocking collection failure after data is safely saved
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "采集阶段存在阻塞源失败，当天其它时点观测已安全入库；阻止后续静默误判。"
+          exit 1

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "format": "monthly_json_gz",
+  "totalRows": 2116,
+  "totalBytesRaw": 538013,
+  "totalBytesGz": 37576,
+  "months": [
+    {
+      "month": "2026-08",
+      "file": "2026-08.json.gz",
+      "rows": 241,
+      "frozen": true,
+      "bytes_raw": 60981,
+      "bytes_gz": 4349,
+      "sha256_raw": "sha256:d3df1215ff86248522e28ac17cdeb9efa7f0146eecc35763c6071ebe0be6cbcf",
+      "sha256_gz": "sha256:21640896127aa2af9f5fda28b6c74941d2833022f9fbcf2b6f95a40e84266cb3"
+    },
+    {
+      "month": "2026-09",
+      "file": "2026-09.json.gz",
+      "rows": 713,
+      "frozen": true,
+      "bytes_raw": 180851,
+      "bytes_gz": 12054,
+      "sha256_raw": "sha256:8ffda2bf8ff2951578fa175f4e9405af5ad079c123da15fed20dcd7edc97744d",
+      "sha256_gz": "sha256:20270e22d4ee5b82cc559c679d1efca89b30698efd81cc7d8ce544a9a3590a39"
+    },
+    {
+      "month": "2026-10",
+      "file": "2026-10.json.gz",
+      "rows": 769,
+      "frozen": true,
+      "bytes_raw": 195954,
+      "bytes_gz": 13268,
+      "sha256_raw": "sha256:bc33a426f344fe136bce8563f040189aca157393d87215a2486e5e6ddce7e10f",
+      "sha256_gz": "sha256:4a5ec72a6104851cdeab6fa8456b746dc6cf25bd7c0596081c81aed2ee4151a3"
+    },
+    {
+      "month": "2026-11",
+      "file": "2026-11.json.gz",
+      "rows": 268,
+      "frozen": true,
+      "bytes_raw": 68319,
+      "bytes_gz": 5045,
+      "sha256_raw": "sha256:c68047f785e634ad81e0ed45e917ba4025bae6557dff06d3e7eddc9b78ad5338",
+      "sha256_gz": "sha256:52d9095c80b9912547bcb6018caa34004f4eb0de57ee7383108a08ca4a7975f3"
+    },
+    {
+      "month": "2026-12",
+      "file": "2026-12.json.gz",
+      "rows": 125,
+      "frozen": false,
+      "bytes_raw": 31908,
+      "bytes_gz": 2860,
+      "sha256_raw": "sha256:997302a5781915516033275c10b81ce09d4838ca4f4a3aea20f9033d65f26934",
+      "sha256_gz": "sha256:ffbdfb07b7cfb0bac47b95c01f8fb89b3d1c4fababc0e73125b265788acf11ef"
+    }
+  ],
+  "metadata": {
+    "fetchedAt": "2026-12-06T15:09:29Z",
+    "refreshStatus": "fresh",
+    "publishable": true,
+    "rowSchema": [
+      "date",
+      "source",
+      "series",
+      "unit",
+      "offerCount",
+      "serverTotal",
+      "truncated",
+      "gpuCountTotal",
+      "minPrice",
+      "p25Price",
+      "medianPrice",
+      "p75Price",
+      "maxPrice",
+      "providerCount"
+    ],
+    "metricNotes": {
+      "gpuperhour": "available=true 报价逐条聚合；unit=offers；价格为每 GPU 小时报价。",
+      "vast": "verified+rentable+未租用 on-demand bundle；unit=offers；价格=dph_total/num_gpus。",
+      "runpod": "非 MIG 完整卡型号挂牌；unit=types；价格=secure/community 两档中较低的可用按需价。"
+    },
+    "sources": {
+      "gpuperhour": {
+        "url": "https://api.gpuindexes.com/api/offers",
+        "fetchedAt": "2026-12-06T15:09:29Z",
+        "sha256": "sha256:523a54d41f34f28e034e16706d04a19a3f1d6775a14aa1f4021d83636b746ee3",
+        "snapshotPath": "tracker_snapshots/market_facts/20261206t150929z-orderbook-gpuperhour.json",
+        "status": "fresh"
+      },
+      "vast": {
+        "url": "https://console.vast.ai/api/v0/bundles/",
+        "fetchedAt": "2026-12-06T15:09:29Z",
+        "sha256": "sha256:bded8761cc35426bc25ec7b51d490be03096caef69b7bbae83df50a9a17a45e2",
+        "snapshotPath": "tracker_snapshots/market_facts/20261206t150929z-orderbook-vast.json",
+        "status": "fresh"
+      },
+      "runpod": {
+        "url": "https://api.runpod.io/graphql",
+        "fetchedAt": "2026-12-06T15:09:29Z",
+        "sha256": "sha256:9bc7ac5ec775bdf75246c7d4595ea8de8da1d087f5ff0d69a8178e2d7e539e01",
+        "snapshotPath": "tracker_snapshots/market_facts/20261206t150929z-orderbook-runpod.json",
+        "status": "fresh"
+      }
+    },
+    "quality": []
+  }
+}

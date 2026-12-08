@@ -1,5 +1,19 @@
 # CONTEXT
 
+## 2026-12-06 v3.1 三主线全栈投研升级（A/B/C 口径加固 · Schema v4 · 14 源采集）
+
+- **主线 A（上游物理瓶颈与电力错配）**：台系供应链扩至 15 股 4 环节完整月硬锁（`completeMonthCutoff=2026-10`，`2317 鸿海` 严格隔离于 `referenceStocks`，6 条 `2026-11` 早报独立展示，接入 FinMind 单季毛利广度 `9/15` 与 `L1 0/3` 琥珀色预警）；Epoch AI 芯片出货保留 P05/P95 与物理功耗 TDP GW 并截断至 `26Q3`（`26Q4` 仅文字提示），新增 `epoch_data_centers.json` 追踪 101 座前沿 AI 园区供电（已投产 `16.285 GW` / 18M 待建 `+15.913 GW`）；新增 `sec_supply_chain.json`（11 家发行人按 `actualPeriodDays` 算 DIO、修正 MU 98 天财季、`GEV` RPO `$196.72B`、WFE 不编造 RPO）；新增 A5 芯片功耗 vs 园区供电错配（严格截至 `2026-Q2`，`1.20x–1.65x` 敏感带）；退役旧 FRED 电价卡片。
+- **主线 B（巨头 CAPEX ROI 与 Neocloud 定价/可用率）**：B1 收口为 Tier-1 纯正 Neocloud 中位（含 `RunPod secure`、`Hyperscaler Anchor` 分离、Tier-2 仅 `n<4` 启用），落地全口径 60/70/80% 回本（`36M` 红线、`A100` 剔除、`H100` 双口径 OD@70% vs 1Y@85%）与同商 `n>=3` Spot 折价门禁（`A100 n=2` 诚实拦截），保留 17 列 CSV 审计回执；B2 落地 Tier-1 固定面板 LOCF 跨层阴影基差与免裁剪 H100 1Y 期限结构；B3 新增 `gpu_availability_multisource.json`（Shadeform + United Compute 正交双源 + RunPod 徽章），彻底隔离 GrabGPU 缺口（`2026-11-20+`）并修正 GPUPerHour `truncated` 误报与订单簿 `>=15` 门禁；B4/B5 修复 AMZN 纯 PP&E 折旧标准化、有符号 YTD 差分与 Oracle `periodEnd` 日历季对齐（恢复 10+ 历史季度），默认展示 Big-4 ex-ORCL `Σ/Σ`（`CAPEX/OCF 90.92%`、`Econ FCF +2.65%`），隐性租赁按频率分口径列示严禁加总。
+- **主线 C（Token 价值迁移与推理盈利矩阵）**：C1 接入 Ornn OTPI `index-history` 合并并按日历 `[d-6, d]` 7D 滚动中位输出 `90D / 105D / 6M*` 剪刀差（支持 `breakGapDays: 7` 硬抬笔断线与 Log/Linear 轴）；C2 新增 `inferencex_benchmarks.json` 自动映射 OpenRouter 实时 Top-9（5/5 开源模型含 `-1017` 命中、`disagg` 吞吐精确归一、`theoretical_cache_hit_rate` 折算小时收入，对比自有 36M 折旧与外租 OD 毛利）；C3 实现 52W `100%` 命名覆盖消费走廊与档位/地域哑铃，标示 11 个 `Others` 截断周；C4a 上线裸模型自愈价格台账 `openrouter_price_ledger.json`（1,189 模型、5 元组含缓存价、0 变体覆盖），90D 裸模型调价广度零变体渗漏；C4b 接入 7 条一手官方 App ROI 记录并列锚定 Big-4 CAPEX（`sumForbidden: true`）。
+- **验证与部署门同步**：同步 `scripts/validate_deploy_refresh.py` 至 14 源（含 `sec_supply_chain`、`gpu_availability_multisource`）；Playwright 实测捕获并闭环修复 `web/charts.js` `parseDateMs()` 误将 7 字符季度串 `"2026-Q2"` 当月份解析致 4 张季度图 `NaN` 的缺陷；最终 `pytest test_suite/ -q` **234/234 PASSED**，`scripts/browser_smoke.py` **83/83 PASSED**（1440px/390px 零溢出、0 console/page error、0 SVG NaN、`file://` 离线单文件通过），`http://127.0.0.1:8767/` 实测 HTTP 200。详见 `docs/FIX_LOG_2026-12-06.md`。
+
+## 2026-12-05 v3 架构重构：二级市场算力周期监测器全面瘦身与三主线升级
+
+- **产品定位收敛**：明确只做面向二级市场投研的算力宏观与产业链周期监测器，聚焦三条核心主线——主线 A（上游供应链物理出货：台湾 5 家 AI 供应链月度营收 + Epoch AI 季度 H100e 出货 + FRED 美国电价 `APU000072610`）、主线 B（巨头 CAPEX 强度/折旧爬坡 + Benchmark 5 卡 `H100/H200/B200/B300/A100` 全景 + 挂牌/成交跨层基差 + GrabGPU 紧张度 + 季度官方事件）、主线 C（Inference Margin Cushion 自托管成本底线 vs API/Ornn OTPI + OpenRouter 52 周 proxy 需求与价格档位迁移）。
+- **单一事实源与大脑修复**：新建 `engine/canonical_metrics.py`；修复四时钟 4 类缺陷（Supply 跨层背离拦截、Capacity 完整状态机、Demand 51 周口径与失真指标清理、Commitment 财年分桶与单点下修检测）并新增 7 日变化 `whatChanged`；修复 SEC EDGAR 403（合规 `User-Agent`）并扩展提取 Revenue 与 Depreciation，修正 YTD 累计行覆盖单季的隐蔽 bug；修正 FRED 误将天然气序列 `APU000072620` 当作电价的 10× 标错，接入真实电价 `APU000072610`。
+- **零外债月度压缩归档 + CI 采发解耦**：新建 `engine/monthly_store.py`（确定性 `YYYY-MM.json.gz` + sha256 校验），neocloud 11.4MB → 384KB（29.7×），orderbook 652KB → 30KB（21.5×）；CI 拆分为 `collect-data.yml`（先保数据落盘）与 `refresh-dashboard.yml`（校验 → 构建 → 40 项 Playwright 浏览器门 → pytest → 发布）。
+- **前端彻底瘦身**：退役 174 个静态比价/目录页与 `site_*.py` / `gpu_external.py`，告别 2,662 行 Python 内嵌字符串；新建 `web/{index.html,styles.css,charts.js,app.js}`，`public/index.html` 降至 33KB 并懒加载 `public/data/*.json` 切片；离线单文件正式入口 `html_dashboard/ai_compute_economics_monitor.html` 保持同步。详见 `docs/FIX_LOG_2026-12-05.md`。
+
 ## 2026-11-06 独立静态页（P2-3）
 
 - 新增 174 个独立静态页（5 个根工具页 + 11 张关键卡 + 158 家 provider）与 172 个站点数据切片，统一由 `html_dashboard/site_shell.py` + `public/assets/site.{css,js}` 渲染；页面只 fetch `public/data/*`，`data-base` 相对路径支持 GitHub Pages 子路径，无 CDN、无后端。

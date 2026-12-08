@@ -21,7 +21,14 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload, write_monthly_archive  # noqa: E402
+from scripts.net_retry import retry_call  # noqa: E402
+
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "gpu_orderbook_history.json"
+ARCHIVE_DIR = ARCHIVE_ROOT / "orderbook"
 SNAPSHOT_DIR = ROOT / "tracker_snapshots" / "market_facts"
 USER_AGENT = "AIComputeEconomicsTracker/1.0"
 
@@ -72,21 +79,30 @@ def _get_json(url: str, params: Optional[dict] = None) -> tuple[dict[str, Any], 
     if params:
         query = "&".join(f"{key}={value}" for key, value in params.items())
         url = f"{url}?{query}"
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(request, timeout=30) as response:
-        raw = response.read()
-    return json.loads(raw), raw
+
+    def _fetch() -> tuple[dict[str, Any], bytes]:
+        request = Request(url, headers={"User-Agent": USER_AGENT})
+        with urlopen(request, timeout=30) as response:
+            raw = response.read()
+        return json.loads(raw), raw
+
+    return retry_call(_fetch, label=f"orderbook_get:{url.split('?')[0]}", attempts=3, base_delay=1.5)
 
 
 def _post_json(url: str, payload: dict) -> tuple[dict[str, Any], bytes]:
-    request = Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
-    )
-    with urlopen(request, timeout=30) as response:
-        raw = response.read()
-    return json.loads(raw), raw
+    encoded = json.dumps(payload).encode("utf-8")
+
+    def _fetch() -> tuple[dict[str, Any], bytes]:
+        request = Request(
+            url,
+            data=encoded,
+            headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+        )
+        with urlopen(request, timeout=30) as response:
+            raw = response.read()
+        return json.loads(raw), raw
+
+    return retry_call(_fetch, label=f"orderbook_post:{url}", attempts=3, base_delay=1.5)
 
 
 def _family(value: Any, *, fallback: str = "unknown") -> str:
@@ -127,6 +143,7 @@ def _summary_row(
     gpu_count_total: Optional[int],
     server_total: Optional[int] = None,
     provider_count: Optional[int] = None,
+    truncated: Optional[bool] = None,
 ) -> dict[str, Any]:
     ordered = sorted(prices)
     middle = median(ordered)
@@ -135,6 +152,11 @@ def _summary_row(
         p25, p75 = quartiles[0], quartiles[2]
     else:
         p25 = p75 = middle
+    is_truncated = (
+        bool(truncated)
+        if truncated is not None
+        else bool(server_total is not None and server_total > len(ordered))
+    )
     return {
         "date": date_iso,
         "source": source,
@@ -142,7 +164,7 @@ def _summary_row(
         "unit": unit,
         "offerCount": len(ordered),
         "serverTotal": server_total,
-        "truncated": bool(server_total is not None and server_total > len(ordered)),
+        "truncated": is_truncated,
         "gpuCountTotal": gpu_count_total,
         "minPrice": round(ordered[0], 6),
         "p25Price": round(p25, 6),
@@ -194,7 +216,14 @@ def collect_gpuperhour(date_iso: str) -> tuple[list[dict[str, Any]], bytes, int]
             },
         )
         prices, gpu_count_total, providers = _gpuperhour_parse(payload, family)
-        server_total = int((payload.get("pagination") or {}).get("total") or 0)
+        pagination = payload.get("pagination") or {}
+        server_total = int(pagination.get("total") or 0)
+        raw_count = len(payload.get("data") or [])
+        hit_limit = bool(
+            pagination.get("hasMore") is True
+            or server_total > GPUPERHOUR_LIMIT
+            or raw_count >= GPUPERHOUR_LIMIT
+        )
         if not prices:
             continue
         parsed_families += 1
@@ -207,6 +236,7 @@ def collect_gpuperhour(date_iso: str) -> tuple[list[dict[str, Any]], bytes, int]
             gpu_count_total=gpu_count_total,
             server_total=server_total,
             provider_count=len(providers),
+            truncated=hit_limit,
         ))
     if not rows:
         raise ValueError("GPUPerHour returned no usable family summaries")
@@ -240,6 +270,11 @@ def _vast_parse(payload: dict[str, Any]) -> tuple[dict[str, list[float]], dict[s
 def collect_vast(date_iso: str) -> tuple[list[dict[str, Any]], bytes]:
     payload, raw = _post_json(VAST_BUNDLES_API, VAST_PAYLOAD)
     grouped, gpu_counts = _vast_parse(payload)
+    raw_offers = payload.get("offers") or []
+    hit_limit = bool(
+        payload.get("truncated") is True
+        or len(raw_offers) >= int(VAST_PAYLOAD["limit"])
+    )
     rows = [
         _summary_row(
             date_iso=date_iso,
@@ -248,6 +283,7 @@ def collect_vast(date_iso: str) -> tuple[list[dict[str, Any]], bytes]:
             unit="offers",
             prices=prices,
             gpu_count_total=gpu_counts.get(family),
+            truncated=hit_limit,
         )
         for family, prices in sorted(grouped.items())
     ]
@@ -397,10 +433,11 @@ def main() -> int:
     else:
         refresh_status = "failed"
 
-    previous_rows = _load_previous(OUTPUT_PATH)
+    previous_payload = load_dataset_payload(archive_dir=ARCHIVE_DIR, legacy_path=OUTPUT_PATH)
+    previous_rows = previous_payload.get("rows") or []
     sorted_rows = _merge(previous_rows, all_rows, date_iso)
 
-    payload = {
+    meta = {
         "fetchedAt": fetched_at,
         "refreshStatus": refresh_status,
         "publishable": True,
@@ -410,18 +447,19 @@ def main() -> int:
             "vast": "verified+rentable+未租用 on-demand bundle；unit=offers；价格=dph_total/num_gpus。",
             "runpod": "非 MIG 完整卡型号挂牌；unit=types；价格=secure/community 两档中较低的可用按需价。",
         },
-        "rows": sorted_rows,
         "sources": sources,
         "quality": quality,
     }
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    temporary = OUTPUT_PATH.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(OUTPUT_PATH)
+    write_monthly_archive(
+        ARCHIVE_DIR,
+        sorted_rows,
+        metadata=meta,
+        sort_key=lambda row: (row["date"], row["source"], row["series"]),
+    )
 
     today_rows = len(all_rows)
     print(json.dumps({
-        "output": str(OUTPUT_PATH),
+        "output": str(ARCHIVE_DIR / "index.json"),
         "refreshStatus": refresh_status,
         "publishable": True,
         "rowsTotal": len(sorted_rows),

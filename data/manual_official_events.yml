@@ -1,58 +1,75 @@
+# Curated official quarterly disclosures (100% primary-source SEC EDGAR / official IR verified).
+# - `events`: Line B5 Hyperscaler Cloud/AI Rev YoY, RPO, FY/CY CAPEX Guidance (with includesLeases flag),
+#             and Server Useful-Life changes.
+# - `line_c_app_roi`: Line C4b Downstream App/Cloud/Lab ROI ledger.
+#                     IMPORTANT: `cloud_ai` and `lab_arr` have hosted API revenue overlap (AWS/GCP/Azure)
+#                     and must NEVER be summed together into a fake total.
+
 events:
-  - event_id: meta_2026_q1_capex_guidance_revision
-    ticker: META
-    company: Meta
-    announcement_date: 2026-04-29
-    fiscal_period: FY2026
+  # ── Microsoft (MSFT) ────────────────────────────────────────────────────────
+  - event_id: microsoft_fy2027_q1_cloud_ai_rev
+    ticker: MSFT
+    company: Microsoft
+    announcement_date: 2026-10-28
+    fiscal_period: Q1 FY2027
+    event_type: cloud_ai_revenue
+    metric: azure_revenue_yoy_pct
+    value: 48.0
+    unit: PCT
+    yoyNote: "Azure +48% YoY; Microsoft Cloud $63.9B (+30% YoY, +31% CC)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm
+    source_excerpt: "Microsoft Cloud revenue was $63.9 billion and increased 30% (up 31% in constant currency) • Azure revenue increased 48%"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: microsoft_fy2027_q1_rpo
+    ticker: MSFT
+    company: Microsoft
+    announcement_date: 2026-10-28
+    fiscal_period: Q1 FY2027
+    event_type: rpo
+    metric: commercial_remaining_performance_obligations
+    value: 677.0
+    unit: USD_B
+    yoyNote: "+73% YoY (10-Q total RPO $683B as of 2026-09-30)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm
+    source_excerpt: "Commercial remaining performance obligation increased 73% to $677 billion"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: microsoft_cy2026_capex_guidance_q1fy27
+    ticker: MSFT
+    company: Microsoft
+    announcement_date: 2026-10-28
+    fiscal_period: CY2026
     event_type: capex_guidance_revision
-    metric: fy2026_capex_guidance
+    metric: calendar_2026_capex_guidance
     value:
-      low: 125
-      high: 145
-      previous_low: 115
-      previous_high: 135
+      low: 170
+      high: 170
+      previous_low: 175
+      previous_high: 175
     unit: USD_B
-    source_url: https://www.sec.gov/Archives/edgar/data/1326801/000162828026028364/meta-03312026xexhibit991.htm
-    source_excerpt: "We anticipate 2026 capital expenditures, including principal payments on finance leases, to be in the range of $125-145 billion"
+    includesLeases: true
+    yoyNote: "CY2026 management CAPEX incl. finance leases trimmed $175B -> $170B"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1
+    source_excerpt: "Management calendar 2026 capex including finance leases updated to $170B (prior $175B)."
     collector_name: manual_sourcebacked_yaml
 
-  - event_id: alphabet_2026_q1_cloud_backlog
-    ticker: GOOGL
-    company: Alphabet
-    announcement_date: 2026-04-29
-    fiscal_period: Q1 FY2026
-    event_type: rpo
-    metric: cloud_backlog
-    value: 460
-    unit: USD_B
-    source_url: https://www.sec.gov/Archives/edgar/data/1652044/000165204426000043/googexhibit991q12026.htm
-    source_excerpt: "Google Cloud revenues grew 63% with backlog nearly doubling quarter on quarter to over $460 billion"
-    collector_name: manual_sourcebacked_yaml
-
-  - event_id: oracle_fy2026_q4_rpo
-    ticker: ORCL
-    company: Oracle
-    announcement_date: 2026-06-11
+  - event_id: microsoft_fy2026_server_useful_life
+    ticker: MSFT
+    company: Microsoft
+    announcement_date: 2026-07-29
     fiscal_period: FY2026
-    event_type: rpo
-    metric: remaining_performance_obligations
-    value: 638
-    unit: USD_B
-    source_url: https://www.sec.gov/Archives/edgar/data/1341439/000119312526265848/0001193125-26-265848.txt
-    source_excerpt: "Remaining Performance Obligations, or RPO, ended the quarter at $638 billion"
-    collector_name: manual_sourcebacked_yaml
-
-  - event_id: amazon_2026_q1_ai_capex_investment
-    ticker: AMZN
-    company: Amazon
-    announcement_date: 2026-04-29
-    fiscal_period: Q1 FY2026
-    event_type: capacity_comment
-    metric: ttm_capex_increase_reflects_ai_investment
-    value: 59.3
-    unit: USD_B
-    source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm
-    source_excerpt: "This increase primarily reflects investments in artificial intelligence"
+    event_type: useful_life_policy
+    metric: server_useful_life_years_max
+    value: 6.0
+    unit: YEARS
+    usefulLifeChange: "2Y-6Y (unchanged in FY26 10-K)"
+    disclosure_tier: SEC_10Q_10K
+    source_url: https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm
+    source_excerpt: "The estimated useful lives of our property and equipment are generally as follows: ... servers and network equipment, two to six years"
     collector_name: manual_sourcebacked_yaml
 
   - event_id: microsoft_fy2026_q2_management_capacity_comment
@@ -64,6 +81,7 @@ events:
     metric: customer_demand_exceeds_supply
     value: 1
     unit: evidence_flag
+    disclosure_tier: EARNINGS_RELEASE
     source_url: https://www.microsoft.com/en-us/investor/events/fy-2026/earnings-fy-2026-q2
     source_excerpt: "Our customer demand continues to exceed our supply."
     collector_name: manual_sourcebacked_yaml
@@ -77,6 +95,343 @@ events:
     metric: capex_short_lived_assets_comment
     value: 1
     unit: evidence_flag
+    disclosure_tier: EARNINGS_RELEASE
     source_url: https://www.microsoft.com/en-us/investor/events/fy-2026/earnings-fy-2026-q2
     source_excerpt: "roughly two thirds of our capex was on short-lived assets"
     collector_name: manual_sourcebacked_yaml
+
+  # ── Amazon (AMZN) ───────────────────────────────────────────────────────────
+  - event_id: amazon_2026_q3_aws_rev
+    ticker: AMZN
+    company: Amazon
+    announcement_date: 2026-10-29
+    fiscal_period: Q3 FY2026
+    event_type: cloud_ai_revenue
+    metric: aws_revenue_yoy_pct
+    value: 39.3
+    unit: PCT
+    yoyNote: "AWS +39.3% YoY (fastest in nearly 5 years) to $184B annualized run rate"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm
+    source_excerpt: "AWS net sales increased 39.3%—its fastest growth in nearly five years—to a $184 billion annualized revenue run rate"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: amazon_2026_q3_capex_guidance
+    ticker: AMZN
+    company: Amazon
+    announcement_date: 2026-10-29
+    fiscal_period: CY2026
+    event_type: capex_guidance_revision
+    metric: calendar_2026_cash_capex_guidance
+    value:
+      low: 220
+      high: 220
+      previous_low: 220
+      previous_high: 220
+    unit: USD_B
+    includesLeases: false
+    yoyNote: "CY2026 cash CAPEX ~$220B (reaffirmed, excludes finance leases)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm
+    source_excerpt: "We continue to expect 2026 cash capital expenditures to be approximately $220 billion."
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: amazon_2026_q1_ai_capex_investment
+    ticker: AMZN
+    company: Amazon
+    announcement_date: 2026-04-29
+    fiscal_period: Q1 FY2026
+    event_type: capacity_comment
+    metric: ttm_capex_increase_reflects_ai_investment
+    value: 59.3
+    unit: USD_B
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm
+    source_excerpt: "This increase primarily reflects investments in artificial intelligence"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: amazon_2025_server_useful_life_change
+    ticker: AMZN
+    company: Amazon
+    announcement_date: 2026-02-06
+    fiscal_period: FY2025
+    event_type: useful_life_change
+    metric: server_useful_life_years
+    value: 5.0
+    unit: YEARS
+    usefulLifeChange: "6Y -> 5Y (shortened eff. Jan 1, 2025 due to AI/ML pace)"
+    disclosure_tier: SEC_10Q_10K
+    source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm
+    source_excerpt: "Effective January 1, 2025 we changed our estimate of the useful lives of a subset of our servers and networking equipment from six years to five years. The shorter useful lives are due to the increased pace of technology development, particularly in the area of artificial intelligence and machine learning."
+    collector_name: manual_sourcebacked_yaml
+
+  # ── Alphabet (GOOGL) ────────────────────────────────────────────────────────
+  - event_id: alphabet_2026_q3_rpo
+    ticker: GOOGL
+    company: Alphabet
+    announcement_date: 2026-10-29
+    fiscal_period: Q3 FY2026
+    event_type: rpo
+    metric: cloud_backlog
+    value: 560.8
+    unit: USD_B
+    yoyNote: "Google Cloud backlog $560.8B of $567.7B total RPO (up from >$460B in Q1 2026)"
+    disclosure_tier: SEC_10Q_10K
+    source_url: https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm
+    source_excerpt: "As of September 30, 2026, we had $567.7 billion of remaining performance obligations (\"revenue backlog\"), of which $560.8 billion related to Google Cloud."
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: alphabet_2026_q3_cloud_rev
+    ticker: GOOGL
+    company: Alphabet
+    announcement_date: 2026-10-28
+    fiscal_period: Q3 FY2026
+    event_type: cloud_ai_revenue
+    metric: google_cloud_revenue_yoy_pct
+    value: 103.0
+    unit: PCT
+    yoyNote: "Google Cloud +103% YoY to $30.7B ($122.8B annualized)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/googexhibit991q32026.htm
+    source_excerpt: "Google Cloud delivered record growth as revenues increased 103% to $30.7 billion, led by strong growth in Google Cloud Platform (GCP) across enterprise AI infrastructure and enterprise AI solutions"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: alphabet_2026_q2_capex_guidance
+    ticker: GOOGL
+    company: Alphabet
+    announcement_date: 2026-07-22
+    fiscal_period: FY2026
+    event_type: capex_guidance_revision
+    metric: fy2026_capex_guidance
+    value:
+      low: 195
+      high: 205
+      previous_low: 180
+      previous_high: 190
+    unit: USD_B
+    includesLeases: false
+    yoyNote: "FY2026 cash CAPEX guidance raised $180-190B -> $195-205B"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://s206.q4cdn.com/479360582/files/doc_events/2026/Jul/22/2026_Q2_Earnings_Transcript.pdf
+    source_excerpt: "Alphabet raised FY2026 capital expenditures guidance to $195-205 billion (prior $180-190 billion)."
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: alphabet_2026_q1_cloud_backlog
+    ticker: GOOGL
+    company: Alphabet
+    announcement_date: 2026-04-29
+    fiscal_period: Q1 FY2026
+    event_type: rpo
+    metric: cloud_backlog
+    value: 460
+    unit: USD_B
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1652044/000165204426000043/googexhibit991q12026.htm
+    source_excerpt: "Google Cloud revenues grew 63% with backlog nearly doubling quarter on quarter to over $460 billion"
+    collector_name: manual_sourcebacked_yaml
+
+  # ── Meta (META) ─────────────────────────────────────────────────────────────
+  - event_id: meta_2026_q3_capex_guidance_revision
+    ticker: META
+    company: Meta
+    announcement_date: 2026-10-21
+    fiscal_period: FY2026
+    event_type: capex_guidance_revision
+    metric: fy2026_capex_guidance
+    value:
+      low: 135
+      high: 145
+      previous_low: 130
+      previous_high: 145
+    unit: USD_B
+    includesLeases: true
+    yoyNote: "FY2026 CAPEX incl. finance lease principal narrowed to $135-145B (prior $130-145B)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm
+    source_excerpt: "We anticipate 2026 capital expenditures, including principal payments on finance leases, to be in the range of $135-145 billion, narrowed from our prior outlook of $130-145 billion."
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: meta_2026_q1_capex_guidance_revision
+    ticker: META
+    company: Meta
+    announcement_date: 2026-04-29
+    fiscal_period: FY2026
+    event_type: capex_guidance_revision
+    metric: fy2026_capex_guidance
+    value:
+      low: 125
+      high: 145
+      previous_low: 115
+      previous_high: 135
+    unit: USD_B
+    includesLeases: true
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1326801/000162828026028364/meta-03312026xexhibit991.htm
+    source_excerpt: "We anticipate 2026 capital expenditures, including principal payments on finance leases, to be in the range of $125-145 billion"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: meta_2025_server_useful_life_change
+    ticker: META
+    company: Meta
+    announcement_date: 2026-01-29
+    fiscal_period: FY2025
+    event_type: useful_life_change
+    metric: server_useful_life_years
+    value: 5.5
+    unit: YEARS
+    usefulLifeChange: "5Y -> 5.5Y (extended eff. Jan 1, 2025)"
+    disclosure_tier: SEC_10Q_10K
+    source_url: https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm
+    source_excerpt: "In January 2025, we completed an assessment of the useful lives of property and equipment, which resulted in an increase in the estimated useful lives of most servers and network assets to 5.5 years, effective January 1, 2025."
+    collector_name: manual_sourcebacked_yaml
+
+  # ── Oracle (ORCL) ───────────────────────────────────────────────────────────
+  - event_id: oracle_fy2027_q1_oci_rev
+    ticker: ORCL
+    company: Oracle
+    announcement_date: 2026-09-10
+    fiscal_period: Q1 FY2027
+    event_type: cloud_ai_revenue
+    metric: oci_iaas_revenue_yoy_pct
+    value: 121.0
+    unit: PCT
+    yoyNote: "OCI (IaaS) +121% YoY to $7.4B ($29.6B annualized); Total Cloud $11.6B (+62% YoY)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1341439/000119312526387905/orcl-ex99_1.htm
+    source_excerpt: "Record Q1 Total Cloud Revenues up 62% in USD & up 61% in constant currency to $11.6 billion. Q1 Cloud Infra (IaaS) Revenue up 121% in USD & up 120% in constant currency to $7.4 billion."
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: oracle_fy2027_q1_rpo
+    ticker: ORCL
+    company: Oracle
+    announcement_date: 2026-09-10
+    fiscal_period: Q1 FY2027
+    event_type: rpo
+    metric: remaining_performance_obligations
+    value: 664.0
+    unit: USD_B
+    yoyNote: "+$209B YoY to $664B (up from $638B at FY26 Q4)"
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1341439/000119312526387905/orcl-ex99_1.htm
+    source_excerpt: "Remaining Performance Obligations or RPO up $209 billion year-over-year to $664 billion"
+    collector_name: manual_sourcebacked_yaml
+
+  - event_id: oracle_fy2026_q4_rpo
+    ticker: ORCL
+    company: Oracle
+    announcement_date: 2026-06-11
+    fiscal_period: FY2026
+    event_type: rpo
+    metric: remaining_performance_obligations
+    value: 638
+    unit: USD_B
+    disclosure_tier: EARNINGS_RELEASE
+    source_url: https://www.sec.gov/Archives/edgar/data/1341439/000119312526265848/0001193125-26-265848.txt
+    source_excerpt: "Remaining Performance Obligations, or RPO, ended the quarter at $638 billion"
+    collector_name: manual_sourcebacked_yaml
+
+# ── Line C4b: Official Downstream App-Layer / Cloud AI / Lab ARR Ledger ───────
+# STRICT RULE: Cloud AI ARR (`cloud_ai`) and Frontier Lab ARR (`lab_arr`) have
+# hosted API revenue overlap (e.g., Anthropic on AWS/GCP, OpenAI on Azure) and
+# are displayed side-by-side UNSUMMED.
+line_c_app_roi:
+  # ── Cloud AI & Cloud Infrastructure Monetization (`cloud_ai`) ───────────────
+  - event_id: c4b_msft_q1fy27_azure
+    company: Microsoft
+    ticker: MSFT
+    category: cloud_ai
+    disclosure_tier: EARNINGS_RELEASE
+    announcement_date: 2026-10-28
+    fiscal_period: Q1 FY2027
+    metric: Microsoft Cloud Quarterly Revenue / Azure YoY
+    value: 63.9
+    unit: USD_B_QTR
+    yoyNote: "Azure +48% YoY; Microsoft Cloud +30% YoY ($255.6B annualized); Commercial RPO $677B (+73% YoY)"
+    source_url: https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm
+    source_excerpt: "Microsoft Cloud revenue was $63.9 billion and increased 30% (up 31% in constant currency) • Azure revenue increased 48%"
+
+  - event_id: c4b_amzn_q3_2026_aws_arr
+    company: Amazon (AWS)
+    ticker: AMZN
+    category: cloud_ai
+    disclosure_tier: EARNINGS_RELEASE
+    announcement_date: 2026-10-29
+    fiscal_period: Q3 FY2026
+    metric: AWS Annualized Revenue Run Rate
+    value: 184.0
+    unit: USD_B_ARR
+    yoyNote: "+39.3% YoY (fastest growth in nearly 5 years)"
+    source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm
+    source_excerpt: "AWS net sales increased 39.3%—its fastest growth in nearly five years—to a $184 billion annualized revenue run rate"
+
+  - event_id: c4b_googl_q3_2026_cloud
+    company: Alphabet (Google Cloud)
+    ticker: GOOGL
+    category: cloud_ai
+    disclosure_tier: SEC_10Q_10K
+    announcement_date: 2026-10-29
+    fiscal_period: Q3 FY2026
+    metric: Google Cloud Quarterly Revenue & Backlog
+    value: 30.7
+    unit: USD_B_QTR
+    yoyNote: "+103% YoY ($122.8B annualized); Cloud backlog $560.8B (10-Q)"
+    source_url: https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm
+    source_excerpt: "Google Cloud delivered record growth as revenues increased 103% to $30.7 billion ... of which $560.8 billion related to Google Cloud."
+
+  - event_id: c4b_orcl_q1fy27_oci
+    company: Oracle (OCI)
+    ticker: ORCL
+    category: cloud_ai
+    disclosure_tier: EARNINGS_RELEASE
+    announcement_date: 2026-09-10
+    fiscal_period: Q1 FY2027
+    metric: OCI Cloud Infrastructure (IaaS) Quarterly Revenue
+    value: 7.4
+    unit: USD_B_QTR
+    yoyNote: "+121% YoY ($29.6B annualized); RPO $664B (+$209B YoY)"
+    source_url: https://www.sec.gov/Archives/edgar/data/1341439/000119312526387905/orcl-ex99_1.htm
+    source_excerpt: "Q1 Cloud Infra (IaaS) Revenue up 121% in USD & up 120% in constant currency to $7.4 billion."
+
+  # ── Enterprise SaaS & Application-Layer AI Monetization (`saas_ai`) ─────────
+  - event_id: c4b_crm_q3fy27_agentforce
+    company: Salesforce
+    ticker: CRM
+    category: saas_ai
+    disclosure_tier: EARNINGS_RELEASE
+    announcement_date: 2026-12-02
+    fiscal_period: Q3 FY2027
+    metric: Agentforce Quarterly Agentic Work Units (AWUs)
+    value: 7.2
+    unit: BILLION_AWU_QTR
+    yoyNote: "7.2B AWUs in Q3 (15.2B cumulative); cRPO $33.6B (+14% YoY)"
+    source_url: https://www.sec.gov/Archives/edgar/data/1108524/000110852426000258/crm-q3fy27xexhibit991.htm
+    source_excerpt: "15.2 billion Agentic Work Units (\"AWUs\") delivered to date across the Salesforce Platform, with 7.2 billion in Q3"
+
+  - event_id: c4b_pltr_q3_2026_us_commercial
+    company: Palantir
+    ticker: PLTR
+    category: saas_ai
+    disclosure_tier: EARNINGS_RELEASE
+    announcement_date: 2026-11-02
+    fiscal_period: Q3 FY2026
+    metric: U.S. Commercial Revenue YoY (AIP Enterprise Adoption)
+    value: 148.0
+    unit: PCT_YOY
+    yoyNote: "U.S. Commercial +148% YoY (+29% QoQ), surpassing U.S. Gov for first time; Total Rev +96% YoY"
+    source_url: https://www.sec.gov/Archives/edgar/data/1321655/000132165526000045/a2026q3ex991pressrelease.htm
+    source_excerpt: "overall revenue soared 96% year-over-year, U.S. commercial revenue grew 148% year-over-year and 29% sequentially"
+
+  # ── Frontier AI Lab Run-Rate Revenue (`lab_arr` — UNSUMMED with cloud_ai) ───
+  - event_id: c4b_anthropic_oct2026_arr
+    company: Anthropic
+    ticker: ANT
+    category: lab_arr
+    disclosure_tier: SEC_10Q_10K
+    announcement_date: 2026-11-19
+    fiscal_period: Oct 2026 (IPO 424B4)
+    metric: Annualized Run-Rate Revenue
+    value: 81.0
+    unit: USD_B_ARR
+    yoyNote: "+$10B MoM from Sep 30, 2026; TTM large customers >11,900 (vs >950 prior); overlaps w/ AWS & GCP hosted spend"
+    source_url: https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm
+    source_excerpt: "Additionally, our Run-Rate Revenue was approximately $81 billion as of October 31, 2026, up $10 billion from September 30, 2026."

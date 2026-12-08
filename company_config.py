@@ -14,6 +14,20 @@ class CompanyConfig:
     fiscal_year_end_convention: str
     capex_xbrl_tag: str
     included_in_decision_universe: bool
+    revenue_xbrl_tags: tuple[str, ...] = (
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+    )
+    depreciation_xbrl_tags: tuple[str, ...] = (
+        "Depreciation",
+        "DepreciationDepletionAndAmortization",
+    )
+    ocf_xbrl_tags: tuple[str, ...] = (
+        "NetCashProvidedByUsedInOperatingActivities",
+    )
+    fin_lease_principal_xbrl_tags: tuple[str, ...] = (
+        "FinanceLeasePrincipalPayments",
+    )
 
     def to_dict(self):
         return {
@@ -34,6 +48,8 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
         fiscal_year_end_convention="fiscal_year_ends_june_30",
         capex_xbrl_tag="PaymentsToAcquirePropertyPlantAndEquipment",
         included_in_decision_universe=True,
+        revenue_xbrl_tags=("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"),
+        depreciation_xbrl_tags=("Depreciation", "DepreciationDepletionAndAmortization"),
     ),
     "AMZN": CompanyConfig(
         ticker="AMZN",
@@ -42,6 +58,9 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
         fiscal_year_end_convention="calendar_year_ends_december_31",
         capex_xbrl_tag="PaymentsToAcquireProductiveAssets",
         included_in_decision_universe=True,
+        revenue_xbrl_tags=("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"),
+        # Standardize all 5 hyperscalers to PP&E Depreciation (avoiding Prime Video/intangibles amortization in DDA).
+        depreciation_xbrl_tags=("Depreciation", "DepreciationDepletionAndAmortization"),
     ),
     "GOOGL": CompanyConfig(
         ticker="GOOGL",
@@ -50,6 +69,8 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
         fiscal_year_end_convention="calendar_year_ends_december_31",
         capex_xbrl_tag="PaymentsToAcquirePropertyPlantAndEquipment",
         included_in_decision_universe=True,
+        revenue_xbrl_tags=("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+        depreciation_xbrl_tags=("Depreciation", "DepreciationDepletionAndAmortization"),
     ),
     "META": CompanyConfig(
         ticker="META",
@@ -58,6 +79,8 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
         fiscal_year_end_convention="calendar_year_ends_december_31",
         capex_xbrl_tag="PaymentsToAcquirePropertyPlantAndEquipment",
         included_in_decision_universe=True,
+        revenue_xbrl_tags=("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"),
+        depreciation_xbrl_tags=("Depreciation", "DepreciationDepletionAndAmortization"),
     ),
     "ORCL": CompanyConfig(
         ticker="ORCL",
@@ -66,6 +89,8 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
         fiscal_year_end_convention="fiscal_year_ends_may_31",
         capex_xbrl_tag="PaymentsToAcquirePropertyPlantAndEquipment",
         included_in_decision_universe=True,
+        revenue_xbrl_tags=("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"),
+        depreciation_xbrl_tags=("Depreciation", "DepreciationDepletionAndAmortization"),
     ),
 }
 

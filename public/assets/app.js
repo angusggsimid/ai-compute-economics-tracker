@@ -1,0 +1,2838 @@
+/* AI Compute Economics Monitor v4 — Unified Application Controller */
+(function () {
+  'use strict';
+
+  const C = window.MonitorCharts;
+  const STATE = {
+    viewMode: 'story',
+    windowDays: 365,
+    showEvents: true,
+    // Line A
+    a1Metric: 'yoy3m',
+    a2Unit: 'h100e',
+    a3Mode: 'cumulative',
+    a4Tab: 'inventory',
+    a5Mode: 'quarter',
+    // Line B
+    b1Gpu: 'H100',
+    b1Mode: 'on-demand',
+    b1View: 'trend',
+    b1CompareSub: 'prices',
+    b1PaybackUtil: 70,
+    b2View: 'basis',
+    b2Gpu: 'H100',
+    b2Unit: 'base100',
+    b3View: 'avail',
+    b4aMode: 'stacked',
+    b4bMetric: 'econFcfMarginPct',
+    b4bIncludeOrcl: false,
+    // Line C
+    c1View: 'scissors',
+    c1Window: '6M*',
+    c1Scale: 'log',
+    c2Util: 60,
+    c2Hw: 'b300',
+    c2ShowGb300: false,
+    c2View: 'table',
+    c3View: 'corridor',
+    c3BarbellSub: 'bars',
+    c4aView: 'revisions',
+    selectedModel: '',
+    c4bFilter: 'all',
+    // Sandbox
+    sandboxPreset: 'scissors',
+    sandboxScale: 'linear',
+    sandboxSelected: ['line_b:ornn_b200', 'line_c:us3_otpi', 'line_c:openrouter_vol'],
+  };
+
+  const SANDBOX_PRESETS = {
+    scissors: ['line_b:ornn_b200', 'line_c:us3_otpi', 'line_c:openrouter_vol'],
+    supply_rent: ['line_a:taiwan_3m_yoy', 'gpu:B200', 'gpu:H100'],
+    gpu_gen: ['gpu:B300', 'gpu:B200', 'gpu:H200', 'gpu:H100', 'gpu:A100'],
+  };
+
+  let STORE = null;
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmt(v, d = 2, prefix = '', suffix = '') {
+    if (v == null || Number.isNaN(Number(v))) return '—';
+    return `${prefix}${Number(v).toFixed(d)}${suffix}`;
+  }
+
+  function fmtSigned(v, d = 1, suffix = '%') {
+    if (v == null || Number.isNaN(Number(v))) return '—';
+    const n = Number(v);
+    return `${n >= 0 ? '+' : ''}${n.toFixed(d)}${suffix}`;
+  }
+
+  function fmtPrice(v) {
+    if (v == null || Number.isNaN(Number(v))) return '—';
+    const n = Number(v);
+    if (n === 0) return '$0';
+    if (n < 0.01) return `$${n.toFixed(3)}`;
+    if (n < 1) return `$${n.toFixed(2)}`;
+    return `$${n.toFixed(2)}`;
+  }
+
+  function signClass(v) {
+    if (v == null || Number.isNaN(Number(v))) return '';
+    return Number(v) > 0 ? 'pos' : (Number(v) < 0 ? 'neg' : '');
+  }
+
+  function gmPillHtml(val, extraText) {
+    if (val == null || Number.isNaN(Number(val))) return '<span class="gm-pill na">—</span>';
+    const n = Number(val);
+    const cls = n >= 50 ? 'high' : (n >= 0 ? 'mid' : 'low');
+    return `<span class="gm-pill ${cls}">${n >= 0 ? '+' : ''}${n.toFixed(1)}%${extraText ? ' ' + esc(extraText) : ''}</span>`;
+  }
+
+  function cutoffDateStr(maxDateStr) {
+    if (!STATE.windowDays || STATE.windowDays <= 0) return '';
+    const base = maxDateStr ? new Date(`${maxDateStr}T00:00:00Z`) : new Date();
+    if (Number.isNaN(base.getTime())) return '';
+    base.setUTCDate(base.getUTCDate() - STATE.windowDays);
+    return base.toISOString().slice(0, 10);
+  }
+
+  function filterByWindow(rows, dateKey = 'date') {
+    if (!rows || !rows.length) return [];
+    const cut = cutoffDateStr(STORE && STORE.summary && STORE.summary.meta && STORE.summary.meta.maxDate);
+    if (!cut) return rows;
+    return rows.filter(r => {
+      const d = String(r[dateKey] || '');
+      const norm = d.length === 7 ? `${d}-01` : d;
+      return !norm || norm >= cut;
+    });
+  }
+
+  function activeEvents(line) {
+    if (!STATE.showEvents) return [];
+    const evs = (STORE && STORE.summary && STORE.summary.events) || [];
+    if (line === 'A') return evs.filter(e => e.category === 'capex');
+    if (line === 'C') return evs.filter(e => e.category === 'capex' || e.category === 'model');
+    return evs;
+  }
+
+  const STANCE_RULE_TIPS = {
+    'PEAK-TIGHT': '判定规则：台系四环节近3月营收同比 ≥20%、SEC 库存积压红灯 0 家，但已出现晶圆/测试毛利齐降或硅-电错配缓解等约束转移信号。',
+    'ACCELERATING': '判定规则：台系四环节近3月营收同比 ≥25% 且环比加速、库存红灯 0 家且毛利广度稳健。',
+    'DECELERATING': '判定规则：台系四环节近3月营收同比 <20% 或 SEC 核心硬件厂商出现 ≥2 家库存积压红灯。',
+    'OVERHEATED_TIGHT_WATCH_ROI': '判定规则：前沿卡有卡率偏紧（<55%）且单卡回本健康，但四大云厂资本开支/经营现金流 ≥85%（或存在下调指引），资金约束开始显现。',
+    'HEALTHY_TIGHT_EXPANSION': '判定规则：算力租金与有卡率偏紧、回本 <28 个月，且四大云厂开支/经营现金流 <85% 无指引下调。',
+    'CAPEX_COOLING': '判定规则：四大云厂资本开支指引净下调或单季开支环比转负，算力租金同步承压。',
+    'INFRA_SQUEEZE_FLOOR_FORMING': '判定规则：90天算力实成交涨幅仍大幅快于 Token 成交价（剪刀差 >1.15x）且租卡外跑普遍亏损，但近90天基础模型调价净广度转正、用量持续扩张。',
+    'VALUE_MIGRATION_TO_APP': '判定规则：B200 算力成交价转跌且头部开源模型自建推理毛利 ≥60%，算力稀缺租金正式向模型/应用层转移。',
+    'TOKEN_DEFLATION_SQUEEZE': '判定规则：Token 价格持续下跌、调价净广度为负且推理毛利承压。',
+  };
+
+  function stanceRuleTip(stance) {
+    const code = String((stance && stance.state) || '').toUpperCase();
+    return STANCE_RULE_TIPS[code] || (stance && stance.summary) || '基于该主线最新公开指标与量化门槛自动计算得出。';
+  }
+
+  function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  // Exact 17-column reproducible CSV receipt generator (must stay in sync with scripts/reproduce_receipt.py)
+  function _landscapeReceipt(card) {
+    if (!card || !card.receipt) return null;
+    const r = card.receipt;
+    const header = ['card','iso_week','vintage','methodology_version','published_median','published_index','p25','p75','provider_count','provider','provider_id','usd_per_gpu_hour','date','source_url','quotes','included','excluded_by'].join(',');
+    const common = [
+      card.id,
+      r.iso_week || r.isoWeek || '',
+      r.vintage || '',
+      r.methodology_version || r.methodologyVersion || '',
+      r.published_median != null ? r.published_median : (r.median != null ? r.median : ''),
+      r.published_index != null ? r.published_index : (r.index != null ? r.index : ''),
+      r.p25 != null ? r.p25 : '',
+      r.p75 != null ? r.p75 : '',
+      r.provider_count != null ? r.provider_count : (r.providerCount != null ? r.providerCount : ''),
+    ];
+    const lines = [header];
+    const included = r.included || r.providers || [];
+    for (const row of included) {
+      lines.push(common.concat([
+        row.provider || '',
+        row.provider_id || row.providerId || '',
+        row.usd_per_gpu_hour != null ? row.usd_per_gpu_hour : (row.value != null ? row.value : ''),
+        row.date || '',
+        row.source_url || row.sourceUrl || '',
+        row.quotes != null ? row.quotes : 1,
+        'true',
+        '',
+      ]).map(csvCell).join(','));
+    }
+    const excluded = r.excluded || [];
+    for (const row of excluded) {
+      lines.push(common.concat([
+        row.provider || '',
+        row.provider_id || row.providerId || '',
+        row.usd_per_gpu_hour != null ? row.usd_per_gpu_hour : (row.value != null ? row.value : ''),
+        row.date || '',
+        row.source_url || row.sourceUrl || '',
+        row.quotes != null ? row.quotes : 1,
+        'false',
+        row.excluded_by || row.reason || '',
+      ]).map(csvCell).join(','));
+    }
+    return {
+      filename: `${String(card.id || 'gpu').replace(/\s+/g, '-')}-${r.iso_week || r.isoWeek || 'latest'}.csv`,
+      csv: lines.join('\n') + '\n',
+    };
+  }
+
+  function semanticTone(stance) {
+    const st = String((stance && stance.state) || '').toUpperCase();
+    if (['ACCELERATING', 'HEALTHY_TIGHT_EXPANSION', 'VALUE_MIGRATION_TO_APP'].includes(st)) return 'positive';
+    if (['PEAK-TIGHT'].includes(st)) return 'tight';
+    if (['OVERHEATED_TIGHT_WATCH_ROI', 'INFRA_SQUEEZE_FLOOR_FORMING', 'DIVERGING', 'CROSS_LAYER_DIVERGENCE'].includes(st)) return 'watch';
+    if (['DECELERATING', 'CAPEX_COOLING', 'HEAVY_BURN_WEAK_RENT', 'TOKEN_DEFLATION_SQUEEZE', 'DEMAND_AIR_POCKET'].includes(st)) return 'danger';
+    return 'neutral';
+  }
+
+  function anchorShort(anchor) {
+    const m = String(anchor || '').match(/section-([a-z]\d[a-z]?)/i);
+    return m ? `↓ ${m[1].toUpperCase()}` : '';
+  }
+
+  // ── Shared Tier 0: Unified 1-Line Conclusion + Single 4-Metric Strip (Zero Duplication) ─
+  function renderTier0(stance, stanceElId, headBadgeElId) {
+    const tone = semanticTone(stance);
+    const badgeSlot = document.getElementById(headBadgeElId);
+    if (badgeSlot && stance) {
+      const stateLabel = stance.stateZh || stance.state || '—';
+      const ruleTip = stanceRuleTip(stance);
+      const bottleneckHtml = stance.activeBottleneckTag
+        ? `<span class="stance-tag">瓶颈：${esc(stance.activeBottleneckTag.split('·')[0].trim())}</span>`
+        : '';
+      badgeSlot.innerHTML = `<span class="stance-state-pill tone-${tone}" data-tip="${esc(ruleTip)}">${esc(stateLabel)}</span>${bottleneckHtml}`;
+    }
+
+    const bar = document.getElementById(stanceElId);
+    if (!bar || !stance) return;
+    bar.className = `stance-bar tone-${tone}`;
+
+    const amberInline = (stance.l1AllDipFlag && stance.l1AmberCallout)
+      ? `<span class="stance-amber-inline" title="${esc(stance.l1AmberCallout)}">▲ 晶圆/测试 3 家毛利均微降</span>`
+      : '';
+
+    const pillars = stance.pillars || [];
+    const kpis = stance.kpis || [];
+    const count = Math.max(pillars.length, kpis.length);
+    const cardsHtml = count ? `
+      <div class="pillar-grid">
+        ${Array.from({ length: count }).map((_, i) => {
+          const p = pillars[i] || {};
+          const k = kpis[i] || {};
+          const label = k.label || p.title || `指标 ${i + 1}`;
+          const val = k.value || p.headline || '—';
+          const sub = k.sub || p.sub || '';
+          const dotStatus = p.status || (k.amber ? 'watch' : 'tight');
+          const target = p.targetAnchor || '';
+          const jump = anchorShort(target);
+          return `
+            <button type="button" class="pillar-chip${k.amber ? ' amber-flag' : ''}" data-scroll-target="${esc(target)}" title="跳转至对应图表">
+              <div class="pillar-top">
+                <span class="pillar-top-left"><span class="pillar-dot st-${esc(dotStatus)}"></span>${esc(label)}</span>
+                ${jump ? `<span class="pillar-jump">${esc(jump)}</span>` : ''}
+              </div>
+              <div class="pillar-val">${esc(val)}</div>
+              ${sub ? `<div class="pillar-sub">${esc(sub)}</div>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    bar.innerHTML = `
+      <div class="stance-top">
+        <span class="stance-headline">${esc(stance.summary || '')}</span>
+        ${amberInline}
+      </div>
+      ${cardsHtml}
+    `;
+  }
+
+  // ── Layer 1: First-Principles Macro Conclusion + Direction/Velocity + Kill Switches + Turning Signals ─
+  function _computeOrnnPullback(byGpu, gpu) {
+    const rows = ((byGpu && byGpu[gpu] && byGpu[gpu].series) || []).filter(r => r.ornnUsdHr != null);
+    if (!rows.length) return null;
+    const latest = rows[rows.length - 1];
+    const peak = rows.reduce((best, r) => (r.ornnUsdHr > best.ornnUsdHr ? r : best), rows[0]);
+    const cut30 = (() => {
+      const d = new Date(`${latest.date}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - 30);
+      return d.toISOString().slice(0, 10);
+    })();
+    const prev30List = rows.filter(r => r.date <= cut30);
+    const prev30 = prev30List.length ? prev30List[prev30List.length - 1] : rows[0];
+    return {
+      latestDate: latest.date,
+      latestUsd: latest.ornnUsdHr,
+      peakDate: peak.date,
+      peakUsd: peak.ornnUsdHr,
+      fromPeakPct: peak.ornnUsdHr > 0 ? ((latest.ornnUsdHr / peak.ornnUsdHr) - 1) * 100 : null,
+      delta30dPct: prev30.ornnUsdHr > 0 ? ((latest.ornnUsdHr / prev30.ornnUsdHr) - 1) * 100 : null,
+    };
+  }
+
+  function _big4SingleQuarterFcfStats(financials) {
+    const big4Names = ['Microsoft', 'Amazon', 'Alphabet', 'Meta'];
+    const negNames = [];
+    let latestQ = '';
+    const byCo = {};
+    for (const co of big4Names) {
+      const rows = (financials || [])
+        .filter(f => f.company === co && f.econFcfMarginPct != null && f.calendarQuarter)
+        .sort((a, b2) => a.calendarQuarter.localeCompare(b2.calendarQuarter));
+      if (!rows.length) continue;
+      const last = rows[rows.length - 1];
+      byCo[co] = last;
+      if (last.calendarQuarter > latestQ) latestQ = last.calendarQuarter;
+      if (last.econFcfMarginPct < 0) negNames.push(co);
+    }
+    return { latestQ, negNames, negCount: negNames.length, total: Object.keys(byCo).length, byCo };
+  }
+
+  function deriveMacroConclusion(stA, stB, stC, ctx) {
+    const a = String(stA.state || '');
+    const b = String(stB.state || '');
+    const c = String(stC.state || '');
+    const { b200Ornn, h100Shadow, big4NegCount, singleQMismatch, c3Vol4w } = ctx || {};
+
+    if (c === 'DEMAND_AIR_POCKET' || b === 'CAPEX_COOLING') {
+      return {
+        tone: 'danger',
+        pill: '周期降温 · 全栈防御',
+        headline: '终端需求或资本开支出现向下拐点，硬件与算力估值承压，优先降低风险敞口。',
+      };
+    }
+    if (c === 'VALUE_MIGRATION_TO_APP') {
+      return {
+        tone: 'positive',
+        pill: '价值迁向应用',
+        headline: '算力租金实质下行而 Token 用量与推理毛利同步扩张，周期红利正式向模型与应用层溢出。',
+      };
+    }
+    if ((a === 'PEAK-TIGHT' || a === 'ACCELERATING') && b === 'OVERHEATED_TIGHT_WATCH_ROI') {
+      const demandPart = (c3Vol4w != null && c3Vol4w > 10)
+        ? `需求仍在加速（近4周用量 ${fmtSigned(c3Vol4w, 0)}）`
+        : '上游满载零积压';
+      const powerCashPart = (singleQMismatch != null && singleQMismatch < 1.35 && big4NegCount >= 3)
+        ? `电力瓶颈趋缓（单季错配降至 ${singleQMismatch.toFixed(2)} 倍）而资金约束先至（四大云厂 ${big4NegCount} 家单季自由现金流转负）`
+        : '电力排产偏紧且巨头现金流逼近红线';
+      const pricingPart = (b200Ornn && b200Ornn.fromPeakPct != null && b200Ornn.fromPeakPct <= -8)
+        ? `算力定价已分代松动（H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : ''}，B200 实成交自 ${b200Ornn.peakDate.slice(5)} 峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%），处于稀缺租金后半段，应用层尚未接棒`
+        : '推理层量增价跌，B200 租金实质转跌前利润仍滞留硬件与自持云厂';
+      return {
+        tone: 'watch',
+        pill: '稀缺后半段 · 资金先紧 · 老卡先松',
+        headline: `${demandPart}，${powerCashPart}；${pricingPart}。`,
+      };
+    }
+    if (b === 'HEALTHY_TIGHT_EXPANSION') {
+      return {
+        tone: 'positive',
+        pill: '紧缺扩张 · 良性循环',
+        headline: '上游交付、卡租回本与巨头现金流同向健康，算力基建处于景气主升段。',
+      };
+    }
+    return {
+      tone: 'neutral',
+      pill: '跨链分化 · 观察拐点',
+      headline: '上中下游信号出现背离，以三条主线量化红线为准跟踪方向确认。',
+    };
+  }
+
+  function renderOverview() {
+    const box = document.getElementById('macro-brief');
+    if (!box) return;
+
+    const lineA = STORE.lineA || {};
+    const lineB = STORE.lineB || {};
+    const lineC = STORE.lineC || {};
+
+    const stA = lineA.stance || {};
+    const stB = lineB.stance || {};
+    const stC = lineC.stance || {};
+    const toneA = semanticTone(stA);
+    const toneB = semanticTone(stB);
+    const toneC = semanticTone(stC);
+
+    // Live numeric proof values (exact schema v4 keys)
+    const tw = lineA.taiwanSupplyChain || {};
+    const tw3m = tw.summary && tw.summary.fourLinkMedianYoy3mAvgPct;
+    const gmBr = tw.gmExpansionBreadth || {};
+    const secA = lineA.secSupplyChain || {};
+    const redCnt = secA.inventoryTab && secA.inventoryTab.digestionRedCount != null ? secA.inventoryTab.digestionRedCount : 0;
+    const gevRpoYoy = secA.equipmentTab && secA.equipmentTab.gevRpoLatest && secA.equipmentTab.gevRpoLatest.rpoYoyPct;
+    const mis = lineA.siliconPowerMismatch || {};
+    const misQs = (mis.quarters || []).filter(q => !mis.latestCompleteQuarter || q.sortKey <= mis.latestCompleteQuarter);
+    const misLatestQ = misQs.length ? misQs[misQs.length - 1] : {};
+    const singleQMismatch = misLatestQ.singleQuarterRatioMid ?? null;
+
+    const b1Cards = (lineB.b1PricingDesk && lineB.b1PricingDesk.cards) || {};
+    const b200Card = b1Cards.B200 || {};
+    const b2ByGpu = (lineB.b2Basis && lineB.b2Basis.byGpu) || {};
+    const b200Ornn = _computeOrnnPullback(b2ByGpu, 'B200');
+    const h100Ornn = _computeOrnnPullback(b2ByGpu, 'H100');
+    const h100Shadow = b2ByGpu.H100 && b2ByGpu.H100.latestShadowBasisPct;
+    const b3Cards = (lineB.b3Availability && lineB.b3Availability.availability && lineB.b3Availability.availability.cards) || [];
+    const b200AvailObj = b3Cards.find(x => x.gpu === 'B200');
+    const b300AvailObj = b3Cards.find(x => x.gpu === 'B300');
+    const b200Avail = b200AvailObj ? b200AvailObj.consensusPct : null;
+    const b300Avail = b300AvailObj ? b300AvailObj.consensusPct : null;
+    const frontAvail = (b200Avail != null && b300Avail != null) ? (b200Avail + b300Avail) / 2 : (b200Avail ?? b300Avail);
+    const b4 = lineB.b4b5Hyperscaler || {};
+    const big4 = b4.big4ExOrclTtm || {};
+    const big4SingleQ = _big4SingleQuarterFcfStats(b4.financials || []);
+    const guidanceList = b4.guidance || [];
+    let guidUp = 0;
+    let guidDn = 0;
+    guidanceList.forEach(g => {
+      if (g.low != null && g.prevLow != null) {
+        const curMid = (g.low + (g.high ?? g.low)) / 2;
+        const prevMid = (g.prevLow + (g.prevHigh ?? g.prevLow)) / 2;
+        if (curMid > prevMid + 1e-6) guidUp += 1;
+        else if (curMid < prevMid - 1e-6) guidDn += 1;
+      }
+    });
+
+    const c1_90 = (lineC.c1Scissors && lineC.c1Scissors.windows && lineC.c1Scissors.windows['90D']) || {};
+    const c1_6m = (lineC.c1Scissors && lineC.c1Scissors.windows && lineC.c1Scissors.windows['6M*']) || c1_90;
+    const c2 = lineC.c2Profitability || {};
+    const c2B300Own = c2.medianB300OwnedGm60Pct;
+    const c2Models = c2.models || [];
+    const c2B300RentList = c2Models.filter(m => m.hardware && m.hardware.b300 && m.hardware.b300.rental && m.hardware.b300.rental.gm60Pct != null);
+    const c2B300RentProf = c2B300RentList.filter(m => m.hardware.b300.rental.gm60Pct > 0).length;
+    const c2Matched = c2B300RentList.length || c2.top9MatchedCount || c2Models.length;
+    const c3 = lineC.c3SpendBarbell || {};
+    const c3Latest = c3.latestWeek || {};
+    const gt5Row = (c3.priceTierBarbell || []).find(t => t.tier === '>$5') || {};
+    const gt5SpendPct = gt5Row.spendSharePct;
+    const c4Rev = lineC.activePriceRevisions || {};
+    const hikes90 = c4Rev.hikesCount ?? 0;
+    const cuts90 = c4Rev.cutsCount ?? 0;
+    const net90 = c4Rev.netBreadth ?? (hikes90 - cuts90);
+
+    const macro = deriveMacroConclusion(stA, stB, stC, {
+      b200Ornn,
+      h100Shadow,
+      big4NegCount: big4SingleQ.negCount,
+      singleQMismatch,
+      c3Vol4w: c3.volume4wVsPrior4wPct,
+    });
+
+    // Band 2: 3-column A->B->C numeric proofs (State + Direction/Velocity)
+    const proofs = [
+      {
+        target: 'line-a',
+        title: 'A · 上游供给',
+        badge: stA.stateZh || '—',
+        badgeTip: stanceRuleTip(stA),
+        tone: toneA,
+        stats: [
+          { k: '台湾供应链近3月同比', v: tw3m != null ? fmtSigned(tw3m, 1) : '—', cls: tw3m >= 20 ? 'pos' : 'warn' },
+          { k: 'GEV 电力在手订单', v: gevRpoYoy != null ? fmtSigned(gevRpoYoy, 1) : '—', cls: 'pos' },
+          { k: '芯片÷供电 (4季→单季)', v: (mis.ttmRatioMid != null && singleQMismatch != null) ? `${Number(mis.ttmRatioMid).toFixed(2)}→${Number(singleQMismatch).toFixed(2)}倍` : '—', cls: singleQMismatch != null && singleQMismatch < 1.3 ? 'pos' : '' },
+          { k: '库存积压预警', v: `${redCnt} 家`, cls: redCnt > 0 ? 'neg' : 'pos' },
+        ],
+        watch: gmBr.l1AllDipFlag
+          ? `▲ 转向：电力错配加速收敛；晶圆/测试 3 家毛利微降（共 ${gmBr.count}/${gmBr.total} 家稳健）`
+          : `毛利稳健家数 ${gmBr.count || 0}/${gmBr.total || 15} · 园区并网追赶`,
+        watchWarn: Boolean(gmBr.l1AllDipFlag),
+      },
+      {
+        target: 'line-b',
+        title: 'B · 算力与 CAPEX',
+        badge: stB.stateZh || '—',
+        badgeTip: stanceRuleTip(stB),
+        tone: toneB,
+        stats: [
+          { k: 'B200 挂牌 (近30天)', v: b200Card.median != null ? `$${Number(b200Card.median).toFixed(2)} (${fmtSigned(b200Card.change30dPct, 0)})` : '—', cls: '' },
+          { k: 'B200 实成交 (较峰值)', v: b200Ornn ? `$${b200Ornn.latestUsd.toFixed(2)} (${fmtSigned(b200Ornn.fromPeakPct, 0)})` : '—', cls: b200Ornn && b200Ornn.fromPeakPct < -5 ? 'warn' : '' },
+          { k: '开支 ÷ 经营现金流', v: big4.capexToOcfPct != null ? `${Number(big4.capexToOcfPct).toFixed(1)}%` : '—', cls: big4.capexToOcfPct >= 85 ? 'warn' : '' },
+          { k: '扣租赁自由现金流', v: big4.econFcfMarginPct != null ? `${fmtSigned(big4.econFcfMarginPct, 1)} (${big4SingleQ.negCount}家负)` : '—', cls: big4SingleQ.negCount >= 3 ? 'neg' : 'warn' },
+        ],
+        watch: `▲ 转向：H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : '—'} · 前沿有卡率 ${frontAvail != null ? frontAvail.toFixed(0) + '%' : '—'} · 指引 ${guidUp}升/${guidDn}降`,
+        watchWarn: true,
+      },
+      {
+        target: 'line-c',
+        title: 'C · Token 与变现',
+        badge: stC.stateZh || '—',
+        badgeTip: stanceRuleTip(stC),
+        tone: toneC,
+        stats: [
+          { k: 'OpenRouter 周用量', v: c3Latest.totalTokensT != null ? `${Number(c3Latest.totalTokensT).toFixed(1)}T (${fmtSigned(c3.volume4wVsPrior4wPct, 0)})` : '—', cls: 'pos' },
+          { k: '半年 Token 实成交', v: c1_6m.us3GeoMeanDeltaPct != null ? fmtSigned(c1_6m.us3GeoMeanDeltaPct, 1) : '—', cls: (c1_6m.us3GeoMeanDeltaPct || 0) < -10 ? 'neg' : '' },
+          { k: '自建 B300 推理毛利', v: c2B300Own != null ? fmtSigned(c2B300Own, 1) : '—', cls: c2B300Own >= 50 ? 'pos' : 'warn' },
+          { k: '租卡外跑盈利占比', v: c2Matched ? `${c2B300RentProf}/${c2Matched} 款` : '—', cls: (c2B300RentProf / (c2Matched || 1)) < 0.5 ? 'neg' : 'pos' },
+        ],
+        watch: `▲ 留意：量增价跌（90天调价 ${hikes90}涨/${cuts90}降，>$5占 ${gt5SpendPct != null ? Number(gt5SpendPct).toFixed(0) : '—'}% 消费）；应用层存在非公开盲区`,
+        watchWarn: (c1_90.b200OcpiDeltaPct || 0) > 10,
+      },
+    ];
+
+    // Band 3: 3 Quantitative Kill Switches / Inflection Triggers (plain Chinese)
+    const hwKillTriggered = (tw3m != null && tw3m < 20) || redCnt > 0;
+    const capexKillNear = (big4.capexToOcfPct != null && big4.capexToOcfPct >= 85) && (guidDn > 0 || big4SingleQ.negCount >= 3);
+    const capexKillTriggered = (big4.capexToOcfPct != null && big4.capexToOcfPct >= 100) && guidDn > guidUp;
+    const appFlipTriggered = (b200Ornn && b200Ornn.delta30dPct != null && b200Ornn.delta30dPct <= -10) && (c2B300Own != null && c2B300Own >= 60);
+
+    const kills = [
+      {
+        name: '硬件周期见顶',
+        rule: '台湾供应链增速 <20% 或现库存积压',
+        now: `现 ${tw3m != null ? fmtSigned(tw3m, 0) : '—'} · 积压 ${redCnt} 家`,
+        cls: hwKillTriggered ? 'triggered' : '',
+      },
+      {
+        name: '巨头削减开支',
+        rule: '开支超现金流（>100%）且指引净下调',
+        now: `现 ${big4.capexToOcfPct != null ? Number(big4.capexToOcfPct).toFixed(1) + '%' : '—'} · ${big4SingleQ.negCount}/4家单季负FCF · ${guidUp}升/${guidDn}降`,
+        cls: capexKillTriggered ? 'triggered' : (capexKillNear ? 'near' : ''),
+      },
+      {
+        name: '切向应用层拐点',
+        rule: 'B200 实成交持续回落 且 自建毛利 ≥60%',
+        now: `现 B200近30天 ${b200Ornn ? fmtSigned(b200Ornn.delta30dPct, 1) : '—'} · 毛利 ${c2B300Own != null ? fmtSigned(c2B300Own, 0) : '—'}`,
+        cls: appFlipTriggered ? 'triggered' : '',
+      },
+    ];
+
+    // Band 4: Slim 1-Row Cross-A/B/C Turning Signals Tape (Unified Sources, State + Velocity)
+    const tape = [];
+    if (b200Ornn && b200Ornn.fromPeakPct != null) {
+      tape.push({
+        tag: 'B',
+        target: 'section-b2',
+        label: 'B200 挂牌 vs 实成交背离',
+        num: `实成交较${b200Ornn.peakDate.slice(5)}峰值 ${fmtSigned(b200Ornn.fromPeakPct, 1)}（近30天 ${fmtSigned(b200Ornn.delta30dPct, 1)}）vs 挂牌 ${fmtSigned(b200Card.change30dPct, 1)}`,
+        cls: b200Ornn.fromPeakPct < -5 ? 'warn' : 'pos',
+      });
+    }
+    if (h100Ornn && h100Ornn.fromPeakPct != null) {
+      tape.push({
+        tag: 'B',
+        target: 'section-b2',
+        label: 'H100 分代先跌',
+        num: `实成交 $${h100Ornn.latestUsd.toFixed(2)}（比挂牌低 ${Math.abs(h100Shadow || 0).toFixed(0)}% · 较峰值 ${fmtSigned(h100Ornn.fromPeakPct, 1)}）`,
+        cls: 'warn',
+      });
+    }
+    if (big4SingleQ.negCount > 0) {
+      tape.push({
+        tag: 'B',
+        target: 'section-b4',
+        label: `${big4SingleQ.latestQ || '最新季'} 自由现金流分化`,
+        num: `四大云厂 ${big4SingleQ.negCount} 家单季转负（${big4SingleQ.negNames.join('/')}），仅 Microsoft 为正`,
+        cls: 'warn',
+      });
+    }
+    // Unified GPUPerHour primary orderbook (same series as B3 card — zero 377 vs 227 mismatch)
+    const obSeries = ((lineB.b3Availability && lineB.b3Availability.orderbook && lineB.b3Availability.orderbook.dailyTotalSeries) || []).filter(r => !r.truncated);
+    if (obSeries.length >= 2) {
+      const obLast = obSeries[obSeries.length - 1];
+      const obPrev = obSeries[Math.max(0, obSeries.length - 8)];
+      const obPct = obPrev.value > 0 ? ((obLast.value / obPrev.value) - 1) * 100 : null;
+      tape.push({
+        tag: 'B',
+        target: 'section-b3',
+        label: 'GPUPerHour 主源在售挂单',
+        num: `${obPrev.value} → ${obLast.value}${obPct != null ? ` (${fmtSigned(obPct, 1)})` : ''}`,
+        cls: '',
+      });
+    }
+    if (c3Latest.totalTokensT != null) {
+      tape.push({
+        tag: 'C',
+        target: 'section-c3',
+        label: 'OpenRouter 需求加速',
+        num: `周用量 ${Number(c3Latest.totalTokensT).toFixed(1)}T（近4周 ${fmtSigned(c3.volume4wVsPrior4wPct, 0)}）· API 净涨价 ${fmtSigned(net90, 0, '')} 款`,
+        cls: 'pos',
+      });
+    }
+    if (tw.earlyPrintCount > 0) {
+      tape.push({
+        tag: 'A',
+        target: 'section-a1',
+        label: '台湾供应链 11月早报',
+        num: `${tw.earlyPrintCount} 家已公布 · 晶圆/测试 3 家毛利微降`,
+        cls: gmBr.l1AllDipFlag ? 'warn' : 'pos',
+      });
+    }
+
+    box.innerHTML = `
+      <div class="macro-head">
+        <div class="macro-verdict-wrap">
+          <span class="stance-state-pill tone-${macro.tone}">${esc(macro.pill)}</span>
+          <h1 class="macro-headline">${esc(macro.headline)}</h1>
+        </div>
+        <div class="chain-flow" aria-label="三主线状态传导">
+          <span class="stance-state-pill tone-${toneA}" data-tip="${esc(stanceRuleTip(stA))}" style="font-size:11px;padding:2px 8px">A ${esc(stA.stateZh || '—')}</span>
+          <span class="chain-arrow">→</span>
+          <span class="stance-state-pill tone-${toneB}" data-tip="${esc(stanceRuleTip(stB))}" style="font-size:11px;padding:2px 8px">B ${esc(stB.stateZh || '—')}</span>
+          <span class="chain-arrow">→</span>
+          <span class="stance-state-pill tone-${toneC}" data-tip="${esc(stanceRuleTip(stC))}" style="font-size:11px;padding:2px 8px">C ${esc(stC.stateZh || '—')}</span>
+        </div>
+      </div>
+
+      <div id="pipeline-hero-slot"></div>
+
+      <div class="abc-proof-grid">
+        ${proofs.map(p => `
+          <button type="button" class="abc-proof-card" data-scroll-target="${esc(p.target)}">
+            <div class="abc-proof-head">
+              <span class="abc-proof-title">${esc(p.title)}</span>
+              <span class="stance-state-pill tone-${p.tone}" data-tip="${esc(p.badgeTip)}" style="font-size:10.5px;padding:1.5px 7px">${esc(p.badge)}</span>
+            </div>
+            <div class="abc-proof-nums">
+              ${p.stats.map(s => `<div class="abc-stat"><span class="abc-stat-k">${esc(s.k)}</span><span class="abc-stat-v ${s.cls}">${esc(s.v)}</span></div>`).join('')}
+            </div>
+            <div class="abc-proof-watch${p.watchWarn ? ' warn' : ''}">${esc(p.watch)}</div>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="macro-footer-strips">
+        <div class="strip-row">
+          <span class="strip-label">拐点红线</span>
+          ${kills.map(k => `<span class="kill-chip ${k.cls}"><strong>${esc(k.name)}</strong> ${esc(k.rule)} <span class="kill-now">${esc(k.now)}</span></span>`).join('')}
+        </div>
+        <div class="strip-row" id="signal-tape-row">
+          <span class="strip-label">近期转向</span>
+          ${tape.map(t => `<button type="button" class="tape-chip" data-scroll-target="${esc(t.target)}"><span class="tape-tag">${esc(t.tag)}</span><span>${esc(t.label)}</span><span class="tape-num ${t.cls}">${esc(t.num)}</span></button>`).join('')}
+        </div>
+      </div>
+    `;
+
+    const pipeSlot = document.getElementById('pipeline-hero-slot');
+    if (pipeSlot && window.MonitorStory && typeof window.MonitorStory.renderPipelineHero === 'function') {
+      const STAGE_STORY_MAP = {
+        demand: 'story-scene-1',
+        supply: 'story-scene-2',
+        cash: 'story-scene-2',
+        rent: 'story-scene-3',
+        app: 'story-scene-4',
+      };
+      const STAGE_FULL_MAP = {
+        demand: 'section-c3',
+        supply: 'section-a5',
+        cash: 'section-b4',
+        rent: 'section-b2',
+        app: 'section-c2',
+      };
+      window.MonitorStory.renderPipelineHero(pipeSlot, STORE, {
+        onStageClick: stageId => {
+          const targetId = STATE.viewMode === 'story' ? STAGE_STORY_MAP[stageId] : STAGE_FULL_MAP[stageId];
+          const el = targetId && document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+      });
+    }
+  }
+
+  function renderStoryBriefing() {
+    const storyEl = document.getElementById('story-briefing');
+    if (!storyEl || STATE.viewMode !== 'story') return;
+    if (!window.MonitorStory || typeof window.MonitorStory.renderStoryBriefing !== 'function') return;
+    window.MonitorStory.renderStoryBriefing(storyEl, STORE, C, {
+      onDeepDive: sectionId => {
+        if (!sectionId || sectionId === 'full') {
+          setViewMode('full', { scrollTarget: 'line-a' });
+          return;
+        }
+        setViewMode('full', { scrollTarget: sectionId });
+      },
+      onSwitchToFull: () => {
+        setViewMode('full', { scrollTarget: 'line-a' });
+      },
+    });
+  }
+
+  // ── Layer 2A: Line A (Taiwan 15-Stock 4-Link, Epoch Chips, 101 DCs, SEC, Mismatch) ─
+  function renderLineA() {
+    const lineA = STORE.lineA || {};
+    renderTier0(lineA.stance, 'line-a-stance', 'line-a-head-badge');
+
+    // A1: Taiwan 15-Stock 4-Link Validation
+    const tw = lineA.taiwanSupplyChain || {};
+    const badgesEl = document.getElementById('a1-cutoff-badges');
+    if (badgesEl) {
+      const earlyPill = tw.earlyPrintCount > 0
+        ? `<span class="badge watch">含 ${tw.earlyPrintCount} 家 11月早报</span>`
+        : '';
+      badgesEl.innerHTML = `<span class="badge trend">完整月锁定: ${esc(tw.completeMonthCutoff || '—')}</span>${earlyPill}`;
+    }
+
+    const a1Chart = document.getElementById('a1-taiwan-chart');
+    if (a1Chart) {
+      const comp = filterByWindow((tw.compositeMonthly || []).filter(r => r.completeMonth !== false), 'month');
+      const metricMap = {
+        yoy3m: { compKey: 'fourLinkMedianYoy3mAvgPct', linkKey: 'yoy3mAvgPct', label: '四环节中位 · 近3月同比' },
+        yoy: { compKey: 'fourLinkMedianYoyPct', linkKey: 'yoyPct', label: '四环节中位 · 单月同比' },
+        seq3m3m: { compKey: 'fourLinkMedianSeq3m3mPct', linkKey: 'seq3m3mPct', label: '四环节中位 · 近3月环比' },
+      };
+      const cfg = metricMap[STATE.a1Metric] || metricMap.yoy3m;
+      const linkColors = { L1: '#1b5e3f', L2: '#b85d19', L3: '#155e63', L4: '#5c4d7d' };
+      const linkLabels = { L1: 'L1 晶圆/测试/BMC', L2: 'L2 高速CCL/PCB', L3: 'L3 散热/电源', L4: 'L4 纯云端机柜ODM' };
+      const series = [
+        {
+          name: cfg.label,
+          color: '#16425b',
+          width: 2.6,
+          points: comp.filter(r => r[cfg.compKey] != null).map(r => ({ date: r.month, value: r[cfg.compKey] })),
+        },
+      ];
+      for (const lid of ['L1', 'L2', 'L3', 'L4']) {
+        const pts = comp
+          .filter(r => r.linkMedians && r.linkMedians[lid] && r.linkMedians[lid][cfg.linkKey] != null)
+          .map(r => ({ date: r.month, value: r.linkMedians[lid][cfg.linkKey] }));
+        if (pts.length) {
+          series.push({ name: linkLabels[lid], color: linkColors[lid], width: 1.6, dashed: lid === 'L3', points: pts });
+        }
+      }
+      C.renderLineChart(a1Chart, {
+        series, suffix: '%', decimals: 1, zeroLine: true, events: activeEvents('A'),
+      });
+    }
+
+    const linkTbody = document.querySelector('#a1-link-table tbody');
+    if (linkTbody) {
+      linkTbody.innerHTML = (tw.links || []).map(l => {
+        const lc = l.latestComplete || {};
+        const isDip = Boolean(l.allDipFlag);
+        return `
+          <tr class="${isDip ? 'row-amber' : ''}">
+            <td><strong>${esc(l.id)}</strong> ${esc(l.nameZh)}${isDip ? ' <span class="badge watch">⚠ L1 全跌</span>' : ''}</td>
+            <td class="num ${signClass(lc.medianYoy3mAvgPct)}"><strong>${fmtSigned(lc.medianYoy3mAvgPct, 1)}</strong></td>
+            <td class="num ${signClass(lc.medianYoyPct)}">${fmtSigned(lc.medianYoyPct, 1)}</td>
+            <td class="num ${signClass(lc.medianSeq3m3mPct)}">${fmtSigned(lc.medianSeq3m3mPct, 1)}</td>
+            <td class="num hide-sm">${fmt(l.gmMedianPct, 1, '', '%')} <span class="${signClass(l.gmMedianQoqBp)}">(${l.gmMedianQoqBp != null ? fmtSigned(l.gmMedianQoqBp, 0, 'bp') : '—'})</span></td>
+            <td class="num"><span class="badge ${isDip ? 'watch' : 'confirmed'}">${l.gmExpandingCount}/${l.gmTotalCount}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const stocksTbody = document.querySelector('#a1-stocks-table tbody');
+    if (stocksTbody) {
+      const renderStockRow = (s, isRef) => {
+        const ep = s.earlyPrint;
+        const earlyHtml = ep
+          ? `<span class="badge watch">${esc(ep.month.slice(5))}月早报 ${fmtSigned(ep.yoyPct, 1)}</span>`
+          : (s.officialVerifiedCount > 0 ? '<span class="badge confirmed">MOPS核验</span>' : '<span class="badge observing">完整月</span>');
+        const gmQoq = s.gmQoqBp != null ? ` (${fmtSigned(s.gmQoqBp, 0, 'bp')})` : '';
+        return `
+          <tr class="${isRef ? 'row-muted' : ''}">
+            <td><code>${esc(s.stockId)}</code> <strong>${esc(s.nameZh)}</strong>${isRef ? ' <span class="badge observing">仅参考·不入指数</span>' : ''}</td>
+            <td class="hide-sm">${esc(isRef ? '非成分参考' : `${s.linkId} · ${s.role}`)}</td>
+            <td class="num">${fmt(s.completeRevenueNtdBn, 1)}</td>
+            <td class="num ${signClass(s.completeYoy3mAvgPct)}"><strong>${fmtSigned(s.completeYoy3mAvgPct, 1)}</strong></td>
+            <td class="num ${signClass(s.completeYoyPct)}">${fmtSigned(s.completeYoyPct, 1)}</td>
+            <td class="num hide-sm ${signClass(s.completeMomPct)}">${fmtSigned(s.completeMomPct, 1)}</td>
+            <td class="num">${fmt(s.gmLatestPct, 1, '', '%')}<span class="${signClass(s.gmQoqBp)}">${esc(gmQoq)}</span></td>
+            <td>${earlyHtml}</td>
+          </tr>
+        `;
+      };
+      const rowsHtml = (tw.stocks || []).map(s => renderStockRow(s, false)).join('')
+        + (tw.referenceStocks || []).map(s => renderStockRow(s, true)).join('');
+      stocksTbody.innerHTML = rowsHtml;
+    }
+
+    // A2: Epoch AI Quarterly Chip Shipments (capped at 26Q3, 26Q4 omitted from bars)
+    const ep = lineA.epochShipments || {};
+    const a2Chips = document.getElementById('a2-chips');
+    if (a2Chips) {
+      const lcq = ep.latestCompleteQuarter;
+      const lnv = ep.latestNvidiaQuarter;
+      const chips = [];
+      if (lcq) {
+        chips.push(`<span class="chip accent">完整季 ${esc(lcq.quarter)}: ${lcq.totalH100eM.toFixed(2)}M 等效H100 · ${lcq.totalTdpGw.toFixed(2)} GW</span>`);
+        chips.push(`<span class="chip">非英伟达占比 ${lcq.nonNvidiaSharePct.toFixed(1)}%</span>`);
+      }
+      if (lnv) {
+        chips.push(`<span class="chip up">${esc(lnv.quarter)} 英伟达同比 ${fmtSigned(lnv.nvidiaYoyPct, 1)}</span>`);
+        if (lnv.partialNonNv) chips.push(`<span class="chip warn">${esc(lnv.quarter)} ${esc(lnv.partialBadge || '非英伟达待补')}</span>`);
+      }
+      a2Chips.innerHTML = chips.join('');
+    }
+
+    const a2Chart = document.getElementById('a2-shipments-chart');
+    if (a2Chart) {
+      const qs = (ep.quarters || []).filter(q => q.quarter !== '26Q4').slice(-12);
+      const incGroups = qs.filter(q => q.incomplete || q.partialNonNv).map(q => q.quarter);
+      const incLabels = {};
+      qs.forEach(q => { if (q.partialBadge) incLabels[q.quarter] = q.partialBadge; });
+      if (STATE.a2Unit === 'h100e') {
+        C.renderStackedBarChart(a2Chart, {
+          groups: qs.map(q => q.quarter),
+          incompleteGroups: incGroups,
+          incompleteLabels: incLabels,
+          groupNotes: qs.map(q => {
+            const ci = (q.h100eP05M != null && q.h100eP95M != null) ? `P05–P95: ${q.h100eP05M.toFixed(2)}–${q.h100eP95M.toFixed(2)}M` : '';
+            const tdp = q.totalTdpGw != null ? `TDP ${q.totalTdpGw.toFixed(2)} GW` : '';
+            const top = (q.topChips || []).slice(0, 3).map(c => `${c.chip} ${c.h100eM}M`).join(' · ');
+            return [ci, tdp, top].filter(Boolean).join(' | ');
+          }),
+          series: [
+            { name: 'Nvidia (H100eM)', color: '#1b5e3f', values: qs.map(q => q.nvidiaH100eM) },
+            { name: 'Google TPU (H100eM)', color: '#16425b', values: qs.map(q => q.googleTpuH100eM) },
+            { name: 'AMD/AWS/其他', color: '#b85d19', values: qs.map(q => q.otherH100eM) },
+          ],
+          suffix: 'M', decimals: 2,
+        });
+      } else {
+        C.renderStackedBarChart(a2Chart, {
+          groups: qs.map(q => q.quarter),
+          incompleteGroups: incGroups,
+          incompleteLabels: incLabels,
+          groupNotes: qs.map(q => {
+            const ci = (q.tdpP05Gw != null && q.tdpP95Gw != null) ? `TDP P05–P95: ${q.tdpP05Gw.toFixed(2)}–${q.tdpP95Gw.toFixed(2)} GW` : '';
+            const h100 = q.totalH100eM != null ? `${q.totalH100eM.toFixed(2)}M H100e` : '';
+            return [ci, h100].filter(Boolean).join(' | ');
+          }),
+          series: [
+            { name: '物理芯片功耗 TDP (GW)', color: '#155e63', values: qs.map(q => q.totalTdpGw) },
+          ],
+          suffix: ' GW', decimals: 2,
+        });
+      }
+    }
+    const a2Note = document.getElementById('a2-q4-note');
+    if (a2Note) a2Note.textContent = ep.partialQ4Note || '';
+
+    // A3: Epoch AI 101 Frontier AI Data Centers
+    const dc = lineA.epochDataCenters || {};
+    const dcSum = dc.summary || {};
+    const a3Scope = document.getElementById('a3-scope-pill');
+    if (a3Scope) {
+      a3Scope.innerHTML = [
+        `<span class="chip accent">${esc(dc.scopeNote || '101座前沿AI园区（不含托管Colo/旧机房改造）')}</span>`,
+        dcSum.operationalItPowerGw != null ? `<span class="chip up">已投产 ${dcSum.operationalItPowerGw.toFixed(2)} GW</span>` : '',
+        dcSum.pipeline18mAddedItPowerGw != null ? `<span class="chip warn">18M待建 +${dcSum.pipeline18mAddedItPowerGw.toFixed(2)} GW (未折价)</span>` : '',
+      ].filter(Boolean).join('');
+    }
+
+    const a3Chart = document.getElementById('a3-dc-chart');
+    if (a3Chart) {
+      const qSeries = (dc.quarterlySeries || []).filter(r => r.quarter >= '2023-Q4' && r.quarter <= '2028-Q2');
+      if (STATE.a3Mode === 'cumulative') {
+        const hist = qSeries.filter(r => !r.isFuture);
+        const fut = qSeries.filter(r => r.isFuture);
+        const futBridge = hist.length ? [hist[hist.length - 1]].concat(fut) : fut;
+        C.renderLineChart(a3Chart, {
+          series: [
+            {
+              name: '累计已投产 IT 电力 (GW)',
+              color: '#16425b',
+              width: 2.4,
+              points: hist.map(r => ({ date: r.quarter, value: r.operationalItPowerGw, extra: `(${r.activeCampuses}座)` })),
+            },
+            {
+              name: '18M 待建预测 (未折价 GW)',
+              color: '#b85d19',
+              width: 2,
+              dashed: true,
+              points: futBridge.map(r => ({ date: r.quarter, value: r.operationalItPowerGw, extra: `(${r.activeCampuses}座)` })),
+            },
+          ],
+          suffix: ' GW', decimals: 2,
+        });
+      } else {
+        const sub = qSeries.slice(-14);
+        C.renderBarChart(a3Chart, {
+          groups: sub.map(r => r.quarter.replace('20', '')),
+          label: '单季新增投产 ΔIT GW',
+          values: sub.map(r => r.deltaOperationalItPowerGw),
+          colors: sub.map(r => r.isFuture ? 'rgba(184,93,25,0.68)' : '#16425b'),
+          groupNotes: sub.map(r => {
+            const top = (r.topNewCampuses || []).slice(0, 2).map(c => `${c.dataCenter} ${c.deltaItMw}MW`).join(' · ');
+            return `${r.isFuture ? '18M待建预测' : '已投产'} ${top ? '· ' + top : ''}`;
+          }),
+          suffix: ' GW', decimals: 2,
+        });
+      }
+    }
+
+    const ownersEl = document.getElementById('a3-owners-strip');
+    if (ownersEl) {
+      const top5 = (dc.topOwners || []).filter(o => !o.isOther).slice(0, 5);
+      const maxTarget = Math.max(...top5.map(o => Number(o.pipeline18mTargetItPowerGw) || Number(o.operationalItPowerGw) || 0), 1);
+      ownersEl.innerHTML = `<div class="sub-label" style="margin-bottom:2px">Top-5 园区业主（深蓝：已投产 GW · 浅蓝：+18M 待建 GW）</div>` + top5.map(o => {
+        const opW = Math.min(100, (o.operationalItPowerGw / maxTarget) * 100);
+        const addW = Math.min(100 - opW, (o.pipeline18mAddedItPowerGw / maxTarget) * 100);
+        return `
+          <div class="owner-row">
+            <span class="owner-name">${esc(o.owner)}</span>
+            <div class="owner-track" title="${esc(o.owner)}: 已投产 ${o.operationalItPowerGw.toFixed(2)} GW + 18M待建 ${o.pipeline18mAddedItPowerGw.toFixed(2)} GW">
+              <div class="owner-bar-op" style="width:${opW.toFixed(1)}%"></div>
+              <div class="owner-bar-pipe" style="width:${addW.toFixed(1)}%"></div>
+            </div>
+            <span class="owner-meta">${o.operationalItPowerGw.toFixed(2)} + ${o.pipeline18mAddedItPowerGw.toFixed(2)} GW</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // A4: SEC Supply Chain Inventory & Equipment
+    const sec = lineA.secSupplyChain || {};
+    const inv = sec.inventoryTab || {};
+    const eq = sec.equipmentTab || {};
+    const a4Chips = document.getElementById('a4-rpo-chips');
+    const a4Chart = document.getElementById('a4-chart');
+    const a4Body = document.getElementById('a4-body');
+
+    if (STATE.a4Tab === 'inventory') {
+      if (a4Chips) {
+        const rpoRef = inv.rpoReference || {};
+        const chips = [
+          `<span class="chip ${inv.digestionRedCount > 0 ? 'down' : 'up'}">库存积压预警 ${inv.digestionRedCount || 0} 家</span>`,
+        ];
+        if (rpoRef.MU) chips.push(`<span class="chip accent">美光在手订单 $${Number(rpoRef.MU.rpoUsdB).toFixed(0)}B (${esc(rpoRef.MU.form || '10-K')})</span>`);
+        if (rpoRef.AVGO) chips.push(`<span class="chip">博通在手订单 $${Number(rpoRef.AVGO.rpoUsdB).toFixed(0)}B* (含VMware)</span>`);
+        a4Chips.innerHTML = chips.join('');
+      }
+      if (a4Chart) {
+        const traj = inv.dioTrajectory || {};
+        const tickers = ['NVDA', 'MU', 'SMCI', 'AMD']; // AVGO* strictly excluded from DIO chart!
+        const tColors = { NVDA: '#1b5e3f', MU: '#16425b', SMCI: '#b85d19', AMD: '#5c4d7d' };
+        const series = tickers
+          .filter(tk => traj[tk] && traj[tk].length)
+          .map(tk => ({
+            name: tk === 'AMD' ? 'AMD (次要)' : tk,
+            color: tColors[tk],
+            width: tk === 'AMD' ? 1.5 : 2.2,
+            dashed: tk === 'AMD',
+            points: traj[tk].filter(p => p.dioDays != null).map(p => ({
+              date: p.calendarQuarter,
+              value: p.dioDays,
+              extra: p.gmPct != null ? `(毛利率 ${p.gmPct.toFixed(1)}%)` : '',
+            })),
+          }));
+        C.renderLineChart(a4Chart, { series, suffix: '天', decimals: 1 });
+      }
+      if (a4Body) {
+        const badgeOf = co => {
+          if (co.diagnosticCode === 'digestion_red') return `<span class="badge diverge" data-tip="判定规则：存货周转天数环比拉长且毛利率同步下滑（或存货增速大幅跑赢营收），代表库存消化承压">${esc(co.diagnosticTag || '消化红灯')}</span>`;
+          if (co.diagnosticCode === 'margin_pressure_no_glut') return `<span class="badge watch" data-tip="判定规则：毛利率环比承压，但存货周转天数保持低位且无库存积压，属价格/折旧压制而非需求积压">${esc(co.diagnosticTag || '毛利承压·无积压')}</span>`;
+          return `<span class="badge confirmed" data-tip="判定规则：存货周转平稳或加速、毛利率稳健，存货增加由订单排产与新品备货驱动">${esc(co.diagnosticTag || '备货爬坡·良性')}</span>`;
+        };
+        a4Body.innerHTML = `
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>公司</th>
+                  <th class="hide-sm">季度 (实际天数)</th>
+                  <th class="num">存货周转 (天)</th>
+                  <th class="num">毛利率 (环比)</th>
+                  <th class="num hide-sm">存货-营收增速差</th>
+                  <th>体检结论</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(inv.companies || []).map(co => {
+                  const lat = co.latest || {};
+                  const excl = co.excludeFromDioChart ? '*' : '';
+                  const daysNote = lat.actualPeriodDays ? `${lat.actualPeriodDays}天` : '';
+                  return `
+                    <tr>
+                      <td><strong>${esc(co.ticker)}${excl}</strong> <span style="color:var(--ink-3)">${esc(co.role)}</span></td>
+                      <td class="hide-sm">${esc(lat.calendarQuarter || '—')} <span style="color:var(--ink-3)">(${esc(daysNote)})</span></td>
+                      <td class="num">${lat.dioDays != null ? fmt(lat.dioDays, 1, '', '天') : '—'}</td>
+                      <td class="num">${fmt(lat.gmPct, 1, '', '%')} <span class="${signClass(lat.gmQoqBp)}">(${lat.gmQoqBp != null ? fmtSigned(lat.gmQoqBp, 0, 'bp') : '—'})</span></td>
+                      <td class="num hide-sm ${lat.invRevSpreadPp > 15 ? 'warn' : ''}">${fmtSigned(lat.invRevSpreadPp, 1, 'pp')}</td>
+                      <td>${badgeOf(co)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="note-muted">注：MU 最新季按实际 98 天折算 DIO；AVGO* 含 VMware 软件成本结构，仅列示表格不绘入 DIO 折线图。</div>
+        `;
+      }
+    } else {
+      const qSer = eq.quarterlySeries || [];
+      const latestEq = qSer[qSer.length - 1] || {};
+      const gev = eq.gevRpoLatest || {};
+      if (a4Chips) {
+        const wfeAllVals = (eq.wfe || []).map(c => c.latest && c.latest.revYoyPct).filter(v => v != null).sort((a, b2) => a - b2);
+        const wfeAllMed = wfeAllVals.length ? wfeAllVals[Math.floor(wfeAllVals.length / 2)] : null;
+        const wfeQ = latestEq.calendarQuarter || '最新季';
+        const wfeRep = latestEq.wfeReporting;
+        const wfeTotal = (eq.wfe || []).length;
+        const wfeChipText = (wfeRep != null && wfeTotal && wfeRep < wfeTotal && wfeAllMed != null)
+          ? `晶圆设备 ${wfeQ} 已报${wfeRep}/${wfeTotal}家中位 ${fmtSigned(latestEq.wfeMedianRevYoyPct, 1)}（全${wfeTotal}家最新季中位 ${fmtSigned(wfeAllMed, 1)}）`
+          : `晶圆设备中位 ${fmtSigned(latestEq.wfeMedianRevYoyPct, 1)}`;
+        a4Chips.innerHTML = [
+          latestEq.powerThermalMedianRevYoyPct != null ? `<span class="chip up">电力/散热营收中位 ${fmtSigned(latestEq.powerThermalMedianRevYoyPct, 1)}</span>` : '',
+          gev.rpoUsdB != null ? `<span class="chip accent"><abbr class="term" data-tip="GE Vernova 期末待履约合同总额（RPO），反映未来数年电力设备排产刚性">GEV 在手订单</abbr> $${gev.rpoUsdB.toFixed(1)}B (${fmtSigned(gev.rpoYoyPct, 1)})</span>` : '',
+          latestEq.wfeMedianRevYoyPct != null ? `<span class="chip">${esc(wfeChipText)}</span>` : '',
+          eq.wfeCaveat ? `<span class="chip warn">${esc(eq.wfeCaveat)}</span>` : '',
+        ].filter(Boolean).join('');
+      }
+      if (a4Chart) {
+        C.renderLineChart(a4Chart, {
+          series: [
+            { name: '电力/散热设备中位同比', color: '#1b5e3f', width: 2.3, points: qSer.filter(r => r.powerThermalMedianRevYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.powerThermalMedianRevYoyPct })) },
+            { name: 'GE Vernova 在手订单同比 ($196.7B)', color: '#16425b', width: 2.3, points: qSer.filter(r => r.gevRpoYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.gevRpoYoyPct, extra: r.gevRpoUsdB ? `($${r.gevRpoUsdB.toFixed(1)}B)` : '' })) },
+            { name: '晶圆设备中位同比 (含中国成熟制程)', color: '#b85d19', dashed: true, points: qSer.filter(r => r.wfeMedianRevYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.wfeMedianRevYoyPct })) },
+          ],
+          suffix: '%', decimals: 1, zeroLine: true,
+        });
+      }
+      if (a4Body) {
+        const allEq = (eq.powerThermal || []).concat(eq.wfe || []);
+        a4Body.innerHTML = `
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr><th>公司</th><th>板块</th><th class="num">最新营收同比</th><th class="num">毛利率</th><th class="num"><abbr class="term" data-tip="Remaining Performance Obligations（期末待履约合同总额）">在手订单 (RPO)</abbr></th></tr>
+              </thead>
+              <tbody>
+                ${allEq.map(co => {
+                  const lat = co.latest || {};
+                  const rpoStr = co.rpoLatest && co.rpoLatest.rpoUsdB != null
+                    ? `$${co.rpoLatest.rpoUsdB.toFixed(1)}B (${fmtSigned(co.rpoLatest.rpoYoyPct, 1)})`
+                    : (co.segment === 'wfe' ? '不计在手订单' : '—');
+                  return `
+                    <tr>
+                      <td><strong>${esc(co.ticker)}</strong> <span style="color:var(--ink-3)">${esc(co.name)}</span></td>
+                      <td><span class="badge ${co.segment === 'power_thermal' ? 'confirmed' : 'observing'}">${co.segment === 'power_thermal' ? '电力/散热' : '晶圆设备'}</span></td>
+                      <td class="num ${signClass(lat.revYoyPct)}"><strong>${fmtSigned(lat.revYoyPct, 1)}</strong></td>
+                      <td class="num">${fmt(lat.gmPct, 1, '', '%')}</td>
+                      <td class="num">${esc(rpoStr)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // A5: Silicon Power vs Frontier Campus Power Mismatch (strictly capped at 2026-Q2)
+    const mm = lineA.siliconPowerMismatch || {};
+    const a5Pill = document.getElementById('a5-trend-pill');
+    const a5Mqs = (mm.quarters || []).filter(q => !mm.latestCompleteQuarter || q.sortKey <= mm.latestCompleteQuarter);
+    const a5LatQ = a5Mqs.length ? a5Mqs[a5Mqs.length - 1] : {};
+    if (a5Pill) {
+      const trend = mm.ttmTrend4qPct;
+      const trendCls = trend != null ? (trend < 0 ? 'up' : 'down') : '';
+      const trendText = trend != null ? `4季滚动较4季前 ${fmtSigned(trend, 1)} (${trend < 0 ? '园区并网追赶' : '错配加剧'})` : '—';
+      a5Pill.innerHTML = [
+        a5LatQ.singleQuarterRatioMid != null ? `<span class="chip up">最新单季 (${esc(a5LatQ.quarter || '')}): ${Number(a5LatQ.singleQuarterRatioMid).toFixed(2)} 倍（逼近平衡）</span>` : '',
+        `<span class="chip accent">过去4季滚动: ${fmt(mm.ttmRatioMid, 2, '', ' 倍')}</span>`,
+        `<span class="chip ${trendCls}">${esc(trendText)}</span>`,
+        `<span class="chip">敏感带 1.20–1.65x: ${fmt(mm.ttmRatioLow, 2, '', 'x')}–${fmt(mm.ttmRatioHigh, 2, '', 'x')}</span>`,
+      ].filter(Boolean).join('');
+    }
+
+    const a5Chart = document.getElementById('a5-mismatch-chart');
+    if (a5Chart) {
+      const mqs = (mm.quarters || []).filter(q => !mm.latestCompleteQuarter || q.sortKey <= mm.latestCompleteQuarter);
+      if (STATE.a5Mode === 'ttm') {
+        const valid = mqs.filter(q => q.ttmRatioMid != null);
+        const lineCol = (mm.ttmTrend4qPct != null && mm.ttmTrend4qPct < 0) ? '#155e63' : '#9e2a2b';
+        const lastV = valid.length ? valid[valid.length - 1] : null;
+        const peakV = valid.length
+          ? valid.reduce((best, q) => (q.ttmRatioMid > best.ttmRatioMid ? q : best), valid[0])
+          : null;
+        const a5Callouts = [];
+        if (peakV && lastV && peakV.sortKey !== lastV.sortKey && peakV.ttmRatioMid > lastV.ttmRatioMid * 1.15) {
+          a5Callouts.push({
+            type: 'span',
+            fromDate: peakV.sortKey,
+            fromValue: peakV.ttmRatioMid,
+            toDate: lastV.sortKey,
+            toValue: lastV.ttmRatioMid,
+            text: `${peakV.quarter} ${peakV.ttmRatioMid.toFixed(2)}× → ${lastV.quarter} ${lastV.ttmRatioMid.toFixed(2)}×`,
+            color: lineCol,
+          });
+        } else if (lastV) {
+          a5Callouts.push({
+            type: 'point',
+            date: lastV.sortKey,
+            value: lastV.ttmRatioMid,
+            text: `${lastV.quarter}: ${lastV.ttmRatioMid.toFixed(2)}×`,
+            color: lineCol,
+            align: 'right',
+          });
+        }
+        C.renderLineChart(a5Chart, {
+          series: [{
+            name: 'TTM 4Q 芯片/供电错配倍数 (@1.35x)',
+            color: lineCol,
+            width: 2.5,
+            points: valid.map(q => ({
+              date: q.sortKey,
+              value: q.ttmRatioMid,
+              low: q.ttmRatioLow,
+              high: q.ttmRatioHigh,
+              extra: `[${q.ttmRatioLow.toFixed(2)}–${q.ttmRatioHigh.toFixed(2)}x]`,
+            })),
+          }],
+          band: valid.map(q => ({ date: q.sortKey, low: q.ttmRatioLow, high: q.ttmRatioHigh })),
+          bandColor: 'rgba(21, 94, 99, 0.11)',
+          refLines: [{ value: 1.0, label: '1.0x 前沿园区自平衡线', color: '#6e685c' }],
+          callouts: a5Callouts,
+          suffix: 'x', decimals: 2,
+        });
+      } else {
+        const recent = mqs.slice(-10);
+        let peakIdx = -1;
+        let peakRatio = -1;
+        recent.forEach((q, idx) => {
+          const r = q.singleQuarterRatioMid != null ? Number(q.singleQuarterRatioMid) : (q.ttmRatioMid != null ? Number(q.ttmRatioMid) : -1);
+          if (r > peakRatio) {
+            peakRatio = r;
+            peakIdx = idx;
+          }
+        });
+        const lastIdx = recent.length - 1;
+        const lastQ = lastIdx >= 0 ? recent[lastIdx] : null;
+        const peakQ = peakIdx >= 0 ? recent[peakIdx] : null;
+        const topCallout = (peakQ && lastQ && lastQ.singleQuarterRatioMid != null && peakRatio > 0 && peakIdx < lastIdx)
+          ? {
+              text: `${peakQ.quarter} 错配 ${peakRatio.toFixed(1)}× ──↘ ${lastQ.quarter} 单季 ${Number(lastQ.singleQuarterRatioMid).toFixed(2)}×`,
+              color: '#155e63',
+              fromIndex: peakIdx,
+              toIndex: lastIdx,
+            }
+          : null;
+        C.renderGroupedBarChart(a5Chart, {
+          groups: recent.map(q => q.quarter),
+          series: [
+            { name: '芯片系统功耗 (@1.35x GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
+            { name: '101座园区新增 ΔIT GW', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
+          ],
+          topCallout,
+          suffix: ' GW', decimals: 2,
+        });
+      }
+    }
+    const a5Note = document.getElementById('a5-scope-note');
+    if (a5Note) a5Note.textContent = mm.scopeCaveat || '';
+  }
+
+  // ── Layer 2B: Line B (B1 5-Card Desk, B2 Basis/Term, B3 Avail, B4/B5 Hyperscaler) ─
+  function renderLineB() {
+    const b = STORE.lineB || {};
+    renderTier0(b.stance, 'line-b-stance', 'line-b-head-badge');
+    renderB1Desk();
+    renderB2Basis();
+    renderB3Availability();
+    renderB4B5Hyperscaler();
+  }
+
+  function renderB1Desk() {
+    const b = STORE.lineB || {};
+    const b1 = b.b1PricingDesk || {};
+    const cardsMap = b1.cards || {};
+    const order = b1.cardOrder || ['H100', 'H200', 'B200', 'B300', 'A100'];
+
+    // 0-Click 5-Card Pricing Ladder
+    const ladderEl = document.getElementById('b1-ladder');
+    if (ladderEl) {
+      ladderEl.innerHTML = order.map(gpu => {
+        const c = cardsMap[gpu];
+        if (!c) return '';
+        const hsDisc = c.hyperscalerAnchor && c.hyperscalerAnchor.neocloudDiscountVsHyperscalerPct;
+        const spot = c.spot || {};
+        const spotTxt = spot.insufficientSample
+          ? 'Spot 样本不足'
+          : `Spot7D ${fmtSigned(spot.discount7dMedianPct, 1)}`;
+        const pbTxt = c.payback && c.payback.odAt70Months != null
+          ? `70%回本 ${c.payback.odAt70Months.toFixed(1)}个月`
+          : '老卡不计回本';
+        const showPrice = STATE.b1Mode === 'spot'
+          ? (spot.insufficientSample ? '样本不足' : fmt(spot.median, 2, '$', '/h'))
+          : fmt(c.median, 2, '$', '/h');
+        const t2Badge = STATE.b1Mode === 'spot'
+          ? `<span class="badge ${spot.insufficientSample ? 'watch' : 'observing'}">配对${spot.matchedProviderCount || 0}家</span>`
+          : (c.usedTier2Backup ? '<span class="badge watch">含Tier-2补位</span>' : `<span class="badge observing">${c.providerCount || 0}家</span>`);
+        const metaRow1 = STATE.b1Mode === 'spot'
+          ? (spot.insufficientSample ? '同商配对 <3家' : `较按需 ${fmtSigned(spot.discount7dMedianPct, 1)}`)
+          : `vs巨头 ${hsDisc != null ? fmtSigned(hsDisc, 1) : '—'}`;
+        const metaRow2 = STATE.b1Mode === 'spot'
+          ? `按需中位 ${fmt(c.median, 2, '$', '/h')}`
+          : spotTxt;
+        return `
+          <button type="button" class="ladder-card${gpu === STATE.b1Gpu ? ' active' : ''}" data-b1-gpu="${esc(gpu)}">
+            <div class="ladder-head">
+              <span class="ladder-gpu">${esc(gpu)}</span>
+              ${t2Badge}
+            </div>
+            <div class="ladder-price">${esc(showPrice)}</div>
+            <div class="ladder-meta">
+              <span>${esc(metaRow1)}</span>
+              <span>${esc(metaRow2)}</span>
+              <span>${esc(pbTxt)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Wire 17-col CSV receipt download for currently selected GPU
+    const dlBtn = document.getElementById('download-receipt-btn');
+    if (dlBtn) {
+      const landCards = (STORE.landscape && STORE.landscape.cards) || [];
+      const lCard = landCards.find(x => x.id === STATE.b1Gpu) || landCards[0];
+      dlBtn.disabled = !(lCard && lCard.receipt);
+      dlBtn.onclick = () => {
+        const res = _landscapeReceipt(lCard);
+        if (!res) return;
+        const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = res.filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      };
+    }
+
+    const card = cardsMap[STATE.b1Gpu] || cardsMap.H100;
+    const subEl = document.getElementById('b1-subcontrols');
+    const panelEl = document.getElementById('b1-panel');
+    if (!card || !panelEl) return;
+
+    if (STATE.b1View === 'trend') {
+      const hs = card.hyperscalerAnchor || {};
+      const rb30 = card.repricingBreadth30d || {};
+      const rb90 = card.repricingBreadth90d || {};
+      if (subEl) {
+        if (STATE.b1Mode === 'spot') {
+          const sp = card.spot || {};
+          subEl.innerHTML = [
+            `<span class="chip accent">${esc(card.gpu)} · 竞价 Spot 中位 ${sp.insufficientSample ? '样本不足' : fmt(sp.median, 2, '$', '/hr')}</span>`,
+            !sp.insufficientSample && sp.discount7dMedianPct != null ? `<span class="chip warn">同商7天滚动折价 ${fmtSigned(sp.discount7dMedianPct, 1)}（配对 ${sp.matchedProviderCount || 0} 家）</span>` : '',
+            `<span class="chip">同期按需中位 ${fmt(card.median, 2, '$', '/hr')}</span>`,
+          ].filter(Boolean).join('');
+        } else {
+          subEl.innerHTML = [
+            `<span class="chip accent">${esc(card.gpu)} · ${esc(card.primaryLabel || 'Tier-1 中位')} ${fmt(card.median, 2, '$', '/hr')}</span>`,
+            hs.median != null ? `<span class="chip">巨头挂牌中位 $${hs.median.toFixed(2)}/hr (${fmtSigned(hs.neocloudDiscountVsHyperscalerPct, 1)})</span>` : '',
+            rb30.activeDenominator ? `<span class="chip ${rb30.up > rb30.down ? 'up' : ''}">近30天调价 ↑${rb30.up}/↓${rb30.down} (活跃${rb30.activeDenominator}家)</span>` : '',
+            rb90.activeDenominator ? `<span class="chip">近90天调价 ↑${rb90.up}/↓${rb90.down} · 剔除合约粘性</span>` : '',
+            card.locfCount > 0 ? `<span class="chip"><abbr class="term" data-tip="某云商当日接口短暂缺口时，最多沿用2天内最近有效报价以维持面板稳定">沿用近2天报价</abbr> ${card.locfCount}家</span>` : '',
+          ].filter(Boolean).join('');
+        }
+      }
+      const offers = card.offers || {};
+      const t1 = offers.tier1 || [];
+      const t2 = offers.tier2 || [];
+      const mkt = offers.marketplace || [];
+      const renderOfferRows = (list, tierLabel, isMuted) => list.map(o => {
+        const tagBadges = (o.tags || []).map(t => `<span class="badge watch">${esc(t)}</span>`).join(' ');
+        const locfTag = o.locf ? ` <span class="badge observing" data-tip="当日抓取缺口，沿用近${o.locfValidDays || 2}天内最近报价">沿用${o.locfValidDays || ''}天前</span>` : '';
+        return `
+          <tr class="${isMuted ? 'row-muted' : ''}">
+            <td><strong>${esc(o.display || o.provider)}</strong> ${tagBadges}${locfTag}</td>
+            <td><span class="badge ${tierLabel === 'Tier-1' ? 'confirmed' : (tierLabel === 'Marketplace' ? 'diverge' : 'observing')}">${esc(tierLabel)}</span></td>
+            <td class="num"><strong>${fmt(o.value, 2, '$')}</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      panelEl.innerHTML = `
+        <div class="b1-split">
+          <div>
+            <div class="sub-label">${esc(card.gpu)} · ${STATE.b1Mode === 'spot' ? '竞价 Spot 日度中位价' : '头部专业算力云中位 + 四分位区间 (P25–P75)'}（美元/卡·小时）</div>
+            <div id="b1-trend-chart" class="chart compact"></div>
+          </div>
+          <div>
+            <div class="sub-label">${esc(card.gpu)} 实时供应商分层报价（Tier-1 参与中位 · Marketplace 独立隔离）</div>
+            <div class="table-wrap offers-table">
+              <table>
+                <thead><tr><th>云商 / 标签</th><th>分层</th><th class="num">单价 ($/hr)</th></tr></thead>
+                <tbody>
+                  ${renderOfferRows(t1, 'Tier-1', false)}
+                  ${renderOfferRows(t2, 'Tier-2', true)}
+                  ${renderOfferRows(mkt, 'Marketplace', true)}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const chartEl = document.getElementById('b1-trend-chart');
+      if (STATE.b1Mode === 'spot') {
+        const sRows = filterByWindow((card.spot && card.spot.series) || [], 'date').filter(r => r.spotMedian != null);
+        C.renderLineChart(chartEl, {
+          series: [{ name: `${card.gpu} Spot 中位价`, color: '#b85d19', width: 2.2, points: sRows.map(r => ({ date: r.date, value: r.spotMedian, extra: `(匹配${r.matchedCount}家)` })) }],
+          prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents(),
+          emptyText: `${card.gpu} 暂无 Spot 序列报价`,
+        });
+      } else {
+        const rows = filterByWindow(card.series || [], 'date');
+        const refLines = hs.median != null ? [{ value: hs.median, label: `巨头挂牌 $${hs.median.toFixed(2)}`, color: '#5c4d7d', includeInDomain: false }] : [];
+        C.renderLineChart(chartEl, {
+          series: [{
+            name: `${card.gpu} Tier-1 纯正中位`,
+            color: '#16425b',
+            width: 2.3,
+            points: rows.map(r => ({ date: r.date, value: r.value, low: r.p25, high: r.p75, extra: `(${r.providerCount}家)` })),
+          }],
+          band: rows.filter(r => r.p25 != null && r.p75 != null).map(r => ({ date: r.date, low: r.p25, high: r.p75 })),
+          refLines,
+          prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents(),
+        });
+      }
+    } else if (STATE.b1View === 'compare') {
+      if (subEl) {
+        subEl.innerHTML = `
+          <div class="seg-group" id="b1-compare-sub">
+            <button type="button" data-sub="prices" class="${STATE.b1CompareSub === 'prices' ? 'active' : ''}">5卡日度租金 ($/hr)</button>
+            <button type="button" data-sub="premium" class="${STATE.b1CompareSub === 'premium' ? 'active' : ''}">代际溢价 (vs H100)</button>
+          </div>
+          <span class="chip">同时对比 H100 / H200 / B200 / B300 / A100 实时租金曲线</span>
+        `;
+      }
+      panelEl.innerHTML = `<div id="b1-compare-chart" class="chart compact"></div>`;
+      const chartEl = document.getElementById('b1-compare-chart');
+      if (STATE.b1CompareSub === 'prices') {
+        const series = order.map((g, i) => {
+          const rows = filterByWindow((cardsMap[g] && cardsMap[g].series) || [], 'date');
+          return {
+            name: g,
+            color: C.PALETTE[i % C.PALETTE.length],
+            width: g === STATE.b1Gpu ? 2.6 : 1.7,
+            points: rows.map(r => ({ date: r.date, value: r.value, extra: `(${r.providerCount}家)` })),
+          };
+        });
+        C.renderLineChart(chartEl, { series, prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents() });
+      } else {
+        const premRows = filterByWindow(b.gpuPremium || [], 'date');
+        C.renderLineChart(chartEl, {
+          series: ['H200 / H100', 'B200 / H100'].map((s, i) => ({
+            name: s, color: C.PALETTE[i + 1], width: 2.2,
+            points: premRows.filter(r => r.series === s).map(r => ({ date: r.date, value: r.value })),
+          })),
+          suffix: 'x', decimals: 2, bridgeGaps: true,
+        });
+      }
+    } else if (STATE.b1View === 'payback') {
+      const h100Dual = cardsMap.H100 && cardsMap.H100.payback && cardsMap.H100.payback.dualReadout;
+      const uKeyPreview = `u${STATE.b1PaybackUtil}`;
+      const b200ActivePb = cardsMap.B200 && cardsMap.B200.payback && cardsMap.B200.payback.monthsByUtil && cardsMap.B200.payback.monthsByUtil[uKeyPreview];
+      const h100ActivePb = cardsMap.H100 && cardsMap.H100.payback && cardsMap.H100.payback.monthsByUtil && cardsMap.H100.payback.monthsByUtil[uKeyPreview];
+      if (subEl) {
+        subEl.innerHTML = `
+          <div class="seg-group" id="b1-util-tabs">
+            <button type="button" data-util="60" class="${STATE.b1PaybackUtil === 60 ? 'active' : ''}">60% 利用率</button>
+            <button type="button" data-util="70" class="${STATE.b1PaybackUtil === 70 ? 'active' : ''}">70% 利用率</button>
+            <button type="button" data-util="80" class="${STATE.b1PaybackUtil === 80 ? 'active' : ''}">80% 利用率</button>
+          </div>
+          <span class="chip accent">@${STATE.b1PaybackUtil}% 利用率：H100 ${h100ActivePb != null ? h100ActivePb.toFixed(1) + '个月' : '—'} · B200 ${b200ActivePb != null ? b200ActivePb.toFixed(1) + '个月' : '—'}</span>
+          ${h100Dual ? `<span class="chip">H100 1年合约@85% ${h100Dual.contract1yPaybackMonths.toFixed(1)}个月</span>` : ''}
+          <span class="chip warn">36个月警戒红线 · A100 老卡不计回本</span>
+        `;
+      }
+      panelEl.innerHTML = `
+        <div id="b1-payback-chart" class="chart compact"></div>
+        <div class="note-muted">注：以上为无杠杆全额现金口径（含 $0.50–$0.75/hr 机房电费/运维成本）；若计入算力云常见 10%–14% 债务融资利息，实际杠杆回本周期需再拉长约 5–9 个月。</div>
+      `;
+      const pbGpus = ['H100', 'H200', 'B200', 'B300']; // Exclude A100
+      const uKey = `u${STATE.b1PaybackUtil}`;
+      const vals = pbGpus.map(g => {
+        const pb = cardsMap[g] && cardsMap[g].payback;
+        return (pb && pb.monthsByUtil && pb.monthsByUtil[uKey] != null) ? pb.monthsByUtil[uKey] : null;
+      });
+      C.renderBarChart(document.getElementById('b1-payback-chart'), {
+        groups: pbGpus,
+        label: `全口径回本周期（@${STATE.b1PaybackUtil}% 利用率）`,
+        values: vals,
+        colors: vals.map(v => v != null && v > 36 ? '#9e2a2b' : (v != null && v > 26 ? '#b85d19' : '#1b5e3f')),
+        groupNotes: pbGpus.map(g => {
+          const pb = cardsMap[g] && cardsMap[g].payback;
+          if (!pb) return '';
+          return `租金 $${pb.rateUsdHr}/hr · 整机成本 $${(pb.capexUsd / 1000).toFixed(0)}k · 固定运维 $${pb.fixedOpexUsdHr}/hr`;
+        }),
+        refLines: [{ value: 36, label: '36个月 经济红线', color: '#9e2a2b' }],
+        suffix: '个月', decimals: 1,
+      });
+    } else if (STATE.b1View === 'spot') {
+      const spot = card.spot || {};
+      if (subEl) {
+        subEl.innerHTML = [
+          `<span class="chip accent">${esc(card.gpu)} 同商配对 (剔除巨头 · 门槛 n≥${spot.minMatchedGate || 3})</span>`,
+          spot.insufficientSample
+            ? `<span class="chip warn">样本不足 (当前匹配 n=${spot.matchedProviderCount || 0})</span>`
+            : `<span class="chip up">7D 滚动中位折价 ${fmtSigned(spot.discount7dMedianPct, 1)} (当日 ${fmtSigned(spot.rawDiscountPct, 1)})</span>`,
+        ].join('');
+      }
+      if (spot.insufficientSample) {
+        panelEl.innerHTML = `<div class="chart-empty" style="height:175px">${esc(card.gpu)} 当前同商配对 Spot 样本仅 n=${spot.matchedProviderCount || 0}（低于 n≥3 统计门槛），暂不输出折价曲线，避免单商波动误导。</div>`;
+      } else {
+        const pairs = spot.matchedPairs || [];
+        panelEl.innerHTML = `
+          <div class="b1-split">
+            <div>
+              <div class="sub-label">${esc(card.gpu)} 同商配对 Spot 7D 滚动折价 (%)</div>
+              <div id="b1-spot-chart" class="chart compact"></div>
+            </div>
+            <div>
+              <div class="sub-label">最新同商配对明细 (${esc(spot.asOf || '')})</div>
+              <div class="table-wrap offers-table-sm">
+                <table>
+                  <thead><tr><th>云商</th><th class="num">Spot</th><th class="num">On-Demand</th><th class="num">折价%</th></tr></thead>
+                  <tbody>
+                    ${pairs.map(p => `
+                      <tr>
+                        <td><strong>${esc(p.provider)}</strong></td>
+                        <td class="num">${fmt(p.spot, 2, '$')}</td>
+                        <td class="num">${fmt(p.onDemand, 2, '$')}</td>
+                        <td class="num neg">${fmtSigned(p.discountPct, 1)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+        const sRows = filterByWindow(spot.series || [], 'date').filter(r => !r.insufficientSample && r.discount7dMedianPct != null);
+        C.renderLineChart(document.getElementById('b1-spot-chart'), {
+          series: [{
+            name: `${card.gpu} Spot 7D 滚动折价%`,
+            color: '#b85d19',
+            width: 2.2,
+            points: sRows.map(r => ({ date: r.date, value: r.discount7dMedianPct, extra: `(n=${r.matchedCount})` })),
+          }],
+          suffix: '%', decimals: 1, zeroLine: true, bridgeGaps: true,
+        });
+      }
+    }
+  }
+
+  function renderB2Basis() {
+    const b2 = (STORE.lineB && STORE.lineB.b2Basis) || {};
+    const ctrls = document.getElementById('b2-basis-ctrls');
+    const pillsEl = document.getElementById('b2-pills');
+    const chartEl = document.getElementById('b2-chart');
+    const noteEl = document.getElementById('b2-note');
+    if (!chartEl) return;
+
+    if (STATE.b2View === 'basis') {
+      if (ctrls) ctrls.hidden = false;
+      const g = (b2.byGpu && b2.byGpu[STATE.b2Gpu]) || {};
+      const rows = filterByWindow(g.series || [], 'date');
+      if (pillsEl) {
+        const sb = g.latestShadowBasisPct;
+        const sbCls = sb != null && sb < -15 ? 'warn' : (sb != null && sb > 10 ? 'up' : '');
+        pillsEl.innerHTML = [
+          `<span class="chip accent"><abbr class="term" data-tip="固定跟踪同一组头部专业算力云，单日抓取缺口最多沿用3天内报价，避免样本进出导致指数跳变">头部云固定面板 (${(g.members || []).length}家 · ≤3天沿用)</abbr></span>`,
+          sb != null ? `<span class="chip ${sbCls}"><abbr class="term" data-tip="真实大单成交指数 (Ornn OCPI) ÷ 头部云公开挂牌中位价 − 1；负值说明大单真实成交价低于公开挂牌价">实成交折溢价</abbr>: ${fmtSigned(sb, 1)}</span>` : '',
+          g.tier1Change90dPct != null ? `<span class="chip">近90天挂牌 ${fmtSigned(g.tier1Change90dPct, 1)}</span>` : '',
+        ].filter(Boolean).join('');
+      }
+      if (STATE.b2Unit === 'base100') {
+        const ornnPts = rows.filter(r => r.ornnBase100 != null);
+        const b2Callouts = [];
+        if (ornnPts.length >= 2) {
+          const peakPt = ornnPts.reduce((best, r) => (r.ornnBase100 > best.ornnBase100 ? r : best), ornnPts[0]);
+          const lastPt = ornnPts[ornnPts.length - 1];
+          const dropPct = peakPt.ornnBase100 > 0 ? ((lastPt.ornnBase100 / peakPt.ornnBase100) - 1) * 100 : 0;
+          if (peakPt.date !== lastPt.date && dropPct <= -5) {
+            b2Callouts.push({
+              type: 'span',
+              fromDate: peakPt.date,
+              fromValue: peakPt.ornnBase100,
+              toDate: lastPt.date,
+              toValue: lastPt.ornnBase100,
+              text: `${peakPt.date.slice(5)} 实成交峰值 → 现 ${dropPct.toFixed(1)}%`,
+              color: '#9e2a2b',
+            });
+          }
+        }
+        C.renderLineChart(chartEl, {
+          series: [
+            { name: `${STATE.b2Gpu} Tier-1 固定面板`, color: '#16425b', width: 2.3, points: rows.filter(r => r.tier1Base100 != null).map(r => ({ date: r.date, value: r.tier1Base100, extra: r.locfCount != null ? `(LOCF:${r.locfCount})` : '' })) },
+            { name: 'Ornn OCPI 实成交', color: '#155e63', width: 2.2, points: ornnPts.map(r => ({ date: r.date, value: r.ornnBase100 })) },
+            { name: 'SemiAnalysis Composite', color: '#b85d19', dashed: true, points: rows.filter(r => r.semiBase100 != null).map(r => ({ date: r.date, value: r.semiBase100 })) },
+          ],
+          callouts: b2Callouts,
+          decimals: 1, bridgeGaps: true, events: activeEvents(),
+        });
+      } else if (STATE.b2Unit === 'usd') {
+        const ornnPts = rows.filter(r => r.ornnUsdHr != null);
+        const b2Callouts = [];
+        if (ornnPts.length >= 2) {
+          const peakPt = ornnPts.reduce((best, r) => (r.ornnUsdHr > best.ornnUsdHr ? r : best), ornnPts[0]);
+          const lastPt = ornnPts[ornnPts.length - 1];
+          const dropPct = peakPt.ornnUsdHr > 0 ? ((lastPt.ornnUsdHr / peakPt.ornnUsdHr) - 1) * 100 : 0;
+          if (peakPt.date !== lastPt.date && dropPct <= -5) {
+            b2Callouts.push({
+              type: 'span',
+              fromDate: peakPt.date,
+              fromValue: peakPt.ornnUsdHr,
+              toDate: lastPt.date,
+              toValue: lastPt.ornnUsdHr,
+              text: `${peakPt.date.slice(5)} 峰值 $${peakPt.ornnUsdHr.toFixed(2)} → 现 $${lastPt.ornnUsdHr.toFixed(2)} (${dropPct.toFixed(1)}%)`,
+              color: '#9e2a2b',
+            });
+          }
+        }
+        C.renderLineChart(chartEl, {
+          series: [
+            { name: `${STATE.b2Gpu} Tier-1 ($/hr)`, color: '#16425b', width: 2.3, points: rows.filter(r => r.tier1UsdHr != null).map(r => ({ date: r.date, value: r.tier1UsdHr, extra: r.locfCount != null ? `(LOCF:${r.locfCount})` : '' })) },
+            { name: 'Ornn OCPI ($/hr)', color: '#155e63', width: 2.2, points: ornnPts.map(r => ({ date: r.date, value: r.ornnUsdHr })) },
+            { name: 'SemiAnalysis ($/hr)', color: '#b85d19', dashed: true, points: rows.filter(r => r.semiUsdHr != null).map(r => ({ date: r.date, value: r.semiUsdHr })) },
+          ],
+          callouts: b2Callouts,
+          prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents(),
+        });
+      } else {
+        const sbPts = rows.filter(r => r.shadowBasisPct != null);
+        const lastSb = sbPts.length ? sbPts[sbPts.length - 1] : null;
+        C.renderLineChart(chartEl, {
+          series: [{
+            name: `${STATE.b2Gpu} 阴影基差 (Ornn / Tier-1 − 1)`,
+            color: '#9a4d12',
+            width: 2.2,
+            points: sbPts.map(r => ({ date: r.date, value: r.shadowBasisPct })),
+          }],
+          dangerZoneBelow: { value: 0, label: '▼ 实成交贴水区（大单低于挂牌价）' },
+          callouts: lastSb ? [{
+            type: 'point',
+            date: lastSb.date,
+            value: lastSb.shadowBasisPct,
+            text: `最新基差 ${fmtSigned(lastSb.shadowBasisPct, 1)}`,
+            color: lastSb.shadowBasisPct < 0 ? '#9e2a2b' : '#1b5e3f',
+            align: 'right',
+          }] : [],
+          suffix: '%', decimals: 1, zeroLine: true, bridgeGaps: true,
+        });
+      }
+      if (noteEl) {
+        noteEl.textContent = `面板成员：${(g.memberDisplayNames || g.members || []).join(' / ')}（共同起点 ${g.commonStart || '—'}；负阴影基差代表真实大单成交低于公开挂牌价）。`;
+      }
+    } else {
+      if (ctrls) ctrls.hidden = true;
+      const ts = b2.termStructure || {};
+      const latest1y = ts.latestContract1y || {};
+      if (pillsEl) {
+        pillsEl.innerHTML = [
+          ts.odTo1yRatio != null ? `<span class="chip ${ts.isBackwardation ? 'warn' : 'up'}">按需价 ÷ 1年合约 = ${ts.odTo1yRatio.toFixed(2)}倍 (${ts.isBackwardation ? '近贵远便宜·贴水' : '远贵近便宜·升水'})</span>` : '',
+          latest1y.mid != null ? `<span class="chip">1Y 合约中位 $${latest1y.mid.toFixed(2)}/hr (${esc(latest1y.label || latest1y.date)})</span>` : '',
+          ts.liveTier1H100OdUsdHr != null ? `<span class="chip accent">实时 Tier-1 OD $${ts.liveTier1H100OdUsdHr.toFixed(2)}/hr</span>` : '',
+        ].filter(Boolean).join('');
+      }
+      const overlay = (ts.liveTier1Overlay || []).map(r => ({ date: r.date, value: r.value }));
+      C.renderRangeBandChart(chartEl, {
+        rows: ts.contractBand || [],
+        label: 'H100 1Y 合约调查区间 (SemiAnalysis 2023–2026)',
+        extraSeries: overlay.length ? [{ name: 'Tier-1 H100 实时 OD 中位', color: '#9e2a2b', width: 2.2, points: overlay }] : [],
+        events: activeEvents(),
+      });
+      if (noteEl) {
+        noteEl.textContent = '长周期调查带不受顶部时间窗口截断（Window-Exempt）；Backwardation (>1.0x) 代表现货溢价高于 1 年期长约。';
+      }
+    }
+  }
+
+  function renderB3Availability() {
+    const b3 = (STORE.lineB && STORE.lineB.b3Availability) || {};
+    const pillsEl = document.getElementById('b3-pills');
+    const bodyEl = document.getElementById('b3-body');
+    const chartEl = document.getElementById('b3-chart');
+    const noteEl = document.getElementById('b3-note');
+    if (!bodyEl || !chartEl) return;
+
+    if (STATE.b3View === 'avail') {
+      const av = b3.availability || {};
+      const cards = av.cards || [];
+      if (pillsEl) {
+        pillsEl.innerHTML = [
+          `<span class="chip accent">双源正交：Shadeform + United Compute (${esc(av.asOfDate || '')})</span>`,
+          `<span class="chip">单机/小集群即开口径（非千卡预留）</span>`,
+        ].join('');
+      }
+      bodyEl.hidden = false;
+      chartEl.hidden = true;
+      bodyEl.innerHTML = `
+        <div class="avail-list">
+          ${cards.map(c => {
+            const pct = c.consensusPct != null ? c.consensusPct : 0;
+            const barCol = pct < 35 ? '#9e2a2b' : (pct < 55 ? '#b85d19' : '#1b5e3f');
+            const sf = c.shadeform || {};
+            const uc = c.unitedCompute || {};
+            const rpCls = String(c.runpodBadge || '').toLowerCase() === 'low' ? 'diverge' : 'confirmed';
+            const thinPill = c.thinSample ? `<span class="badge watch">n=${sf.total || 3} 样本偏薄(降权25%)</span>` : '';
+            return `
+              <div class="avail-row">
+                <span class="avail-gpu">${esc(c.gpu)}</span>
+                <div class="avail-mid">
+                  <div class="avail-track"><div class="avail-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${barCol}"></div></div>
+                  <div class="avail-sub">SF ${sf.inStock ?? '—'}/${sf.total ?? '—'} (${sf.availabilityPct != null ? sf.availabilityPct.toFixed(0) : '—'}%) · UC ${uc.inStockOffers ?? '—'}/${uc.totalOffers ?? '—'} (${uc.availabilityPct != null ? uc.availabilityPct.toFixed(0) : '—'}%)</div>
+                </div>
+                <div class="avail-right">
+                  <span class="avail-pct" style="color:${barCol}">${pct.toFixed(1)}%</span>
+                  <div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end">
+                    ${c.runpodBadge ? `<span class="badge ${rpCls}">RunPod ${esc(c.runpodBadge)}</span>` : ''}
+                    ${thinPill}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      if (noteEl) noteEl.textContent = (av.methodology && av.methodology.scopeDisclaimer) || '双源正交加权仅反映公有云单机/小集群即开可得性，不代表超大规模千卡训练集群排期。';
+    } else if (STATE.b3View === 'gap') {
+      const gg = b3.grabGpuGap || {};
+      const lat = gg.latestByGpu || {};
+      if (pillsEl) {
+        pillsEl.innerHTML = [
+          `<span class="chip warn">严格独立 · 起始 ${esc(gg.startDate || '2026-11-20')}</span>`,
+          ...['H100', 'H200', 'B200'].filter(g => lat[g]).map(g =>
+            `<span class="chip">${g} 缺口 ${lat[g].listedAvailableGapPct != null ? lat[g].listedAvailableGapPct.toFixed(1) : '—'}%</span>`
+          ),
+        ].join('');
+      }
+      bodyEl.hidden = true;
+      chartEl.hidden = false;
+      const rows = (gg.series || []).filter(r => !gg.startDate || r.date >= gg.startDate);
+      C.renderLineChart(chartEl, {
+        series: ['H100', 'H200', 'B200'].map((g, i) => ({
+          name: `${g} Listed-to-In-Stock Gap%`,
+          color: C.PALETTE[i],
+          width: 2.1,
+          points: rows.filter(r => r.gpu === g || r.series === g).map(r => ({ date: r.date, value: r.listedAvailableGapPct != null ? r.listedAvailableGapPct : r.value })),
+        })),
+        suffix: '%', decimals: 1, bridgeGaps: true,
+      });
+      if (noteEl) noteEl.textContent = gg.note || '仅展示 GrabGPU 2026-11-20 起真实观测，不混入双源可用率。';
+    } else {
+      const ob = b3.orderbook || {};
+      const lat = ob.latestByGpu || {};
+      const gpus = ['H100', 'H200', 'B200', 'B300', 'A100'];
+      const anyTrunc = gpus.some(g => lat[g] && lat[g].truncated);
+      if (pillsEl) {
+        pillsEl.innerHTML = [
+          `<span class="chip accent">GPUPerHour 挂单门槛 ≥${ob.minOfferGate || 15}</span>`,
+          anyTrunc ? '<span class="chip warn">⚠ 含截断分页 (truncated)</span>' : '',
+          ...gpus.filter(g => lat[g]).map(g =>
+            `<span class="chip">${g}: ${lat[g].offerCount}单 (${lat[g].gpuCountTotal}卡)</span>`
+          ),
+        ].filter(Boolean).join('');
+      }
+      bodyEl.hidden = true;
+      chartEl.hidden = false;
+      const rows = filterByWindow(ob.byGpuSeries || [], 'date');
+      C.renderLineChart(chartEl, {
+        series: gpus.map((g, i) => ({
+          name: `${g} 挂单数`,
+          color: C.PALETTE[i],
+          width: g === 'H100' || g === 'B200' ? 2.2 : 1.6,
+          points: rows.filter(r => r.gpu === g).map(r => ({
+            date: r.date,
+            value: r.offerCount,
+            extra: r.truncated ? '(truncated)' : `(${r.gpuCountTotal}卡)`,
+          })),
+        })),
+        decimals: 0, bridgeGaps: true,
+      });
+      if (noteEl) noteEl.textContent = `已过滤低样本噪声源（offerCount < ${ob.minOfferGate || 15}），追踪二级算力市场可撮合挂单深度。`;
+    }
+  }
+
+  function renderB4B5Hyperscaler() {
+    const b = STORE.lineB || {};
+    const b4 = b.b4b5Hyperscaler || {};
+
+    // B4a: Guidance Chips + Quarterly CAPEX (Stacked / Grouped, 10 Oracle quarters restored)
+    const chipsEl = document.getElementById('guidance-chips');
+    if (chipsEl) {
+      chipsEl.innerHTML = (b4.guidance || []).map(g => {
+        const up = g.prevLow != null && g.low != null && g.low > g.prevLow;
+        const dn = g.prevLow != null && g.low != null && g.low < g.prevLow;
+        const cls = up ? 'up' : (dn ? 'down' : '');
+        const arrow = up ? '↑' : (dn ? '↓' : '·');
+        const rng = g.low === g.high ? `$${g.low}B` : `$${g.low}–${g.high}B`;
+        const leaseTag = g.includesLeases ? ' · 含租赁' : '';
+        return `<span class="chip ${cls}">${esc(g.company)} ${esc(g.fiscalYear || '')} ${arrow} ${rng}${leaseTag}</span>`;
+      }).join('');
+    }
+
+    const capChart = document.getElementById('capex-quarterly-chart');
+    if (capChart) {
+      const qRows = b4.quarterly || [];
+      const groups = Array.from(new Set(qRows.map(r => r.group))).sort().slice(-10);
+      const cos = ['Microsoft', 'Amazon', 'Alphabet', 'Meta', 'Oracle'];
+      const lookup = new Map(qRows.map(r => [`${r.group}|${r.series}`, r.value]));
+      const series = cos.map((co, i) => ({
+        name: co,
+        color: C.PALETTE[i],
+        values: groups.map(g => lookup.get(`${g}|${co}`) ?? null),
+      }));
+      if (STATE.b4aMode === 'stacked') {
+        C.renderStackedBarChart(capChart, { groups, series, prefix: '$', suffix: 'B', decimals: 1 });
+      } else {
+        C.renderGroupedBarChart(capChart, { groups: groups.slice(-6), series: cos.map((co, i) => ({ name: co, color: C.PALETTE[i], values: groups.slice(-6).map(g => lookup.get(`${g}|${co}`) ?? null) })), prefix: '$', suffix: 'B', decimals: 1 });
+      }
+    }
+
+    // B4b: Cash Flow Stress & D&A Drag
+    const orclBadgeEl = document.getElementById('b4b-orcl-badge');
+    if (orclBadgeEl && b4.orclStressBadge) {
+      const ob = b4.orclStressBadge;
+      const b4Sum = b4.big4ExOrclTtm || {};
+      const sq = _big4SingleQuarterFcfStats(b4.financials || []);
+      const msftFcf = sq.byCo.Microsoft ? sq.byCo.Microsoft.econFcfMarginPct : null;
+      orclBadgeEl.innerHTML = [
+        sq.negCount > 0 ? `<span class="chip warn">▲ ${esc(sq.latestQ || '最新季')} 单季：${esc(sq.negNames.join('/'))} 共 ${sq.negCount}/${sq.total} 家自由现金流转负${msftFcf != null ? `，仅 Microsoft ${fmtSigned(msftFcf, 1)}` : ''}</span>` : '',
+        b4Sum.capexToOcfPct != null ? `<span class="chip accent">四大云厂近4季汇总：开支÷现金流 ${b4Sum.capexToOcfPct.toFixed(1)}% · 扣租赁自由现金流率 ${fmtSigned(b4Sum.econFcfMarginPct, 2)}</span>` : '',
+        `<span class="chip warn">⚠ 甲骨文：开支÷现金流 ${ob.capexToOcfPct.toFixed(1)}% · 扣租赁自由现金流率 ${ob.econFcfMarginPct.toFixed(1)}%（高杠杆特例）</span>`,
+      ].filter(Boolean).join('');
+    }
+
+    const b4bChart = document.getElementById('b4b-chart');
+    if (b4bChart) {
+      const metric = STATE.b4bMetric;
+      const suffix = metric === 'capexToDepreciationRatio' ? 'x' : '%';
+      const traj = STATE.b4bIncludeOrcl ? (b4.big5TtmTrajectory || []) : (b4.big4TtmTrajectory || []);
+      const aggName = STATE.b4bIncludeOrcl ? '五大云厂汇总 (含甲骨文)' : '四大云厂汇总 (不含甲骨文)';
+      const cos = STATE.b4bIncludeOrcl ? ['Microsoft', 'Amazon', 'Alphabet', 'Meta', 'Oracle'] : ['Microsoft', 'Amazon', 'Alphabet', 'Meta'];
+      const fins = b4.financials || [];
+
+      const series = [];
+      if (traj.length) {
+        series.push({
+          name: aggName,
+          color: '#1c1a17',
+          width: 2.8,
+          dashed: true,
+          points: traj.filter(r => r[metric] != null).map(r => ({ date: `20${r.calendarQuarter.slice(0, 2)}-${r.calendarQuarter.slice(2)}`, value: r[metric] })),
+        });
+      }
+      cos.forEach((co, i) => {
+        const pts = fins
+          .filter(f => f.company === co && f[metric] != null && f.calendarQuarter)
+          .sort((a, b2) => a.calendarQuarter.localeCompare(b2.calendarQuarter))
+          .slice(-8)
+          .map(f => ({ date: `20${f.calendarQuarter.slice(0, 2)}-${f.calendarQuarter.slice(2)}`, value: f[metric] }));
+        if (pts.length) {
+          series.push({ name: co, color: C.PALETTE[i], width: 1.6, points: pts });
+        }
+      });
+
+      const refLines = metric === 'capexToOcfPct'
+        ? [{ value: 85, label: '85% 现金流红线', color: '#9e2a2b', align: 'left' }]
+        : [];
+
+      const dangerZoneBelow = metric === 'econFcfMarginPct'
+        ? { value: 0, fill: 'rgba(158, 42, 43, 0.085)', label: '▼ 水下烧钱区（自由现金流为负）' }
+        : null;
+
+      const b4bCallouts = [];
+      if (metric === 'econFcfMarginPct') {
+        const sq = _big4SingleQuarterFcfStats(fins);
+        const latestKey = sq.latestQ ? `20${sq.latestQ.slice(0, 2)}-${sq.latestQ.slice(2)}` : null;
+        if (latestKey && sq.negNames.length) {
+          const worstCo = sq.negNames
+            .map(n => ({ name: n, val: sq.byCo[n] && sq.byCo[n].econFcfMarginPct }))
+            .filter(x => x.val != null)
+            .sort((a, b2) => a.val - b2.val)[0];
+          if (worstCo) {
+            b4bCallouts.push({
+              type: 'point',
+              date: latestKey,
+              value: worstCo.val,
+              text: `${sq.latestQ}: ${sq.negCount}/${sq.total}家水下 (${worstCo.name} ${worstCo.val.toFixed(1)}%)`,
+              color: '#9e2a2b',
+              dx: -12,
+              dy: -18,
+              align: 'right',
+            });
+          }
+        }
+        if (latestKey && sq.byCo.Microsoft && sq.byCo.Microsoft.econFcfMarginPct != null) {
+          b4bCallouts.push({
+            type: 'point',
+            date: latestKey,
+            value: sq.byCo.Microsoft.econFcfMarginPct,
+            text: `仅微软 +${sq.byCo.Microsoft.econFcfMarginPct.toFixed(1)}%`,
+            color: '#1b5e3f',
+            dx: -10,
+            dy: -14,
+            align: 'right',
+          });
+        }
+      } else if (metric === 'capexToOcfPct' && series.length && series[0].points.length) {
+        const lastAgg = series[0].points[series[0].points.length - 1];
+        b4bCallouts.push({
+          type: 'point',
+          date: lastAgg.date,
+          value: lastAgg.value,
+          text: `${STATE.b4bIncludeOrcl ? '五大' : '四大'}云厂 ${lastAgg.value.toFixed(1)}%`,
+          color: lastAgg.value >= 85 ? '#9e2a2b' : '#16425b',
+          align: 'right',
+        });
+      }
+
+      C.renderLineChart(b4bChart, {
+        series,
+        suffix,
+        decimals: metric === 'capexToDepreciationRatio' ? 2 : 1,
+        zeroLine: metric === 'econFcfMarginPct',
+        refLines,
+        dangerZoneBelow,
+        callouts: b4bCallouts,
+      });
+    }
+
+    // B5: Burn vs Monetization Scorecard + 2 Collapsible Drawers
+    const scTbody = document.querySelector('#b5-scorecard-table tbody');
+    if (scTbody) {
+      const CLOUD_ZH = {
+        MSFT: 'Azure 同比 +48%；微软云单季 $63.9B（+30%）；商业待履约订单 $677B（+73%）',
+        AMZN: 'AWS 同比 +39.3%（近5年最快），年化收入突破 $184B',
+        GOOGL: 'Google Cloud 同比 +103% 至 $30.7B（年化 $123B）；云待履约订单 $560.8B',
+        META: '非公有云（AI 广告变现，无云端待履约订单）',
+        ORCL: 'OCI 基础设施同比 +121% 至 $7.4B；总待履约订单 $664B（同比 +$209B）',
+      };
+      const cadenceZh = c => c === 'quarterly' ? '季报' : (c === '10-K annual' ? '年报' : c);
+      const rows = (b4.scorecardRows || []).map(r => {
+        const lease = r.leaseExposure || {};
+        const leaseVal = lease.headlineValueUsdB != null ? `$${lease.headlineValueUsdB.toFixed(1)}B` : '—';
+        const cadence = lease.cadence ? `<span class="badge observing">${esc(cadenceZh(lease.cadence))}</span>` : '';
+        const lifeBadge = r.serverLifeChangeFlag ? ' <span class="badge watch" title="已调整服务器折旧年限">折旧年限变更</span>' : '';
+        const daBp = r.daToRevYoyBp != null ? ` (${fmtSigned(r.daToRevYoyBp, 0, 'bp')})` : '';
+        const rawParts = [];
+        if (r.cloudAiNote) rawParts.push(r.cloudAiNote);
+        if (r.rpoNote) rawParts.push(`RPO: ${r.rpoNote}`);
+        const monDisplay = CLOUD_ZH[r.ticker] || (rawParts.length ? rawParts.join(' · ') : '—');
+        const monTitle = rawParts.length ? rawParts.join(' · ') : monDisplay;
+        return `
+          <tr class="${r.ticker === 'ORCL' ? 'row-amber' : ''}">
+            <td><strong>${esc(r.ticker)}</strong> ${esc(r.company)}${lifeBadge}</td>
+            <td class="num">${fmt(r.latestQuarterCapexUsdB, 1, '$', 'B')} <span style="color:var(--ink-3)">${esc(r.latestQuarter || '')}</span></td>
+            <td class="num ${r.ttmCapexToOcfPct >= 85 ? 'neg' : ''}"><strong>${fmt(r.ttmCapexToOcfPct, 1, '', '%')}</strong></td>
+            <td class="num ${signClass(r.ttmEconFcfMarginPct)}">${fmtSigned(r.ttmEconFcfMarginPct, 2)}</td>
+            <td class="num hide-sm">${fmt(r.latestDaToRevPct, 1, '', '%')}<span class="warn">${esc(daBp)}</span></td>
+            <td class="hide-sm wrap-cell">${cadence} <strong>${esc(leaseVal)}</strong> <span style="color:var(--ink-3)">${esc(lease.headlineMetric || '')}</span></td>
+            <td class="wrap-cell" title="${esc(monTitle)}">${esc(monDisplay)}</td>
+          </tr>
+        `;
+      });
+
+      const mkSumRow = (label, s) => {
+        if (!s) return '';
+        return `
+          <tr class="row-summary">
+            <td>${esc(label)}</td>
+            <td class="num">近4季 ${fmt(s.capexUsdB, 1, '$', 'B')}</td>
+            <td class="num ${s.capexToOcfPct >= 85 ? 'neg' : ''}">${fmt(s.capexToOcfPct, 1, '', '%')}</td>
+            <td class="num ${signClass(s.econFcfMarginPct)}">${fmtSigned(s.econFcfMarginPct, 2)}</td>
+            <td class="num hide-sm">${fmt(s.depreciationToRevenuePct, 1, '', '%')} (${fmt(s.capexToDepreciationRatio, 2, '', '倍')})</td>
+            <td class="hide-sm" style="color:var(--ink-3)">分口径严禁跨公司汇总</td>
+            <td>经营现金流 ${fmt(s.ocfUsdB, 0, '$', 'B')} · 扣租赁自由现金流 ${fmt(s.econFcfUsdB, 1, '$', 'B')}</td>
+          </tr>
+        `;
+      };
+      scTbody.innerHTML = rows.join('')
+        + mkSumRow('四大云厂合计 (不含甲骨文)', b4.big4ExOrclTtm)
+        + mkSumRow('五大云厂合计 (含甲骨文)', b4.big5Ttm);
+    }
+
+    const leaseNote = document.getElementById('b5-lease-note');
+    if (leaseNote) leaseNote.textContent = b4.leaseSumForbiddenNote || '';
+
+    const evs = b4.officialEvents || b.officialEvents || [];
+    const evCnt = document.getElementById('official-events-count');
+    if (evCnt) evCnt.textContent = String(evs.length);
+    const evGrid = document.getElementById('official-events-grid');
+    if (evGrid) {
+      evGrid.innerHTML = evs.length ? evs.map(ev => `
+        <div class="event-card">
+          <div class="event-card-head">
+            <span>${esc(ev.company)} · ${esc(ev.period)}</span>
+            <span class="badge observing">${esc(ev.date)}</span>
+          </div>
+          ${ev.yoyNote ? `<div style="font-size:11.5px;font-weight:600;color:var(--ink)">${esc(ev.yoyNote)}</div>` : ''}
+          <div class="event-quote">“${esc(ev.sourceExcerpt)}”</div>
+          <a href="${esc(ev.sourceUrl)}" target="_blank" rel="noopener">SEC / IR 原文 ↗</a>
+        </div>
+      `).join('') : '<div class="note-muted">暂无季度官方事件记录</div>';
+    }
+
+    const capRows = b.capex || [];
+    const cntEl = document.getElementById('capex-row-count');
+    if (cntEl) cntEl.textContent = String(capRows.length);
+    const capTbody = document.querySelector('#capex-source-table tbody');
+    if (capTbody) {
+      const fmtCapRowVal = r => {
+        if (r.value == null) return '—';
+        const u = String(r.unit || '').toUpperCase();
+        if (u === 'USD_B') return fmt(r.value, 2, '$', 'B');
+        if (u === 'PCT' || u === 'PCT_YOY') return fmt(r.value, 1, '', '%');
+        if (u === 'YEARS') return `${Number(r.value).toFixed(0)} 年`;
+        if (r.valueDisplay != null) return `${r.valueDisplay}${r.unitLabel ? ' ' + r.unitLabel : ''}`;
+        return String(r.value);
+      };
+      capTbody.innerHTML = capRows.map(r => {
+        const url = r.source_url || r.sourceUrl || '';
+        return `
+          <tr>
+            <td>${esc(r.date)}</td>
+            <td><strong>${esc(r.company)}</strong></td>
+            <td>${esc(r.metricLabel || r.label || r.metric)}</td>
+            <td class="num">${esc(fmtCapRowVal(r))}</td>
+            <td>${esc(r.periodLabel || r.period || '')}</td>
+            <td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">SEC / IR ↗</a>` : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  // ── Layer 2C: Line C (C1 Scissors, C2 Matrix, C3 Spend/Barbell, C4a/C4b) ──
+  function renderLineC() {
+    const c = STORE.lineC || {};
+    renderTier0(c.stance, 'line-c-stance', 'line-c-head-badge');
+    renderC1Scissors();
+    renderC2Matrix();
+    renderC3SpendBarbell();
+    renderC4aRevisionsBasket();
+    renderC4bAppRoi();
+  }
+
+  function renderC1Scissors() {
+    const c1 = (STORE.lineC && STORE.lineC.c1Scissors) || {};
+    const win = (c1.windows && c1.windows[STATE.c1Window]) || (c1.windows && c1.windows['90D']) || {};
+    const scaleEl = document.getElementById('c1-scale-tabs');
+    const dispEl = document.getElementById('c1-dispersion-pill');
+    const chartEl = document.getElementById('c1-chart');
+    const noteEl = document.getElementById('c1-note');
+    if (!chartEl) return;
+
+    if (STATE.c1View === 'scissors') {
+      if (scaleEl) scaleEl.hidden = true;
+      const d = win.dispersion || {};
+      if (dispEl) {
+        dispEl.innerHTML = [
+          win.scissorsRatioLatest != null ? `<span class="chip warn">剪刀差 ${win.scissorsRatioLatest.toFixed(2)}倍 (B200 ${fmtSigned(win.b200OcpiDeltaPct, 1)} vs 美系三厂 ${fmtSigned(win.us3GeoMeanDeltaPct, 1)})</span>` : '',
+          `<span class="chip">Google ${fmtSigned(d.googleDeltaPct, 0)} · OpenAI ${fmtSigned(d.openaiDeltaPct, 0)} · Anthropic ${fmtSigned(d.anthropicDeltaPct, 0)} · DeepSeek ${fmtSigned(d.deepseekDeltaPct, 0)}</span>`,
+          win.hasUpstreamGap && win.gapNote ? `<span class="chip warn">${esc(win.gapNote)}</span>` : '',
+        ].filter(Boolean).join('');
+      }
+      const rows = win.series || [];
+      C.renderLineChart(chartEl, {
+        series: [
+          { name: 'B200 算力实成交', color: '#16425b', width: 2.3, points: rows.filter(r => r.b200OcpiBase100 != null).map(r => ({ date: r.date, value: r.b200OcpiBase100 })) },
+          { name: 'H100 算力实成交', color: '#575249', width: 1.7, dashed: true, points: rows.filter(r => r.h100OcpiBase100 != null).map(r => ({ date: r.date, value: r.h100OcpiBase100 })) },
+          { name: '美系三厂均值 (阴影=最高至最低)', color: '#9e2a2b', width: 2.5, points: rows.filter(r => r.us3GeoMeanBase100 != null).map(r => ({ date: r.date, value: r.us3GeoMeanBase100, low: r.us3MinBase100, high: r.us3MaxBase100 })) },
+          { name: 'DeepSeek 实成交', color: '#155e63', width: 1.8, dashed: true, points: rows.filter(r => r.deepseekBase100 != null).map(r => ({ date: r.date, value: r.deepseekBase100 })) },
+        ],
+        band: rows.filter(r => r.us3MinBase100 != null && r.us3MaxBase100 != null).map(r => ({ date: r.date, low: r.us3MinBase100, high: r.us3MaxBase100 })),
+        bandColor: 'rgba(158, 42, 43, 0.09)',
+        refLines: [{ value: 100, label: '起点=100', color: '#6e685c' }],
+        breakGapDays: 7,
+        decimals: 1,
+      });
+      if (noteEl) noteEl.textContent = '注：Ornn OTPI 为各厂混合路由实成交价，受模型结构迁移（如高价推理模型 vs 轻量 Flash 占比波动）影响。';
+    } else {
+      if (scaleEl) scaleEl.hidden = false;
+      const lat = c1.labLatest || {};
+      if (dispEl) {
+        dispEl.innerHTML = ['anthropic', 'google', 'openai', 'deepseek'].filter(l => lat[l]).map(l =>
+          `<span class="chip">${l.toUpperCase()} $${Number(lat[l].median7dUsdPer1m).toFixed(3)}/1M (${fmtSigned(lat[l].delta90dPct, 0)})</span>`
+        ).join('');
+      }
+      const start = win.startDate || '';
+      const labRows = (c1.labSeries || []).filter(r => !start || r.date >= start);
+      const labs = [
+        { key: 'anthropic', label: 'Anthropic', color: '#9e2a2b' },
+        { key: 'google', label: 'Google', color: '#16425b' },
+        { key: 'openai', label: 'OpenAI', color: '#1b5e3f' },
+        { key: 'deepseek', label: 'DeepSeek', color: '#155e63' },
+      ];
+      C.renderLineChart(chartEl, {
+        series: labs.map(l => ({
+          name: `${l.label} ($/1M)`,
+          color: l.color,
+          width: 2.1,
+          points: labRows.filter(r => r.lab === l.key && r.median7dUsdPer1m != null).map(r => ({ date: r.date, value: r.median7dUsdPer1m })),
+        })),
+        yScale: STATE.c1Scale,
+        breakGapDays: 7,
+        prefix: '$', suffix: '/1M', decimals: 3,
+      });
+      if (noteEl) noteEl.textContent = `7D 滚动中位实成交价（Blended $/1M Tokens）；当前 Y 轴为 ${STATE.c1Scale === 'log' ? '对数 Log10 刻度' : '线性刻度'}。`;
+    }
+  }
+
+  function renderC2Matrix() {
+    const c2 = (STORE.lineC && STORE.lineC.c2Profitability) || {};
+    const models = c2.models || [];
+    const tableWrap = document.getElementById('c2-table-wrap');
+    const chartEl = document.getElementById('c2-chart');
+    const tbody = document.querySelector('#c2-matrix-table tbody');
+    const anchorsEl = document.getElementById('c2-closed-anchors');
+    const hwKey = STATE.c2Hw;
+    const gmField = STATE.c2Util === 30 ? 'gm30Pct' : 'gm60Pct';
+
+    if (STATE.c2View === 'table') {
+      if (tableWrap) tableWrap.hidden = false;
+      if (chartEl) chartEl.hidden = true;
+      if (tbody) {
+        tbody.innerHTML = models.map(m => {
+          const hw = (m.hardware && m.hardware[hwKey]) || null;
+          const gb = (STATE.c2ShowGb300 && m.hardware && m.hardware.gb300) || null;
+          const own = hw && hw.owned;
+          const rent = hw && hw.rental;
+          const pr = m.pricing || {};
+          const beTxt = own
+            ? (own.unprofitableAt100 ? '<span class="neg">&gt;100%</span>' : `${own.breakevenUtilPct.toFixed(1)}%`)
+            : '—';
+          const gbHtml = (gb && gb.owned)
+            ? `<div style="margin-top:2px;font-size:10px;color:var(--purple)">GB300 Est. ${fmtSigned(gb.owned[gmField], 1)}</div>`
+            : '';
+          const legacyTag = m.bareSlug === 'deepseek/deepseek-v4.1-flash'
+            ? ' <span class="badge observing" title="2026-09 旧版较高定价，现已由 1017 低价版接棒主力流量">旧版定价</span>'
+            : '';
+          const sharedNote = m.sharedInferencexKey && !legacyTag ? ` <span class="badge observing" title="共用 ${esc(m.sharedInferencexKey)} 吞吐基准">${esc(m.sharedInferencexKey)}</span>` : '';
+          const benchCell = hw
+            ? `${esc(hw.framework || '')} ${esc(hw.precision || '')}${hw.runUrl ? ` <a href="${esc(hw.runUrl)}" target="_blank" rel="noopener">↗</a>` : ''}`
+            : '<span style="color:var(--ink-3)">无该卡基准</span>';
+          return `
+            <tr>
+              <td><strong>${esc(m.name.replace(/^[^:]+:\s*/, ''))}</strong> <span class="badge trend">${m.sharePct.toFixed(1)}%</span>${legacyTag}${sharedNote}</td>
+              <td class="num hide-sm">${fmtPrice(pr.inputUsdPer1m)} / ${fmtPrice(pr.inputCacheReadUsdPer1m)} / ${fmtPrice(pr.outputUsdPer1m)}</td>
+              <td class="num">${own ? gmPillHtml(own[gmField]) : '<span class="gm-pill na">—</span>'}${gbHtml}</td>
+              <td class="num">${rent ? gmPillHtml(rent[gmField]) : '<span class="gm-pill na">—</span>'}</td>
+              <td class="num">${beTxt}</td>
+              <td class="hide-sm" style="font-size:11px;color:var(--ink-2)">${benchCell}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    } else {
+      if (tableWrap) tableWrap.hidden = true;
+      if (chartEl) chartEl.hidden = false;
+      const seenNames = new Map();
+      const groups = models.map(m => {
+        let base = String(m.name || m.bareSlug || '').replace(/^[^:]+:\s*/, '').trim();
+        if (base.length > 16) base = base.replace(/Instruct|Preview/gi, '').trim();
+        let lbl = base.length > 15 ? base.slice(0, 15) : base;
+        if (seenNames.has(lbl)) {
+          const slugTail = String(m.bareSlug || '').split('/').pop().slice(-12);
+          lbl = slugTail;
+        }
+        seenNames.set(lbl, true);
+        return lbl;
+      });
+      const series = [
+        { name: `${hwKey.toUpperCase()} 自建毛利%`, color: '#1b5e3f', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned[gmField] : null) },
+        { name: `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
+      ];
+      if (STATE.c2ShowGb300) {
+        series.push({
+          name: 'GB300 估算自建毛利%',
+          color: '#5c4d7d',
+          values: models.map(m => m.hardware && m.hardware.gb300 && m.hardware.gb300.owned ? m.hardware.gb300.owned[gmField] : null),
+        });
+      }
+      C.renderGroupedBarChart(chartEl, {
+        groups, series, suffix: '%', decimals: 1,
+        refLines: [{ value: 50, label: '50% 健康毛利', color: '#1b5e3f' }],
+      });
+    }
+
+    if (anchorsEl) {
+      const anchors = c2.closedAnchors || [];
+      anchorsEl.innerHTML = `<span class="anchor-strip-title">闭源旗舰定价权锚点 · 无公开权重</span>` + anchors.map(a =>
+        `<span class="anchor-pill"><strong>${esc(a.name.replace(/^[^:]+:\s*/, ''))}</strong> (${a.sharePct.toFixed(1)}%) · ${fmtPrice(a.inputUsdPer1m)}/${fmtPrice(a.outputUsdPer1m)}</span>`
+      ).join('');
+    }
+  }
+
+  function renderC3SpendBarbell() {
+    const c = STORE.lineC || {};
+    const c3 = c.c3SpendBarbell || {};
+    const lw = c3.latestWeek || {};
+    const pillsEl = document.getElementById('c3-pills');
+    const subCtrls = document.getElementById('c3-barbell-ctrls');
+    const barbellBox = document.getElementById('c3-barbell-box');
+    const chartEl = document.getElementById('c3-chart');
+    const noteEl = document.getElementById('c3-note');
+    if (!chartEl) return;
+
+    const namedShare = lw.othersSharePct != null ? (100 - lw.othersSharePct).toFixed(1) : '—';
+    if (pillsEl) {
+      pillsEl.innerHTML = [
+        `<span class="chip up">Top-9 具名模型全匹配 (占全站 ${namedShare}%)</span>`,
+        `<span class="chip warn" title="全站含未列明 Others 28.7%；若仅看 Top-9 具名模型内部，中国占 92.2%、美国占 7.8% 但拿走 53.4% 消费">全站流量偏差：中国 65.8% · 美国 5.5% (美国占 Top-9 53%+ 消费)</span>`,
+        lw.totalTokensT != null ? `<span class="chip accent">最新周 ${lw.totalTokensT.toFixed(1)}T</span>` : '',
+      ].filter(Boolean).join('');
+    }
+
+    if (STATE.c3View === 'corridor') {
+      if (subCtrls) subCtrls.hidden = true;
+      if (barbellBox) barbellBox.hidden = true;
+      chartEl.hidden = false;
+      const rows = filterByWindow(c3.weeklySpendCorridor || [], 'date');
+      const c3Callouts = [];
+      if (rows.length >= 4) {
+        const firstR = rows.slice(0, 4).reduce((best, r) => (r.ceiling4to1UsdM < best.ceiling4to1UsdM ? r : best), rows[0]);
+        const lastR = rows[rows.length - 1];
+        const mult = firstR.ceiling4to1UsdM > 0 ? lastR.ceiling4to1UsdM / firstR.ceiling4to1UsdM : 0;
+        if (mult >= 2) {
+          c3Callouts.push({
+            type: 'span',
+            fromDate: firstR.date,
+            fromValue: firstR.ceiling4to1UsdM,
+            toDate: lastR.date,
+            toValue: lastR.ceiling4to1UsdM,
+            text: `周消费上限扩张 ${mult.toFixed(0)}× ($${firstR.ceiling4to1UsdM.toFixed(1)}M → $${lastR.ceiling4to1UsdM.toFixed(1)}M)`,
+            color: '#16425b',
+          });
+        }
+      }
+      C.renderLineChart(chartEl, {
+        series: [
+          { name: '4:1 未缓存上限 ($M/wk)', color: '#16425b', width: 2.3, points: rows.map(r => ({ date: r.date, value: r.ceiling4to1UsdM, extra: `(${r.totalTokensT.toFixed(1)}T)` })) },
+          { name: '15:1 / 75%缓存下限 ($M/wk)', color: '#155e63', width: 2.0, dashed: true, points: rows.map(r => ({ date: r.date, value: r.floor15to1Cache75UsdM })) },
+        ],
+        band: rows.map(r => ({ date: r.date, low: r.floor15to1Cache75UsdM, high: r.ceiling4to1UsdM })),
+        bandColor: 'rgba(22, 66, 91, 0.10)',
+        callouts: c3Callouts,
+        prefix: '$', suffix: 'M', decimals: 1, events: activeEvents('C'),
+      });
+      if (noteEl) {
+        noteEl.textContent = lw.floor15to1Cache75UsdM != null
+          ? `最新完整周 (${lw.date}) Top-9 隐含消费走廊 $${lw.floor15to1Cache75UsdM.toFixed(1)}M–$${lw.ceiling4to1UsdM.toFixed(1)}M/wk（4W 用量动量 ${fmtSigned(c3.volume4wVsPrior4wPct, 1)}）。`
+          : '';
+      }
+    } else if (STATE.c3View === 'barbell') {
+      if (subCtrls) subCtrls.hidden = false;
+      if (STATE.c3BarbellSub === 'bars') {
+        if (barbellBox) barbellBox.hidden = false;
+        chartEl.hidden = true;
+        const tiers = (c3.priceTierBarbell || []).filter(t => t.volSharePct > 0 || t.spendSharePct > 0);
+        const geos = (c3.geoBarbell || []).filter(g => g.volSharePct > 0 || g.spendSharePct > 0);
+        const renderBars = (title, list, keyField) => `
+          <div class="barbell-panel">
+            <div class="barbell-title"><span>${esc(title)}</span><span style="font-size:10px;color:var(--ink-3)">蓝=量% · 橙=消费%</span></div>
+            ${list.map(it => `
+              <div class="barbell-item">
+                <div class="barbell-lbl"><strong>${esc(it[keyField])}</strong><span>量 ${it.volSharePct.toFixed(1)}% · 消费 ${it.spendSharePct.toFixed(1)}%</span></div>
+                <div class="barbell-bars">
+                  <div class="barbell-line"><span class="barbell-tag">Vol</span><div class="barbell-track"><div class="barbell-fill-vol" style="width:${Math.min(100, it.volSharePct).toFixed(1)}%"></div></div></div>
+                  <div class="barbell-line"><span class="barbell-tag">Spend</span><div class="barbell-track"><div class="barbell-fill-spend" style="width:${Math.min(100, it.spendSharePct).toFixed(1)}%"></div></div></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        if (barbellBox) {
+          barbellBox.innerHTML = `<div class="barbell-grid">${renderBars('价格档位哑铃（Top-9 具名模型内 100%）', tiers, 'tier')}${renderBars('中美区域倒挂（Top-9 具名模型内 100%）', geos, 'region')}</div>`;
+        }
+        if (noteEl) noteEl.textContent = '低价 (<$1) 贡献 91%+ Token 流量，而高价 (>$5) 与美国闭源模型拿走超半数隐含消费额。';
+      } else {
+        if (barbellBox) barbellBox.hidden = true;
+        chartEl.hidden = false;
+        const tRows = filterByWindow(c.activePriceTiers || [], 'date');
+        const dates = Array.from(new Set(tRows.map(r => r.date))).sort();
+        const tierNames = ['免费', '<$1', '$1–5', '>$5', 'Others / 无法匹配'];
+        const tierColors = ['#1b5e3f', '#155e63', '#16425b', '#5c4d7d', '#b8b0a1'];
+        const map = new Map(tRows.map(r => [`${r.date}|${r.series}`, r.value]));
+        C.renderStackedBarChart(chartEl, {
+          groups: dates,
+          yMax: 100,
+          series: tierNames.map((name, i) => ({ name, color: tierColors[i], values: dates.map(d => map.get(`${d}|${name}`) || 0) })),
+          suffix: '%', decimals: 1, axisDecimals: 0,
+        });
+        if (noteEl) noteEl.textContent = c3.othersTruncationNote || '';
+      }
+    } else {
+      if (subCtrls) subCtrls.hidden = true;
+      if (barbellBox) barbellBox.hidden = true;
+      chartEl.hidden = false;
+      const rows = filterByWindow(c3.weeklySpendCorridor || [], 'date');
+      let c3VolCallout = null;
+      if (rows.length >= 4) {
+        const startIdx = rows.slice(0, 4).reduce((bestI, r, i, arr) => (r.totalTokensT < arr[bestI].totalTokensT ? i : bestI), 0);
+        const startR = rows[startIdx];
+        const endR = rows[rows.length - 1];
+        const mult = startR && startR.totalTokensT > 0 ? endR.totalTokensT / startR.totalTokensT : 0;
+        if (mult >= 2) {
+          c3VolCallout = {
+            text: `${startR.totalTokensT.toFixed(1)}T ──↗ 最新 ${endR.totalTokensT.toFixed(1)}T (暴涨 ${Math.round(mult)}×)`,
+            color: '#1b5e3f',
+            fromIndex: startIdx,
+            toIndex: rows.length - 1,
+          };
+        }
+      }
+      C.renderStackedBarChart(chartEl, {
+        groups: rows.map(r => r.date),
+        series: [
+          { name: 'Top-9 命名模型 (T)', color: '#16425b', values: rows.map(r => r.namedTokensT) },
+          { name: 'Others (T)', color: '#cdc5b6', values: rows.map(r => Math.max(0, (r.totalTokensT || 0) - (r.namedTokensT || 0))) },
+        ],
+        topCallout: c3VolCallout,
+        suffix: 'T', decimals: 1,
+      });
+      if (noteEl) noteEl.textContent = `52W 全平台周总 Token 消耗（Top-9 命名 vs Others）；最新周合计 ${lw.totalTokensT ? lw.totalTokensT.toFixed(1) : '—'}T。`;
+    }
+  }
+
+  function renderC4aRevisionsBasket() {
+    const c = STORE.lineC || {};
+    const rev = c.activePriceRevisions || {};
+    const stripEl = document.getElementById('c4a-breadth-strip');
+    if (stripEl) {
+      stripEl.innerHTML = [
+        `<span class="chip up">↑${rev.hikesCount || 0} 涨价</span>`,
+        `<span class="chip down">↓${rev.cutsCount || 0} 降价</span>`,
+        `<span class="chip accent">净 ${fmtSigned(rev.netBreadth, 0, '')} · 剔除 :batch/:tee</span>`,
+      ].join('');
+    }
+
+    const revPane = document.getElementById('c4a-revisions-pane');
+    const bskPane = document.getElementById('c4a-basket-pane');
+    if (revPane) revPane.hidden = STATE.c4aView !== 'revisions';
+    if (bskPane) bskPane.hidden = STATE.c4aView !== 'basket';
+
+    if (STATE.c4aView === 'revisions') {
+      const tbody = document.querySelector('#c4a-rev-table tbody');
+      if (tbody) {
+        const rows = (rev.rows || []).slice(0, 20);
+        tbody.innerHTML = rows.length ? rows.map(r => `
+          <tr>
+            <td><strong>${esc(r.name || r.modelId)}</strong>${r.inTopActive ? ' <span class="badge trend">热榜</span>' : ''}</td>
+            <td class="num">${fmtPrice(r.oldOutput)} → <strong>${fmtPrice(r.newOutput)}</strong></td>
+            <td class="num ${signClass(r.outputChangePct)}"><strong>${fmtSigned(r.outputChangePct, 1)}</strong></td>
+            <td>${esc(r.changeDate || '—')}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:14px">近 90D 无裸模型显著调价</td></tr>';
+      }
+    } else {
+      const sel = document.getElementById('model-history-select');
+      const histMap = c.activeModelHistory || {};
+      if (sel && !sel.dataset.ready) {
+        const models = (c.activeModels || []).filter(m => histMap[m.rankId] || histMap[m.baseId]);
+        sel.innerHTML = `<option value="">活跃加权均价篮子 (Input / Output)</option>` + models.map(m => {
+          const key = histMap[m.rankId] ? m.rankId : m.baseId;
+          return `<option value="${esc(key)}">${esc(m.name || key)} (${m.share.toFixed(1)}%)</option>`;
+        }).join('');
+        sel.addEventListener('change', () => {
+          STATE.selectedModel = sel.value;
+          renderModelBasketChart();
+        });
+        sel.dataset.ready = '1';
+      }
+      renderModelBasketChart();
+    }
+  }
+
+  function renderModelBasketChart() {
+    const c = STORE.lineC || {};
+    const chartEl = document.getElementById('model-basket-chart');
+    const noteEl = document.getElementById('model-basket-note');
+    if (!chartEl) return;
+
+    if (STATE.selectedModel && c.activeModelHistory && c.activeModelHistory[STATE.selectedModel]) {
+      const pts = filterByWindow(c.activeModelHistory[STATE.selectedModel], 'date');
+      C.renderLineChart(chartEl, {
+        series: [
+          { name: 'Output ($/1M)', color: '#16425b', width: 2.2, points: pts.map(p => ({ date: p.date, value: p.output })) },
+          { name: 'Input ($/1M)', color: '#155e63', dashed: true, points: pts.map(p => ({ date: p.date, value: p.input })) },
+        ],
+        prefix: '$', suffix: '/1M', decimals: 2, events: activeEvents('C'),
+      });
+      if (noteEl) noteEl.textContent = `单模型历史调价阶梯：${STATE.selectedModel}。`;
+      return;
+    }
+
+    const inRows = filterByWindow(c.activeInputBasket || [], 'date');
+    const outRows = filterByWindow(c.activeOutputBasket || [], 'date');
+    C.renderLineChart(chartEl, {
+      series: [
+        { name: '活跃加权 Output 均价', color: '#16425b', width: 2.2, points: outRows.map(r => ({ date: r.date, value: r.value, extra: `(覆盖 ${r.coverage}%)` })) },
+        { name: '活跃加权 Input 均价', color: '#155e63', dashed: true, points: inRows.map(r => ({ date: r.date, value: r.value, extra: `(覆盖 ${r.coverage}%)` })) },
+      ],
+      prefix: '$', suffix: '/1M', decimals: 2, events: activeEvents(),
+    });
+    const lastOut = outRows[outRows.length - 1];
+    if (noteEl) noteEl.textContent = lastOut ? `最新周价格覆盖率 ${Number(lastOut.coverage).toFixed(1)}%（按真实周用量加权）。` : '';
+  }
+
+  function renderC4bAppRoi() {
+    const c = STORE.lineC || {};
+    const bridge = c.macroPaybackBridge || {};
+    const roi = c.appRoiLedger || {};
+
+    const bridgeEl = document.getElementById('c4b-bridge');
+    if (bridgeEl) {
+      const cloudItems = (bridge.cloudAi || []).map(x =>
+        `<div class="bridge-item"><span><strong>${esc(x.ticker)}</strong> ${esc(x.company)}</span><span class="bridge-val">$${Number(x.annualizedUsdB).toFixed(0)}B 年化收入</span></div>`
+      ).join('');
+      const saasItems = (bridge.saasAi || []).map(x => {
+        const valStr = x.unit === 'PCT_YOY' ? `同比 +${Number(x.value).toFixed(0)}%` : `${x.value}B 智能体任务`;
+        return `<div class="bridge-item"><span><strong>${esc(x.ticker)}</strong> ${esc(x.company)}</span><span class="bridge-val">${esc(valStr)}</span></div>`;
+      }).join('');
+      const labItems = (bridge.labArr || []).map(x =>
+        `<div class="bridge-item"><span><strong>${esc(x.company)}</strong> (${esc(x.fiscalPeriod)})</span><span class="bridge-val">$${Number(x.annualizedUsdB).toFixed(0)}B 年化收入</span></div>`
+      ).join('');
+      bridgeEl.innerHTML = `
+        <div class="bridge-header">
+          <span class="chip accent">参照锚：主线 B 四大云厂年度资本开支 = $${Number(bridge.lineBBig4TtmCapexUsdB || 0).toFixed(1)}B</span>
+          <span class="chip warn">▲ 云厂 AI 收入与实验室年化收入存在托管重叠，分项对照不直接相加</span>
+        </div>
+        <div class="bridge-grid">
+          <div class="bridge-card"><div class="bridge-card-title">云厂披露 AI / 云年化收入</div>${cloudItems || '<span class="note-muted">—</span>'}</div>
+          <div class="bridge-card"><div class="bridge-card-title">企业软件 AI 商业化</div>${saasItems || '<span class="note-muted">—</span>'}</div>
+          <div class="bridge-card"><div class="bridge-card-title">基础模型实验室官方年化收入</div>${labItems || '<span class="note-muted">—</span>'}</div>
+        </div>
+      `;
+    }
+
+    const gridEl = document.getElementById('c4b-events-grid');
+    if (gridEl) {
+      const ROI_ZH = {
+        Salesforce: '单季处理 72 亿次 Agentforce 智能体工作单元（累计 152 亿次）；短期待履约订单 $33.6B（+14%）',
+        Anthropic: '2026 年 10 月年化收入达 $81B（较 9 月单月新增 $10B）；年消费超百万美元大客户突破 11,900 家',
+        Palantir: '美国商业收入同比暴涨 +148%（环比 +29%），首次超过美国政府板块；总营收同比 +96%',
+        'Amazon (AWS)': 'AWS 营收同比 +39.3%（创近 5 年最快增速），年化收入突破 $184B',
+        'Alphabet (Google Cloud)': 'Google Cloud 营收同比翻倍 +103% 至 $30.7B（年化 $122.8B）；云积压订单达 $560.8B',
+        Microsoft: 'Azure 同比 +48%；微软云单季 $63.9B（年化 $255.6B，+30%）；商业待履约订单 $677B（+73%）',
+        'Oracle (OCI)': 'OCI 算力云同比 +121% 至 $7.4B（年化 $29.6B）；总待履约订单飙升至 $664B（同比 +$209B）',
+      };
+      const rows = (roi.rows || []).filter(r => STATE.c4bFilter === 'all' || r.category === STATE.c4bFilter);
+      const tierLabel = t => t === 'SEC_10Q_10K' ? 'SEC 财报' : (t === 'EARNINGS_RELEASE' ? '官方财报稿' : '官方披露');
+      const tierCls = t => t === 'SEC_10Q_10K' ? 'confirmed' : 'trend';
+      gridEl.innerHTML = rows.length ? rows.map(r => {
+        const headlineZh = ROI_ZH[r.company] || r.yoyNote || r.metric;
+        return `
+          <div class="event-card">
+            <div class="event-card-head">
+              <span><strong>${esc(r.company)}</strong> · ${esc(r.fiscalPeriod)}</span>
+              <span class="badge ${tierCls(r.disclosureTier)}">${esc(tierLabel(r.disclosureTier))}</span>
+            </div>
+            <div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.45">${esc(headlineZh)}</div>
+            <div class="event-quote" title="SEC / 官方英文原文摘录">“${esc(r.sourceExcerpt)}”</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink-3)">
+              <span>${esc(r.announcementDate || '')}</span>
+              ${r.sourceUrl ? `<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">一手原文 ↗</a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="note-muted">当前分类暂无披露记录</div>';
+    }
+
+    const models = c.activeModels || [];
+    const cntEl = document.getElementById('c4b-audit-count');
+    if (cntEl) cntEl.textContent = String(models.length);
+    const auditTbody = document.querySelector('#c4b-audit-table tbody');
+    if (auditTbody) {
+      auditTbody.innerHTML = models.map(m => `
+        <tr>
+          <td><strong>${esc(m.name || m.baseId)}</strong></td>
+          <td class="num">${m.share != null ? m.share.toFixed(1) + '%' : '—'}</td>
+          <td class="num">${fmtPrice(m.inputPrice)}</td>
+          <td class="num">${fmtPrice(m.inputCacheReadUsdPer1m)}</td>
+          <td class="num">${fmtPrice(m.outputPrice)}</td>
+          <td class="num hide-sm">${m.historyPoints || 0}</td>
+          <td class="hide-sm" style="font-family:var(--font-mono);font-size:11px">${esc(m.firstSeen || '—')} → ${esc(m.lastSeen || '—')}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // ── Layer 3: Cross-Clock Normalized Sandbox ──────────────────────────────
+  function renderSandbox() {
+    const sb = STORE.sandbox || {};
+    const catalog = sb.series || [];
+    const chipsEl = document.getElementById('sandbox-chips');
+    const chartEl = document.getElementById('sandbox-chart');
+    const noteEl = document.getElementById('sandbox-note');
+    if (!catalog.length || !chartEl) return;
+
+    if (chipsEl) {
+      if (!chipsEl.dataset.ready) {
+        chipsEl.innerHTML = catalog.map((item, idx) => {
+          const active = STATE.sandboxSelected.includes(item.id);
+          const col = C.PALETTE[idx % C.PALETTE.length];
+          return `<button type="button" class="sandbox-chip${active ? ' active' : ''}" data-sid="${esc(item.id)}"><span class="dot" style="background:${col}"></span>${esc(item.label)}</button>`;
+        }).join('');
+        chipsEl.addEventListener('click', e => {
+          const btn = e.target.closest('button[data-sid]');
+          if (!btn) return;
+          const sid = btn.dataset.sid;
+          if (STATE.sandboxSelected.includes(sid)) {
+            if (STATE.sandboxSelected.length > 1) {
+              STATE.sandboxSelected = STATE.sandboxSelected.filter(x => x !== sid);
+            }
+          } else {
+            STATE.sandboxSelected = STATE.sandboxSelected.concat(sid);
+          }
+          renderSandbox();
+        });
+        chipsEl.dataset.ready = '1';
+      }
+      chipsEl.querySelectorAll('button[data-sid]').forEach(b => b.classList.toggle('active', STATE.sandboxSelected.includes(b.dataset.sid)));
+    }
+
+    const picked = catalog.filter(it => STATE.sandboxSelected.includes(it.id));
+    if (!picked.length) return;
+
+    // True common overlapping start date across all selected series
+    const filteredSets = picked.map(item => {
+      const pts = filterByWindow(item.points || [], 'date')
+        .filter(p => p.value != null && Number.isFinite(p.value) && p.value !== 0)
+        .sort((a, b2) => String(a.date).localeCompare(String(b2.date)));
+      return { item, idx: catalog.indexOf(item), pts };
+    }).filter(x => x.pts.length);
+    if (!filteredSets.length) return;
+
+    const commonStart = filteredSets.reduce((mx, x) => {
+      const d0 = String(x.pts[0].date).slice(0, 10);
+      return (!mx || d0 > mx) ? d0 : mx;
+    }, '');
+
+    const normSeries = [];
+    const baseDates = [];
+    filteredSets.forEach(({ item, idx, pts }) => {
+      // Slice from commonStart (for monthly YYYY-MM series, match YYYY-MM >= commonStart.slice(0,7))
+      const isMonthly = String(pts[0].date).length === 7;
+      const cut = isMonthly ? commonStart.slice(0, 7) : commonStart;
+      const aligned = pts.filter(p => String(p.date) >= cut);
+      const usePts = aligned.length >= 2 ? aligned : pts;
+      const base = Math.abs(usePts[0].value);
+      baseDates.push(`${item.shortLabel || item.label} (${usePts[0].date})`);
+      normSeries.push({
+        name: item.label,
+        color: C.PALETTE[idx % C.PALETTE.length],
+        points: usePts.map(p => ({
+          date: p.date,
+          value: (p.value / base) * 100,
+          extra: `(原值 ${Number(p.value).toFixed(2)}${item.unit || ''})`,
+        })),
+      });
+    });
+
+    C.renderLineChart(chartEl, {
+      series: normSeries,
+      decimals: 1,
+      yScale: STATE.sandboxScale,
+      refLines: [{ value: 100, label: '起点 100', color: '#6e685c', align: 'left' }],
+      bridgeGaps: true,
+      events: activeEvents('sandbox'),
+      emptyText: '所选序列在当前时间窗口内无共同重叠数据',
+    });
+    const takeawayEl = document.getElementById('sandbox-takeaway');
+    if (takeawayEl) {
+      const perf = normSeries.map(s => {
+        const last = s.points[s.points.length - 1];
+        const chg = last ? (last.value - 100) : null;
+        return { name: s.name, chg, lastVal: last ? last.value : null };
+      }).filter(x => x.chg != null).sort((a, b2) => b2.chg - a.chg);
+      if (perf.length >= 2) {
+        const top = perf[0];
+        const bot = perf[perf.length - 1];
+        const spread = top.chg - bot.chg;
+        const summaryParts = perf.map(p => `${p.name} ${fmtSigned(p.chg, 1)}`).join(' · ');
+        takeawayEl.innerHTML = `<strong>跨线读数（自 ${esc(commonStart)} 同起点归一化）：</strong>${esc(summaryParts)}。最大分化来自 <strong>${esc(top.name)}</strong> 与 <strong>${esc(bot.name)}</strong>（累计剪刀差 ${spread.toFixed(1)} 个百分点）。`;
+      } else if (perf.length === 1) {
+        takeawayEl.innerHTML = `<strong>跨线读数（自 ${esc(commonStart)}）：</strong>${esc(perf[0].name)} 累计变化 ${fmtSigned(perf[0].chg, 1)}；可点击下方标签叠加其他主线序列对照。`;
+      } else {
+        takeawayEl.innerHTML = '';
+      }
+    }
+    if (noteEl) noteEl.textContent = `共同重叠起点（= 100）：${commonStart} · 纳入序列：${baseDates.join(' · ')}。`;
+
+    const fullSeesaw = document.getElementById('full-seesaw-slot');
+    if (fullSeesaw && !fullSeesaw.dataset.mounted && window.MonitorStory && typeof window.MonitorStory.renderSeesawSimulator === 'function') {
+      window.MonitorStory.renderSeesawSimulator(fullSeesaw, STORE);
+      fullSeesaw.dataset.mounted = '1';
+    }
+  }
+
+  function isFullModeTarget(id) {
+    if (!id) return false;
+    const clean = String(id).replace(/^#/, '');
+    return clean === 'line-a'
+      || clean === 'line-b'
+      || clean === 'line-c'
+      || clean === 'sandbox'
+      || clean === 'landscape'
+      || clean === 'full-seesaw-card'
+      || clean.startsWith('section-');
+  }
+
+  let syncNavSpy = null;
+
+  function applyViewModeDom(mode) {
+    const isStory = mode === 'story';
+    document.body.classList.toggle('mode-story', isStory);
+    document.body.classList.toggle('mode-full', !isStory);
+    document.querySelectorAll('#view-mode-toggle button[data-view-mode]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-view-mode') === mode);
+    });
+  }
+
+  function setViewMode(mode, opts) {
+    const options = opts || {};
+    const next = mode === 'full' ? 'full' : 'story';
+    const changed = STATE.viewMode !== next;
+    STATE.viewMode = next;
+    applyViewModeDom(next);
+
+    if (STORE && !options.skipRender) {
+      renderAll();
+    }
+    if (typeof syncNavSpy === 'function') syncNavSpy();
+
+    if (options.scrollTarget) {
+      const targetEl = document.getElementById(String(options.scrollTarget).replace(/^#/, ''));
+      if (targetEl) {
+        requestAnimationFrame(() => {
+          targetEl.scrollIntoView({ behavior: options.instant ? 'auto' : 'smooth', block: 'start' });
+        });
+      }
+    } else if (changed && options.scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  window.MonitorApp = { setViewMode };
+
+  function renderAll() {
+    if (!STORE) return;
+    renderOverview();
+    if (STATE.viewMode === 'story') {
+      renderStoryBriefing();
+    } else {
+      renderLineA();
+      renderLineB();
+      renderLineC();
+      renderSandbox();
+    }
+    if (typeof syncNavSpy === 'function') syncNavSpy();
+  }
+
+  function bindSeg(id, attr, onSelect) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', e => {
+      const btn = e.target.closest(`button[${attr}]`);
+      if (!btn) return;
+      el.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      onSelect(btn.getAttribute(attr));
+    });
+  }
+
+  function bindControls() {
+    // Editorial Reading Mode Switcher (Story Briefing vs Full Research)
+    bindSeg('view-mode-toggle', 'data-view-mode', v => {
+      setViewMode(v, { scrollTop: v === 'story' });
+    });
+
+    // Topbar navigation links (auto-switch to Full Research when clicking Line A/B/C/Sandbox)
+    document.querySelectorAll('.nav-links a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const targetId = (a.getAttribute('href') || '').slice(1);
+        if (!targetId) return;
+        if (isFullModeTarget(targetId) && STATE.viewMode !== 'full') {
+          e.preventDefault();
+          setViewMode('full', { scrollTarget: targetId });
+        } else if (targetId === 'overview') {
+          e.preventDefault();
+          const ov = document.getElementById('overview');
+          if (ov) ov.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Global delegated scroll for Tier 0 Pillar Chips, Macro A->B->C cards, and 7D Signal Tape
+    document.addEventListener('click', e => {
+      const chip = e.target.closest('[data-scroll-target]');
+      if (chip) {
+        const targetId = chip.getAttribute('data-scroll-target');
+        if (targetId && isFullModeTarget(targetId) && STATE.viewMode !== 'full') {
+          setViewMode('full', { scrollTarget: targetId });
+        } else {
+          const el = targetId && document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+
+      // B1 5-Card Ladder click
+      const lCard = e.target.closest('.ladder-card[data-b1-gpu]');
+      if (lCard) {
+        STATE.b1Gpu = lCard.getAttribute('data-b1-gpu');
+        renderB1Desk();
+        return;
+      }
+
+      // B1 dynamic sub-controls (compare sub-toggle & payback util)
+      const cmpBtn = e.target.closest('#b1-compare-sub button[data-sub]');
+      if (cmpBtn) {
+        STATE.b1CompareSub = cmpBtn.getAttribute('data-sub');
+        renderB1Desk();
+        return;
+      }
+      const utilBtn = e.target.closest('#b1-util-tabs button[data-util]');
+      if (utilBtn) {
+        STATE.b1PaybackUtil = Number(utilBtn.getAttribute('data-util'));
+        renderB1Desk();
+        return;
+      }
+    });
+
+    // Global window & events
+    bindSeg('window-presets', 'data-days', v => { STATE.windowDays = Number(v); renderAll(); });
+    const evToggle = document.getElementById('toggle-events');
+    if (evToggle) evToggle.addEventListener('change', () => { STATE.showEvents = evToggle.checked; renderAll(); });
+
+    // Line A controls
+    bindSeg('a1-metric-toggle', 'data-metric', v => { STATE.a1Metric = v; renderLineA(); });
+    bindSeg('a2-unit-toggle', 'data-unit', v => { STATE.a2Unit = v; renderLineA(); });
+    bindSeg('a3-mode-toggle', 'data-mode', v => { STATE.a3Mode = v; renderLineA(); });
+    bindSeg('a4-tab-toggle', 'data-tab', v => { STATE.a4Tab = v; renderLineA(); });
+    bindSeg('a5-mode-toggle', 'data-mode', v => { STATE.a5Mode = v; renderLineA(); });
+
+    // Line B controls
+    bindSeg('b1-mode-tabs', 'data-mode', v => { STATE.b1Mode = v; renderB1Desk(); });
+    bindSeg('b1-view-tabs', 'data-view', v => { STATE.b1View = v; renderB1Desk(); });
+    bindSeg('b2-view-tabs', 'data-view', v => { STATE.b2View = v; renderB2Basis(); });
+    bindSeg('b2-gpu-tabs', 'data-gpu', v => { STATE.b2Gpu = v; renderB2Basis(); });
+    bindSeg('b2-unit-tabs', 'data-unit', v => { STATE.b2Unit = v; renderB2Basis(); });
+    bindSeg('b3-view-tabs', 'data-view', v => { STATE.b3View = v; renderB3Availability(); });
+    bindSeg('b4a-mode-tabs', 'data-mode', v => { STATE.b4aMode = v; renderB4B5Hyperscaler(); });
+    bindSeg('b4b-metric-tabs', 'data-metric', v => { STATE.b4bMetric = v; renderB4B5Hyperscaler(); });
+    const orclCb = document.getElementById('b4b-include-orcl');
+    if (orclCb) orclCb.addEventListener('change', () => { STATE.b4bIncludeOrcl = orclCb.checked; renderB4B5Hyperscaler(); });
+
+    // Line C controls
+    bindSeg('c1-view-tabs', 'data-view', v => { STATE.c1View = v; renderC1Scissors(); });
+    bindSeg('c1-window-tabs', 'data-win', v => { STATE.c1Window = v; renderC1Scissors(); });
+    bindSeg('c1-scale-tabs', 'data-scale', v => { STATE.c1Scale = v; renderC1Scissors(); });
+    bindSeg('c2-view-tabs', 'data-view', v => { STATE.c2View = v; renderC2Matrix(); });
+    bindSeg('c2-util-tabs', 'data-util', v => { STATE.c2Util = Number(v); renderC2Matrix(); });
+    bindSeg('c2-hw-tabs', 'data-hw', v => { STATE.c2Hw = v; renderC2Matrix(); });
+    const gbCb = document.getElementById('c2-gb300-toggle');
+    if (gbCb) gbCb.addEventListener('change', () => { STATE.c2ShowGb300 = gbCb.checked; renderC2Matrix(); });
+    bindSeg('c3-view-tabs', 'data-view', v => { STATE.c3View = v; renderC3SpendBarbell(); });
+    bindSeg('c3-barbell-sub', 'data-sub', v => { STATE.c3BarbellSub = v; renderC3SpendBarbell(); });
+    bindSeg('c4a-view-tabs', 'data-view', v => { STATE.c4aView = v; renderC4aRevisionsBasket(); });
+    bindSeg('c4b-filter-tabs', 'data-cat', v => { STATE.c4bFilter = v; renderC4bAppRoi(); });
+    bindSeg('sandbox-presets', 'data-preset', v => {
+      STATE.sandboxPreset = v;
+      if (SANDBOX_PRESETS[v]) {
+        STATE.sandboxSelected = SANDBOX_PRESETS[v].slice();
+        renderSandbox();
+      }
+    });
+    bindSeg('sandbox-scale-tabs', 'data-scale', v => {
+      STATE.sandboxScale = v;
+      renderSandbox();
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderAll, 140);
+    });
+
+    initTermTooltips();
+    initNavScrollSpy();
+    initDetailsToggleLabels();
+  }
+
+  function initNavScrollSpy() {
+    const links = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+    if (!links.length) return;
+    const sections = links
+      .map(a => ({ a, sec: document.getElementById(a.getAttribute('href').slice(1)) }))
+      .filter(x => x.sec);
+    if (!sections.length) return;
+
+    const updateActive = () => {
+      const visible = sections.filter(item => item.sec.offsetParent !== null);
+      if (!visible.length) return;
+      const scrollY = window.scrollY + 130;
+      let current = visible[0];
+      for (const item of visible) {
+        if (item.sec.offsetTop <= scrollY) current = item;
+      }
+      links.forEach(a => a.classList.toggle('active', a === current.a));
+    };
+    syncNavSpy = updateActive;
+    window.addEventListener('scroll', updateActive, { passive: true });
+    updateActive();
+  }
+
+  function initDetailsToggleLabels() {
+    document.querySelectorAll('details.trace-details').forEach(det => {
+      const sum = det.querySelector('summary');
+      if (!sum) return;
+      const sync = () => {
+        const firstNode = sum.firstChild;
+        if (firstNode && firstNode.nodeType === 3) {
+          if (det.open) {
+            firstNode.textContent = firstNode.textContent.replace(/^(\s*)展开/, '$1收起');
+          } else {
+            firstNode.textContent = firstNode.textContent.replace(/^(\s*)收起/, '$1展开');
+          }
+        }
+      };
+      det.addEventListener('toggle', sync);
+      sync();
+    });
+  }
+
+  function initTermTooltips() {
+    const tt = document.getElementById('chart-tooltip');
+    if (!tt) return;
+    let activeTarget = null;
+
+    const getTipText = el => {
+      if (!el) return '';
+      if (el.hasAttribute('title')) {
+        const t = el.getAttribute('title') || '';
+        if (t && !el.hasAttribute('data-tip')) el.setAttribute('data-tip', t);
+        el.removeAttribute('title');
+      }
+      return el.getAttribute('data-tip') || '';
+    };
+
+    const placeTooltip = (x, y) => {
+      const pad = 14;
+      const w = tt.offsetWidth || 260;
+      const h = tt.offsetHeight || 64;
+      const left = Math.max(10, Math.min(window.innerWidth - w - 10, x + pad));
+      const top = (y + pad + h > window.innerHeight - 10)
+        ? Math.max(10, y - h - 10)
+        : Math.max(10, y + pad);
+      tt.style.left = `${left}px`;
+      tt.style.top = `${top}px`;
+    };
+
+    const showFor = (el, clientX, clientY) => {
+      const tip = getTipText(el);
+      if (!tip) return;
+      activeTarget = el;
+      const label = (el.textContent || '').trim();
+      const head = el.tagName === 'ABBR' && label
+        ? `<div class="tt-date">${esc(label)} · 术语解释</div>`
+        : '';
+      tt.innerHTML = `${head}<div>${esc(tip)}</div>`;
+      tt.hidden = false;
+      placeTooltip(clientX, clientY);
+    };
+
+    const hideTip = () => {
+      if (!activeTarget) return;
+      activeTarget = null;
+      tt.hidden = true;
+    };
+
+    const findTipTarget = node => (node && node.closest ? node.closest('abbr.term, [data-tip]') : null);
+
+    document.addEventListener('mouseover', evt => {
+      const el = findTipTarget(evt.target);
+      if (!el) return;
+      showFor(el, evt.clientX, evt.clientY);
+    });
+    document.addEventListener('mousemove', evt => {
+      const el = findTipTarget(evt.target);
+      if (el) {
+        if (activeTarget !== el || tt.hidden) {
+          showFor(el, evt.clientX, evt.clientY);
+        } else {
+          placeTooltip(evt.clientX, evt.clientY);
+        }
+        return;
+      }
+      if (activeTarget) hideTip();
+    });
+    document.addEventListener('mouseout', evt => {
+      if (!activeTarget) return;
+      if (evt.relatedTarget && activeTarget.contains(evt.relatedTarget)) return;
+      hideTip();
+    });
+    document.addEventListener('click', evt => {
+      const el = findTipTarget(evt.target);
+      if (el && el.tagName === 'ABBR') {
+        const rect = el.getBoundingClientRect();
+        if (activeTarget === el && !tt.hidden) {
+          hideTip();
+        } else {
+          showFor(el, rect.left, rect.bottom);
+        }
+      } else if (activeTarget) {
+        hideTip();
+      }
+    });
+    window.addEventListener('scroll', hideTip, { passive: true });
+  }
+
+  async function loadData() {
+    if (window.__INLINE_DATA__) {
+      STORE = window.__INLINE_DATA__;
+      return;
+    }
+    const [summary, lineA, lineB, lineC, landscape, sandbox] = await Promise.all([
+      fetch('data/summary.json').then(r => r.json()),
+      fetch('data/line_a.json').then(r => r.json()),
+      fetch('data/line_b.json').then(r => r.json()),
+      fetch('data/line_c.json').then(r => r.json()),
+      fetch('data/landscape.json').then(r => r.json()),
+      fetch('data/sandbox.json').then(r => r.json()),
+    ]);
+    STORE = { summary, lineA, lineB, lineC, landscape, sandbox };
+  }
+
+  async function boot() {
+    const initialHash = (window.location.hash || '').replace(/^#/, '');
+    if (isFullModeTarget(initialHash)) {
+      STATE.viewMode = 'full';
+    }
+    applyViewModeDom(STATE.viewMode);
+    bindControls();
+    try {
+      await loadData();
+      renderAll();
+      if (initialHash) {
+        const hashEl = document.getElementById(initialHash);
+        if (hashEl) {
+          requestAnimationFrame(() => hashEl.scrollIntoView({ behavior: 'auto', block: 'start' }));
+        }
+      }
+    } catch (err) {
+      console.error('Monitor boot error:', err);
+      const box = document.getElementById('macro-brief');
+      if (box) {
+        box.innerHTML = `<div class="divergence-alert">数据加载失败：${esc(err && err.message || err)}（如通过 file:// 直接打开，请打开 html_dashboard/ai_compute_economics_monitor.html 或启动本地 HTTP 服务）</div>`;
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

@@ -9,19 +9,26 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 try:  # 直接执行（sys.path[0]=scripts/）与作为包导入（scripts.xxx）两种模式都要能用
     from net_retry import retry_call
 except ImportError:  # pragma: no cover
     from scripts.net_retry import retry_call
 
-ROOT = Path(__file__).resolve().parents[1]
+from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload, write_monthly_archive  # noqa: E402
+
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "neocloud_provider_price_history.json"
+ARCHIVE_DIR = ARCHIVE_ROOT / "neocloud"
 SOURCE_URL = "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
 ATTRIBUTION = "Data © gpu-rentalprices.com (adriannutiu/gpu-rental-prices), CC BY 4.0"
 USER_AGENT = "AIComputeEconomicsTracker/1.0"
@@ -114,20 +121,20 @@ def normalize(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: (row["provider"], row["series"], row["kind"], row["usdPerGpuHour"]))
 
 
-def _load_previous(path: Path) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
+def _load_previous(path: Path, archive_dir: Path | None = None) -> list[dict[str, Any]]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = load_dataset_payload(archive_dir=archive_dir, legacy_path=path)
+        if not payload:
+            return []
         rows = payload["rows"]
         if not isinstance(rows, list):
             raise ValueError("rows is not a list")
         for row in rows:
             if not all(row.get(field) for field in ("date", "provider", "series")):
                 raise ValueError(f"malformed row: {row}")
-    except (ValueError, KeyError, json.JSONDecodeError) as exc:
+    except (ValueError, KeyError, json.JSONDecodeError, FileNotFoundError) as exc:
         raise SystemExit(
-            f"neocloud_provider_price_history.json 缓存损坏或 schema 不符（{exc}）；拒绝静默覆盖累积历史。"
+            f"neocloud 历史缓存损坏或 schema 不符（{exc}）；拒绝静默覆盖累积历史。"
         )
     return rows
 
@@ -147,14 +154,14 @@ GRACE_DAYS = 7
 
 def _grace_or_fail(exc: Exception) -> int:
     """上游故障容错：last-good ≤GRACE_DAYS 天 → 标记 stale 但允许发布；超期则失败（阻塞发布并触发邮件）。"""
-    if OUTPUT_PATH.exists():
-        try:
-            stored = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+    try:
+        stored = load_dataset_payload(archive_dir=ARCHIVE_DIR, legacy_path=OUTPUT_PATH)
+        if stored and stored.get("rows"):
             last_date = max(r["date"] for r in stored["rows"])
             stale_days = (datetime.now(timezone.utc).date() - date.fromisoformat(last_date)).days
             if stale_days <= GRACE_DAYS:
                 print(json.dumps({
-                    "output": str(OUTPUT_PATH),
+                    "output": str(ARCHIVE_DIR / "index.json"),
                     "refreshStatus": "stale_last_good",
                     "staleDays": stale_days,
                     "lastDataDate": last_date,
@@ -162,8 +169,8 @@ def _grace_or_fail(exc: Exception) -> int:
                     "error": str(exc)[:200],
                 }, ensure_ascii=False))
                 return 0
-        except Exception:
-            pass
+    except Exception:
+        pass
     raise exc
 
 
@@ -176,32 +183,31 @@ def main() -> int:
         return _grace_or_fail(exc)
     date_iso = fresh_rows[0]["date"]
 
-    previous_rows = _load_previous(OUTPUT_PATH)
+    previous_rows = _load_previous(OUTPUT_PATH, ARCHIVE_DIR)
     merged = _merge(previous_rows, fresh_rows, date_iso)
 
-    output_payload = {
+    import hashlib
+
+    meta = {
         "fetchedAt": fetched_at,
         "refreshStatus": "fresh",
         "publishable": True,
         "rowSchema": list(ROW_FIELDS),
         "attribution": ATTRIBUTION,
         "sourceUrl": SOURCE_URL,
-        "sourceSha256": None,
-        "rows": merged,
+        "sourceSha256": "sha256:" + hashlib.sha256(raw).hexdigest(),
         "quality": [],
     }
-    import hashlib
-
-    output_payload["sourceSha256"] = "sha256:" + hashlib.sha256(raw).hexdigest()
-
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    temporary = OUTPUT_PATH.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(output_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(OUTPUT_PATH)
+    write_monthly_archive(
+        ARCHIVE_DIR,
+        merged,
+        metadata=meta,
+        sort_key=lambda row: (row["date"], row["provider"], row["series"], row["kind"]),
+    )
 
     providers = sorted({row["provider"] for row in fresh_rows})
     print(json.dumps({
-        "output": str(OUTPUT_PATH),
+        "output": str(ARCHIVE_DIR / "index.json"),
         "refreshStatus": "fresh",
         "publishable": True,
         "date": date_iso,

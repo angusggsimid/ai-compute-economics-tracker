@@ -13,22 +13,33 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATUS = ROOT / "tracker_data" / "deploy_refresh_status.json"
 EXPECTED_SOURCES = {
     "openrouter_usage",
-    "foundry_signals",
     "openrouter_active_prices",
     "sec_capex",
+    "sec_supply_chain",
     "gpu_orderbook",
+    "gpu_availability_multisource",
     "reference_indices",
     "neocloud_provider_prices",
     "neocloud_gap_backfill",
     "epoch_supply",
     "fred_cost_anchors",
-    "gpu_markets_fixings",
     "throughput_benchmarks",
-    "gpufinder_market",
     "grabgpu_market",
+    "taiwan_supply_chain",
 }
 CAPEX_READY_STATUSES = {"fresh", "current_for_frequency"}
-INFORMATIONAL_SOURCES = {"gpu_orderbook", "reference_indices", "epoch_supply", "fred_cost_anchors", "gpu_markets_fixings", "throughput_benchmarks", "gpufinder_market", "foundry_signals", "grabgpu_market", "neocloud_gap_backfill"}
+INFORMATIONAL_SOURCES = {
+    "gpu_orderbook",
+    "gpu_availability_multisource",
+    "reference_indices",
+    "epoch_supply",
+    "fred_cost_anchors",
+    "throughput_benchmarks",
+    "grabgpu_market",
+    "neocloud_gap_backfill",
+    "taiwan_supply_chain",
+    "sec_supply_chain",
+}
 INFORMATIONAL_STATUSES = {"fresh", "partial", "failed", "stale_last_good", "failed_using_last_good", "current_for_frequency"}
 
 
@@ -51,7 +62,6 @@ def validate(payload: dict, expected_date: date) -> list[str]:
         return errors
 
     STALE_TOLERANT = {
-        "foundry_signals": {"fresh", "stale_last_good"},
         "neocloud_provider_prices": {"fresh", "stale_last_good"},
     }
     for name in EXPECTED_SOURCES - {"sec_capex"} - INFORMATIONAL_SOURCES:

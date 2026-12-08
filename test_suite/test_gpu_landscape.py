@@ -426,7 +426,8 @@ def test_source_urls_never_include_sha256(snapshot):
 
 
 def test_public_payloads_are_machine_readable(snapshot):
-    full = full_landscape(json.loads((ROOT / "tracker_data" / "backfills" / "neocloud_provider_price_history.json").read_text(encoding="utf-8"))["rows"])
+    from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload
+    full = full_landscape(load_dataset_payload(archive_dir=ARCHIVE_ROOT / "neocloud", legacy_path=ROOT / "tracker_data" / "backfills" / "neocloud_provider_price_history.json")["rows"])
     prices = public_prices(full)
     assert prices["count"] == len(prices["quotes"]) > 0
     assert all({"card_id", "market", "risk", "price_scope", "usd_per_gpu_hour", "source_url", "quotes"} <= set(row) for row in prices["quotes"])
@@ -492,7 +493,9 @@ def test_write_public_data(tmp_path, snapshot):
 def test_landscape_is_embedded_in_the_page(snapshot):
     html = build_html(snapshot)
     assert 'id="landscape"' in html
-    assert 'id="landscape-card"' in html
-    assert 'id="landscape-market"' in html
-    assert "gpuLandscape" in html
+    assert 'id="b1-ladder"' in html
+    assert 'id="b1-mode-tabs"' in html
+    assert 'id="b1-view-tabs"' in html
+    assert 'id="download-receipt-btn"' in html
+    assert '"landscape":' in html
     assert "data/price-index.json" in html

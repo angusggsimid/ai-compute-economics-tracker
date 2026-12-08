@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "fred_cost_anchors.json"
 SERIES = {
     "CPIAUCSL": {"label": "US CPI All Urban Consumers", "unit": "index1982-84=100", "keep_from": "2020-01-01"},
-    "APU000072620": {"label": "US City Avg Electricity Price", "unit": "USD per kWh", "keep_from": "2020-01-01"},
+    "APU000072610": {"label": "US City Avg Electricity Price", "unit": "USD per kWh", "keep_from": "2020-01-01"},
+    "APU000072620": {"label": "US Utility Piped Gas Price", "unit": "USD per therm", "keep_from": "2020-01-01"},
 }
 USER_AGENT = "AIComputeEconomicsTracker/1.0"
 

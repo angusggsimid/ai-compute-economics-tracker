@@ -86,66 +86,49 @@ def test_refresh_runner_preserves_structured_source_status(monkeypatch, tmp_path
     assert row["qualityWarnings"] == 5
 
 
+def _base_sources(**overrides):
+    defaults = {
+        "openrouter_usage": {"status": "fresh", "publishable": True},
+        "openrouter_active_prices": {"status": "fresh", "publishable": True},
+        "sec_capex": {
+            "status": "current_for_frequency",
+            "publishable": True,
+            "cacheCoverage": {"MSFT": {"current": True}},
+        },
+        "sec_supply_chain": {"status": "fresh", "publishable": True},
+        "gpu_orderbook": {"status": "fresh", "publishable": True},
+        "gpu_availability_multisource": {"status": "fresh", "publishable": True},
+        "reference_indices": {"status": "fresh", "publishable": True},
+        "neocloud_provider_prices": {"status": "fresh", "publishable": True},
+        "neocloud_gap_backfill": {"status": "current_for_frequency", "publishable": True},
+        "epoch_supply": {"status": "fresh", "publishable": True},
+        "fred_cost_anchors": {"status": "fresh", "publishable": True},
+        "throughput_benchmarks": {"status": "fresh", "publishable": True},
+        "grabgpu_market": {"status": "fresh", "publishable": True},
+        "taiwan_supply_chain": {"status": "fresh", "publishable": True},
+    }
+    defaults.update(overrides)
+    return [{"source": name, **cfg} for name, cfg in defaults.items()]
+
+
 def test_deploy_validator_accepts_current_quarterly_capex():
     payload = {
         "generatedAt": "2026-07-13T08:00:00Z",
         "status": "ready",
         "publishable": True,
-        "sources": [
-            {"source": name, "status": "fresh", "publishable": True}
-            for name in ("openrouter_usage", "foundry_signals", "openrouter_active_prices")
-        ]
-        + [
-            {
-                "source": "sec_capex",
-                "status": "current_for_frequency",
-                "publishable": True,
-                "cacheCoverage": {"MSFT": {"current": True}},
-            },
-            {"source": "gpu_orderbook", "status": "fresh", "publishable": True},
-            {"source": "reference_indices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_provider_prices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_gap_backfill", "status": "current_for_frequency", "publishable": True},
-            {"source": "epoch_supply", "status": "fresh", "publishable": True},
-            {"source": "fred_cost_anchors", "status": "fresh", "publishable": True},
-            {"source": "gpu_markets_fixings", "status": "fresh", "publishable": True},
-            {"source": "throughput_benchmarks", "status": "fresh", "publishable": True},
-            {"source": "gpufinder_market", "status": "fresh", "publishable": True},
-            {"source": "grabgpu_market", "status": "fresh", "publishable": True},
-        ],
+        "sources": _base_sources(),
     }
 
     assert validate(payload, date(2026, 7, 13)) == []
 
 
-def test_deploy_validator_accepts_weekly_cadence_skip_for_gpufinder():
-    """gpufinder 到期制周更后：跳过日的 current_for_frequency 不得被部署门当成未知状态拦下。"""
+def test_deploy_validator_accepts_informational_current_for_frequency():
+    """非阻塞源的 current_for_frequency 不得被部署门当成未知状态拦下。"""
     payload = {
         "generatedAt": "2026-10-11T05:30:00Z",
         "status": "ready",
         "publishable": True,
-        "sources": [
-            {"source": name, "status": "fresh", "publishable": True}
-            for name in ("openrouter_usage", "foundry_signals", "openrouter_active_prices")
-        ]
-        + [
-            {
-                "source": "sec_capex",
-                "status": "current_for_frequency",
-                "publishable": True,
-                "cacheCoverage": {"MSFT": {"current": True}},
-            },
-            {"source": "gpu_orderbook", "status": "fresh", "publishable": True},
-            {"source": "reference_indices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_provider_prices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_gap_backfill", "status": "current_for_frequency", "publishable": True},
-            {"source": "epoch_supply", "status": "fresh", "publishable": True},
-            {"source": "fred_cost_anchors", "status": "fresh", "publishable": True},
-            {"source": "gpu_markets_fixings", "status": "fresh", "publishable": True},
-            {"source": "throughput_benchmarks", "status": "fresh", "publishable": True},
-            {"source": "gpufinder_market", "status": "current_for_frequency", "publishable": True},
-            {"source": "grabgpu_market", "status": "fresh", "publishable": True},
-        ],
+        "sources": _base_sources(grabgpu_market={"status": "current_for_frequency", "publishable": True}),
     }
 
     assert validate(payload, date(2026, 10, 11)) == []
@@ -156,64 +139,16 @@ def test_deploy_validator_rejects_false_freshness():
         "generatedAt": "2026-07-13T08:00:00Z",
         "status": "ready",
         "publishable": True,
-        "sources": [
-            {"source": name, "status": "fresh", "publishable": True}
-            for name in ("openrouter_usage", "foundry_signals", "openrouter_active_prices")
-        ]
-        + [
-            {
-                "source": "sec_capex",
+        "sources": _base_sources(
+            sec_capex={
                 "status": "current_for_frequency",
                 "publishable": True,
                 "cacheCoverage": {"MSFT": {"current": False}},
-            },
-            {"source": "gpu_orderbook", "status": "fresh", "publishable": True},
-            {"source": "reference_indices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_provider_prices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_gap_backfill", "status": "current_for_frequency", "publishable": True},
-            {"source": "epoch_supply", "status": "fresh", "publishable": True},
-            {"source": "fred_cost_anchors", "status": "fresh", "publishable": True},
-            {"source": "gpu_markets_fixings", "status": "fresh", "publishable": True},
-            {"source": "throughput_benchmarks", "status": "fresh", "publishable": True},
-            {"source": "gpufinder_market", "status": "fresh", "publishable": True},
-            {"source": "grabgpu_market", "status": "fresh", "publishable": True},
-        ],
+            }
+        ),
     }
 
     assert "sec_capex 缓存覆盖不完整或已过期" in validate(payload, date(2026, 7, 13))
-
-
-def test_foundry_stale_last_good_within_grace_passes():
-    payload = {
-        "generatedAt": "2026-09-27T08:00:00Z",
-        "status": "ready",
-        "publishable": True,
-        "sources": [
-            {"source": name, "status": "fresh", "publishable": True}
-            for name in ("openrouter_usage", "openrouter_active_prices")
-        ]
-        + [
-            {
-                "source": "sec_capex",
-                "status": "current_for_frequency",
-                "publishable": True,
-                "cacheCoverage": {"MSFT": {"current": True}},
-            },
-            {"source": "foundry_signals", "status": "stale_last_good", "publishable": True, "staleDays": 3},
-            {"source": "gpu_orderbook", "status": "fresh", "publishable": True},
-            {"source": "reference_indices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_provider_prices", "status": "fresh", "publishable": True},
-            {"source": "neocloud_gap_backfill", "status": "current_for_frequency", "publishable": True},
-            {"source": "epoch_supply", "status": "fresh", "publishable": True},
-            {"source": "fred_cost_anchors", "status": "fresh", "publishable": True},
-            {"source": "gpu_markets_fixings", "status": "fresh", "publishable": True},
-            {"source": "throughput_benchmarks", "status": "fresh", "publishable": True},
-            {"source": "gpufinder_market", "status": "fresh", "publishable": True},
-            {"source": "grabgpu_market", "status": "fresh", "publishable": True},
-        ],
-    }
-
-    assert validate(payload, date(2026, 9, 27)) == []
 
 
 def test_neocloud_stale_last_good_within_grace_passes():
@@ -221,28 +156,9 @@ def test_neocloud_stale_last_good_within_grace_passes():
         "generatedAt": "2026-09-27T08:00:00Z",
         "status": "ready",
         "publishable": True,
-        "sources": [
-            {"source": name, "status": "fresh", "publishable": True}
-            for name in ("openrouter_usage", "openrouter_active_prices", "foundry_signals")
-        ]
-        + [
-            {
-                "source": "sec_capex",
-                "status": "current_for_frequency",
-                "publishable": True,
-                "cacheCoverage": {"MSFT": {"current": True}},
-            },
-            {"source": "neocloud_provider_prices", "status": "stale_last_good", "publishable": True, "staleDays": 3},
-                {"source": "neocloud_gap_backfill", "status": "current_for_frequency", "publishable": True},
-            {"source": "gpu_orderbook", "status": "fresh", "publishable": True},
-            {"source": "reference_indices", "status": "fresh", "publishable": True},
-            {"source": "epoch_supply", "status": "fresh", "publishable": True},
-            {"source": "fred_cost_anchors", "status": "fresh", "publishable": True},
-            {"source": "gpu_markets_fixings", "status": "fresh", "publishable": True},
-            {"source": "throughput_benchmarks", "status": "fresh", "publishable": True},
-            {"source": "gpufinder_market", "status": "fresh", "publishable": True},
-            {"source": "grabgpu_market", "status": "fresh", "publishable": True},
-        ],
+        "sources": _base_sources(
+            neocloud_provider_prices={"status": "stale_last_good", "publishable": True, "staleDays": 3}
+        ),
     }
 
     assert validate(payload, date(2026, 9, 27)) == []
@@ -295,3 +211,60 @@ def test_status_file_is_written_before_dashboard_build(monkeypatch, tmp_path):
 class _Completed:
     def __init__(self, code=0, out="", err=""):
         self.returncode, self.stdout, self.stderr = code, out, err
+
+
+def test_sec_ytd_cumulative_row_never_clobbers_standalone_quarter(tmp_path):
+    """SEC 10-Q 返回 9 个月累计行时，绝不能把已有的真实单季 CAPEX 行冲掉。"""
+    output = tmp_path / "capex.json"
+    output.write_text(
+        json.dumps(
+            {
+                "rows": [
+                    {
+                        "date": "2026-09-30",
+                        "company": "Meta",
+                        "metric": "capex actual",
+                        "value": 33.942,
+                        "unit": "USD_B",
+                        "period": "FY2026 Q3",
+                        "source_url": "https://investor.atmeta.com/q3",
+                    }
+                ],
+                "sources": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    class _YtdOnlyClient:
+        def fetch_companyfacts(self, config):
+            if config.ticker != "META":
+                raise RuntimeError("offline")
+            return {
+                "facts": {
+                    "us-gaap": {
+                        config.capex_xbrl_tag: {
+                            "units": {
+                                "USD": [
+                                    {
+                                        "start": "2026-01-01",
+                                        "end": "2026-09-30",
+                                        "val": 83_055_000_000,
+                                        "accn": "0001-26-0001",
+                                        "fy": 2026,
+                                        "fp": "Q3",
+                                        "form": "10-Q",
+                                        "filed": "2026-10-30",
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+
+    payload = refresh(output, client=_YtdOnlyClient(), as_of=date(2026, 11, 20))
+    meta_q3 = [r for r in payload["rows"] if r["company"] == "Meta" and r["date"] == "2026-09-30"]
+    assert len(meta_q3) == 1
+    assert meta_q3[0]["period"] == "FY2026 Q3"
+    assert meta_q3[0]["value"] == 33.942

@@ -16,7 +16,7 @@ from gpu_landscape import METHODOLOGY_VERSION  # noqa: E402
 
 
 SCRIPT = ROOT / "scripts" / "reproduce_receipt.py"
-PAGE_SOURCE = ROOT / "html_dashboard" / "build_time_series_dashboard.py"
+PAGE_SOURCE = ROOT / "web" / "app.js"
 
 
 def _offer(day, provider, price, kind="on-demand"):

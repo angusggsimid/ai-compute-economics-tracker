@@ -1,14 +1,10 @@
 name: Refresh AI compute dashboard
 
 on:
-  schedule:
-    - cron: "17 0 * * *"
+  workflow_run:
+    workflows: ["Collect AI compute data"]
+    types: [completed]
   workflow_dispatch:
-    inputs:
-      force_gpufinder:
-        description: "忽略 GPU Finder 周更到期检查，立即采集一次（用于验证新 API key）"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -18,9 +14,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  build_and_publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -29,39 +26,24 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-deploy.txt
       - run: pip install -r requirements-deploy.txt
-      - name: Refresh source data and build site
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SEC_USER_AGENT: "AI-Compute-Economics-Tracker/1.0 contact: ${{ github.repository_owner }}@users.noreply.github.com"
-          # GPU Finder 2026-10-09 起需 Bearer key；未配置时为空 → 采集脚本按匿名请求处理并如实降级
-          GPUFINDER_API_KEY: ${{ secrets.GPUFINDER_API_KEY }}
-          # 2026-11-21 起供给端三图主源（每日 1 次 /api/offers.json，全市场含在库状态）；
-          # 未配置时按匿名额度（20 次/天）请求，仍低于匿名上限，可如实降级
-          GRABGPU_API_KEY: ${{ secrets.GRABGPU_API_KEY }}
-          # workflow_dispatch 勾选 force_gpufinder 时忽略周更到期检查（仅用于验证 key）
-          GPUFINDER_FORCE: ${{ inputs.force_gpufinder }}
-        run: python scripts/refresh_and_build.py
-      - name: Validate deploy freshness
+      - name: Validate collected data freshness
         run: python scripts/validate_deploy_refresh.py
+      - name: Run thesis engine and build static monitor
+        run: python scripts/refresh_and_build.py --build-only
       - name: Browser smoke test (runtime JS gate)
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
           python scripts/browser_smoke.py
       - name: Validate dashboard (full test suite)
-        # 必须跑全量：此前只跑 test_time_series_dashboard.py（7 条），
-        # 导致 P0/P1–P4 的 26 条回归测试根本没在守门——2026-09-28 的定时任务
-        # 就是在唯一被跑的测试文件里踩到过期假设而挂掉的。
         run: python -m pytest test_suite/ -q
-      - name: Commit refreshed artifacts
+      - name: Commit built dashboard artifacts
         run: |
           git config user.name "Angus"
           git config user.email "281128372+angusggsimid@users.noreply.github.com"
-          git add public html_dashboard/ai_compute_economics_monitor.html html_dashboard/v4/time_series_snapshot.json tracker_data/backfills tracker_data/thesis_states tracker_data/index_snapshots tracker_data/external tracker_data/deploy_refresh_status.json
+          git add public html_dashboard/ai_compute_economics_monitor.html html_dashboard/v4/time_series_snapshot.json tracker_data/thesis_states tracker_data/index_snapshots
           git diff --cached --quiet && exit 0
-          git commit -m "data: refresh dashboard"
-          # 手动推送（修 bug 等）与定时任务会竞争：直接 push 会因 non-fast-forward 失败。
-          # 先 rebase 再推；产物文件冲突时以【本次构建】为准（它就是最新数据）。
+          git commit -m "data: publish dashboard"
           for attempt in 1 2 3; do
             if git pull --rebase --autostash -q; then
               :

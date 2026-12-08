@@ -19,6 +19,11 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+try:  # 直接执行（sys.path[0]=scripts/）与作为包导入（scripts.xxx）两种模式都要能用
+    from net_retry import retry_call
+except ImportError:  # pragma: no cover
+    from scripts.net_retry import retry_call
+
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "reference_index_history.json"
@@ -27,16 +32,20 @@ USER_AGENT = "AIComputeEconomicsTracker/1.0"
 
 ORNN_BASE = "https://index.ornn.com/api"
 ORNN_GPUS = ("H100 SXM", "H200", "A100 SXM4", "B200", "RTX 5090")
-ORNN_LICENSE = "Ornn free reference tier (public-3mo/public-1mo); attribution required"
+ORNN_OTPI_LABS = ("anthropic", "openai", "google", "deepseek")
+ORNN_LICENSE = "Ornn free reference tier (public-3mo/index-history); attribution required"
 SEMIANALYSIS_URL = "https://gpu-index.semianalysis.com/api/public-data"
 SEMIANALYSIS_LICENSE = "SemiAnalysis public GPU pricing index page; attribution required"
 
 
 def _get_json(url: str) -> tuple[dict[str, Any], bytes]:
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(request, timeout=30) as response:
-        raw = response.read()
-    return json.loads(raw), raw
+    def once() -> tuple[dict[str, Any], bytes]:
+        request = Request(url, headers={"User-Agent": USER_AGENT})
+        with urlopen(request, timeout=30) as response:
+            raw = response.read()
+        return json.loads(raw), raw
+
+    return retry_call(once, label=f"GET {url[:60]}")
 
 
 def _collect_ornn_ocpi() -> list[dict[str, Any]]:
@@ -69,23 +78,31 @@ def _collect_ornn_ocpi() -> list[dict[str, Any]]:
 
 
 def _collect_ornn_otpi() -> list[dict[str, Any]]:
-    payload, _ = _get_json(f"{ORNN_BASE}/otpi")
-    if not payload.get("success"):
-        raise ValueError("Ornn OTPI: unexpected response")
     rows: list[dict[str, Any]] = []
-    for point in payload.get("data") or []:
-        date_iso = str(point.get("date") or "")
-        lab = str(point.get("lab") or "")
-        value = point.get("indexPerMtok")
-        if len(date_iso) != 10 or not lab or not isinstance(value, (int, float)) or value <= 0:
-            continue
-        rows.append({
-            "date": date_iso,
-            "series": lab,
-            "indexValue": round(float(value), 6),
-            "unit": "USD/Mtok",
-            "basis": "realized_token_price",
-        })
+    seen: set[tuple[str, str]] = set()
+    for lab in ORNN_OTPI_LABS:
+        payload, _ = _get_json(f"{ORNN_BASE}/otpi/{lab}/index-history")
+        if not payload.get("success"):
+            raise ValueError(f"Ornn OTPI {lab}: unexpected response")
+        for point in payload.get("data") or []:
+            timestamp = str(point.get("timestamp") or point.get("date") or "")
+            value = point.get("index_value")
+            if value is None:
+                value = point.get("indexPerMtok")
+            if len(timestamp) < 10 or not isinstance(value, (int, float)) or value <= 0:
+                continue
+            date_iso = timestamp[:10]
+            key = (date_iso, lab)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({
+                "date": date_iso,
+                "series": lab,
+                "indexValue": round(float(value), 6),
+                "unit": "USD/Mtok",
+                "basis": "realized_token_price",
+            })
     if not rows:
         raise ValueError("Ornn OTPI returned no usable rows")
     return sorted(rows, key=lambda row: (row["date"], row["series"]))
@@ -209,7 +226,7 @@ def main() -> int:
         return {"composite": composite, "contract1y": contract}
 
     run("ornn_ocpi", ocpi, f"{ORNN_BASE}/gpu/*/index-history", ORNN_LICENSE)
-    run("ornn_otpi", otpi, f"{ORNN_BASE}/otpi", ORNN_LICENSE)
+    run("ornn_otpi", otpi, f"{ORNN_BASE}/otpi/*/index-history", ORNN_LICENSE)
     run("semianalysis_public", semi_all, SEMIANALYSIS_URL, SEMIANALYSIS_LICENSE)
 
     ok_sources = [name for name in sources if sources[name].get("status") == "fresh"]

@@ -24,13 +24,16 @@ from typing import Any, Dict, List, Optional, Sequence
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "html_dashboard"))
 
+from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload  # noqa: E402
 from gpu_landscape import full_landscape  # noqa: E402
 from index_freeze import INDEX_SNAPSHOT_DIR, apply_weekly_freezes  # noqa: E402
 
 
 DEFAULT_DATA = ROOT / "tracker_data" / "backfills" / "neocloud_provider_price_history.json"
+DEFAULT_ARCHIVE = ARCHIVE_ROOT / "neocloud"
 
 # Must stay in sync with _landscapeReceipt in build_time_series_dashboard.py.
 CSV_COLUMNS = [
@@ -78,7 +81,12 @@ def _js_cell(value: Any) -> str:
 
 
 def _load_rows(data_path: Path) -> List[Dict[str, Any]]:
-    payload = json.loads(Path(data_path).read_text(encoding="utf-8"))
+    if Path(data_path) == DEFAULT_DATA and (DEFAULT_ARCHIVE / "index.json").is_file():
+        payload = load_dataset_payload(archive_dir=DEFAULT_ARCHIVE, legacy_path=data_path)
+    elif Path(data_path).is_dir():
+        payload = load_dataset_payload(archive_dir=Path(data_path))
+    else:
+        payload = json.loads(Path(data_path).read_text(encoding="utf-8"))
     rows = payload.get("rows") if isinstance(payload, dict) else payload
     if not isinstance(rows, list) or not rows:
         raise ValueError(f"no rows found in {data_path}")
