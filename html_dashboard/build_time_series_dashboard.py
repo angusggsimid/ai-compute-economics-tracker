@@ -1932,7 +1932,12 @@ def build_slices(
     }
 
 
-def build_html(snapshot: dict[str, Any], *, inline_assets: bool = True) -> str:
+def build_html(
+    snapshot: dict[str, Any],
+    *,
+    inline_assets: bool = True,
+    data_script_version: str | None = None,
+) -> str:
     """Render the v3 unified monitor HTML from standalone web/ templates."""
     template = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     if inline_assets:
@@ -1942,7 +1947,7 @@ def build_html(snapshot: dict[str, Any], *, inline_assets: bool = True) -> str:
         story_js = (WEB_DIR / "story.js").read_text(encoding="utf-8")
         app_js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
         slices = build_slices(snapshot)
-        inline_json = json.dumps(slices, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        inline_json = json.dumps(slices, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
         styles_tag = f"<style>\n{css}\n</style>\n<style>\n{story_css}\n</style>"
         data_tag = f"<script>window.__INLINE_DATA__={inline_json};</script>"
         scripts_tag = (
@@ -1959,7 +1964,13 @@ def build_html(snapshot: dict[str, Any], *, inline_assets: bool = True) -> str:
             f'<link rel="stylesheet" href="assets/styles.css?v={_ver("styles.css")}">\n'
             f'<link rel="stylesheet" href="assets/story.css?v={_ver("story.css")}">'
         )
-        data_tag = ""
+        # Load dataset via classic <script src="assets/data.js?v=..."> so Vercel
+        # Deployment Protection / Safari ITP never blocks XHR fetch() on JSON slices.
+        data_tag = (
+            f'<script src="assets/data.js?v={data_script_version}"></script>'
+            if data_script_version
+            else ""
+        )
         scripts_tag = (
             f'<script src="assets/charts.js?v={_ver("charts.js")}"></script>\n'
             f'<script src="assets/story.js?v={_ver("story.js")}"></script>\n'
@@ -2095,8 +2106,24 @@ def write_public_site(
         freeze=freeze,
         snapshot_dir=snapshot_dir,
     )
+    # Emit external classic script bundle for data slices (immune to Vercel SSO / Safari fetch issues)
+    slices = build_slices(snapshot)
+    data_js_text = (
+        "window.__INLINE_DATA__="
+        + json.dumps(slices, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
+        + ";\n"
+    )
+    data_js_bytes = data_js_text.encode("utf-8")
+    data_js_path = assets_dir / "data.js"
+    data_js_path.write_bytes(data_js_bytes)
+    asset_files.append(str(data_js_path))
+    data_ver = hashlib.sha256(data_js_bytes).hexdigest()[:8]
+
     index_path = public_dir / "index.html"
-    index_path.write_text(build_html(snapshot, inline_assets=False), encoding="utf-8")
+    index_path.write_text(
+        build_html(snapshot, inline_assets=False, data_script_version=data_ver),
+        encoding="utf-8",
+    )
     return {
         "index": str(index_path),
         "assets": asset_files,

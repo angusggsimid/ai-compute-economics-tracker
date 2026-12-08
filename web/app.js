@@ -2789,18 +2789,30 @@
     window.addEventListener('scroll', hideTip, { passive: true });
   }
 
+  async function _fetchJsonStrict(url) {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    const ct = String(res.headers.get('content-type') || '');
+    if (!res.ok) {
+      throw new Error(`${url} 返回 HTTP ${res.status}`);
+    }
+    if (ct && !ct.includes('json') && !ct.includes('text/plain')) {
+      throw new Error(`${url} 返回非 JSON 内容 (${ct})，可能触发了平台鉴权拦截`);
+    }
+    return res.json();
+  }
+
   async function loadData() {
     if (window.__INLINE_DATA__) {
       STORE = window.__INLINE_DATA__;
       return;
     }
     const [summary, lineA, lineB, lineC, landscape, sandbox] = await Promise.all([
-      fetch('data/summary.json').then(r => r.json()),
-      fetch('data/line_a.json').then(r => r.json()),
-      fetch('data/line_b.json').then(r => r.json()),
-      fetch('data/line_c.json').then(r => r.json()),
-      fetch('data/landscape.json').then(r => r.json()),
-      fetch('data/sandbox.json').then(r => r.json()),
+      _fetchJsonStrict('./data/summary.json'),
+      _fetchJsonStrict('./data/line_a.json'),
+      _fetchJsonStrict('./data/line_b.json'),
+      _fetchJsonStrict('./data/line_c.json'),
+      _fetchJsonStrict('./data/landscape.json'),
+      _fetchJsonStrict('./data/sandbox.json'),
     ]);
     STORE = { summary, lineA, lineB, lineC, landscape, sandbox };
   }
