@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T07:32:58Z",
+  "generatedAt": "2026-12-13T13:13:30Z",
   "inputs": [
     "capex_official_history.json",
     "credit_financing.json",
@@ -23,7 +23,7 @@
   "clocks": [
     {
       "clock_id": "supply_price",
-      "stateBasis": "90D 跨层一致确认：B200、H100、H200 家族涨幅 ≥15%（无成交/综合层反向背离，≥2 家族达标）",
+      "stateBasis": "90D 跨层一致确认：B200、H200 家族涨幅 ≥15%（无成交/综合层反向背离，≥2 家族达标）；⚠ 跨层背离：H100 挂牌与成交方向相反，未计入确认",
       "title": "Supply Price",
       "natural_frequency": "daily",
       "state": "Confirmed",
@@ -38,7 +38,7 @@
         "挂牌层与成交层方向背离",
         "价格与深度方向矛盾"
       ],
-      "next_proof_point": "订单簿深度已积累 90 有效日（60D 对半变化 -3.0%）；关注跨层背离是否收敛。",
+      "next_proof_point": "订单簿深度已积累 91 有效日（60D 对半变化 -1.9%）；关注跨层背离是否收敛。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -88,57 +88,60 @@
         "looseningConfirmedFamilies": [],
         "intensifyingConfirmedFamilies": [
           "B200",
-          "H100",
           "H200"
         ],
-        "divergentFamilies": [],
-        "divergenceNotes": {},
+        "divergentFamilies": [
+          "H100"
+        ],
+        "divergenceNotes": {
+          "H100": "H100 跨层背离（semi:H100 +9.2% vs ornn:H100 SXM -4.4% vs neocloud:H100 +22.8%）"
+        },
         "frontierPanels": {
           "semi:B200": {
-            "days": 551,
-            "change30dPct": 9.82,
-            "change90dPct": 18.4
+            "days": 552,
+            "change30dPct": 7.69,
+            "change90dPct": 15.86
           },
           "semi:H100": {
-            "days": 1158,
+            "days": 1159,
             "change30dPct": 1.71,
-            "change90dPct": 8.21
+            "change90dPct": 9.17
           },
           "ornn:B200": {
-            "days": 202,
-            "change30dPct": -5.93,
-            "change90dPct": 11.02
+            "days": 203,
+            "change30dPct": -5.83,
+            "change90dPct": 9.18
           },
           "ornn:H100 SXM": {
-            "days": 202,
-            "change30dPct": 1.03,
-            "change90dPct": 2.45
+            "days": 203,
+            "change30dPct": -3.11,
+            "change90dPct": -4.44
           },
           "ornn:H200": {
-            "days": 202,
-            "change30dPct": 6.68,
-            "change90dPct": 31.53
+            "days": 203,
+            "change30dPct": -0.5,
+            "change90dPct": 20.36
           },
           "neocloud:B200": {
-            "days": 149,
+            "days": 150,
             "change30dPct": 5.15,
             "change90dPct": 34.38
           },
           "neocloud:H100": {
-            "days": 149,
-            "change30dPct": 12.83,
-            "change90dPct": 20.94
+            "days": 150,
+            "change30dPct": 14.58,
+            "change90dPct": 22.81
           },
           "neocloud:H200": {
-            "days": 149,
+            "days": 150,
             "change30dPct": 3.16,
-            "change90dPct": 19.94
+            "change90dPct": 19.34
           }
         },
         "depth": {
-          "depthValidDates": 90,
-          "depthLatestTotalOffers": 341,
-          "depthGrowthPct": -2.97,
+          "depthValidDates": 91,
+          "depthLatestTotalOffers": 334,
+          "depthGrowthPct": -1.9,
           "depthWindowDays": 60
         },
         "h100Contract1yBands": [
@@ -178,7 +181,7 @@
     },
     {
       "clock_id": "capacity",
-      "stateBasis": "订单簿已积累 90 个有效日（≥10 达标，60D 深度变化 -3.0%）；未触发 ±25% 拐点阈值；最新 offers 341",
+      "stateBasis": "订单簿已积累 91 个有效日（≥10 达标，60D 深度变化 -1.9%）；未触发 ±25% 拐点阈值；最新 offers 334",
       "title": "Capacity & Utilization",
       "natural_frequency": "daily",
       "state": "Trend",
@@ -192,7 +195,7 @@
         "单一来源驱动",
         "GPU 构成漂移"
       ],
-      "next_proof_point": "已满 90 有效日（当前 60D 对半变化 -3.0%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。",
+      "next_proof_point": "已满 91 有效日（当前 60D 对半变化 -1.9%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。",
       "watch": {
         "loosening": {
           "triggered": false,
@@ -234,17 +237,17 @@
         }
       },
       "metrics": {
-        "depthValidDates": 90,
-        "latestTotalOffers": 341,
-        "depthGrowthPct": -2.97,
+        "depthValidDates": 91,
+        "latestTotalOffers": 334,
+        "depthGrowthPct": -1.9,
         "expandingFamilies": [
           "B300"
         ],
         "shrinkingFamilies": [
           "MI300X"
         ],
-        "latestGpuCapacity": 10034,
-        "providerSnapshotRows": 53482,
+        "latestGpuCapacity": 10058,
+        "providerSnapshotRows": 53966,
         "providersCovered": 43
       },
       "blockers": [],
@@ -293,16 +296,16 @@
       "metrics": {
         "completeWeeks": 51,
         "latestWeeklyTokens": 234735572086484.0,
-        "recentPriceCutModels": 58,
-        "recentPriceHikeModels": 61,
+        "recentPriceCutModels": 59,
+        "recentPriceHikeModels": 62,
         "recentPriceNetBreadth": 3,
         "otpiLabsCovered": 4,
-        "otpiLatestDate": "2026-12-11",
+        "otpiLatestDate": "2026-12-12",
         "otpiChange30dByLab": {
-          "anthropic": -8.49,
-          "deepseek": -10.0,
-          "google": 4.8,
-          "openai": -1.3
+          "anthropic": -22.38,
+          "deepseek": -19.37,
+          "google": 0.16,
+          "openai": -19.6
         }
       },
       "blockers": [
@@ -437,13 +440,18 @@
     "items": [
       {
         "clock": "Supply Price",
+        "kind": "divergence",
+        "text": "新增跨层背离：H100 挂牌与成交层方向相反"
+      },
+      {
+        "clock": "Supply Price",
         "kind": "panel_move",
-        "text": "价格动量显著变化：neocloud:H100 30D +5.4%→+12.8%；neocloud:H200 30D +9.0%→+3.2%；ornn:B200 30D -10.7%→-5.9%"
+        "text": "价格动量显著变化：neocloud:H100 30D +5.4%→+14.6%；neocloud:H200 30D +9.0%→+3.2%；ornn:B200 30D -10.7%→-5.8%"
       },
       {
         "clock": "Capacity",
         "kind": "depth_move",
-        "text": "在架订单簿 offers：377 → 341（-9.5%）"
+        "text": "在架订单簿 offers：377 → 334（-11.4%）"
       }
     ]
   }
