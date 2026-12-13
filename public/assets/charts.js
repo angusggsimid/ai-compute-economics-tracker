@@ -152,6 +152,66 @@
     container.innerHTML = `<div class="chart-empty">${esc(message || '暂无可绘制数据')}</div>`;
   }
 
+  function inferYTitle(cfg) {
+    if (cfg && cfg.yTitle) return cfg.yTitle;
+    const p = (cfg && cfg.prefix) || '';
+    const s = (cfg && cfg.suffix) || '';
+    if (p === '$' && s === '/hr') return '纵轴：算力价格 ($/卡·小时)';
+    if (p === '$' && s === '/1M') return '纵轴：Token 价格 ($/百万)';
+    if (p === '$' && s === 'B') return '纵轴：金额 (十亿美元 $B)';
+    if (p === '$' && s === 'M') return '纵轴：估算周消费 (百万美元 $M)';
+    if (s === '%') return '纵轴：百分比 (%)';
+    if (s === ' GW' || s === 'GW') return '纵轴：电力功率 (GW)';
+    if (s === 'T') return '纵轴：周用量 (万亿 Tokens)';
+    if (s === 'x' || s === '倍') return '纵轴：倍数 (×)';
+    if (s === '天') return '纵轴：周转天数 (天)';
+    if (s === '个月') return '纵轴：回本周期 (个月)';
+    return '';
+  }
+
+  function inferFrequency(dates) {
+    if (!dates || dates.length < 2) return '';
+    const sample = String(dates[dates.length - 1] || '');
+    if (/^\d{2,4}-?Q[1-4]$/i.test(sample)) return '季频';
+    if (/^\d{4}-\d{2}$/.test(sample)) return '月频';
+    const d0 = parseDateMs(dates[0]);
+    const d1 = parseDateMs(dates[dates.length - 1]);
+    if (Number.isFinite(d0) && Number.isFinite(d1) && dates.length >= 3) {
+      const avgDays = (d1 - d0) / 86400000 / Math.max(1, dates.length - 1);
+      if (avgDays <= 3.5) return '日频';
+      if (avgDays <= 11) return '周频';
+      if (avgDays <= 45) return '月频';
+      return '季频';
+    }
+    return '';
+  }
+
+  function renderChartMeta(container, cfg, dates) {
+    const yTitle = inferYTitle(cfg);
+    const ratioFormula = (cfg && cfg.ratioFormula) || '';
+    const meta = (cfg && cfg.meta) || {};
+    const kind = meta.kind || '';
+    const freq = meta.freq || inferFrequency(dates);
+    const span = meta.span || (dates && dates.length >= 2 ? `${dates[0]} 至 ${dates[dates.length - 1]}` : (dates && dates.length === 1 ? String(dates[0]) : ''));
+    if (!yTitle && !ratioFormula && !kind && !freq && !span) return null;
+
+    const kindCls = kind === '实测' ? 'ev-measured' : (kind === '推算' ? 'ev-estimated' : (kind === '判断' ? 'ev-judgment' : ''));
+    const kindHtml = kind ? `<span class="ev-badge ${kindCls}">${esc(kind)}</span>` : '';
+    const leftParts = [];
+    if (yTitle) leftParts.push(`<span class="cm-ytitle">${esc(yTitle)}</span>`);
+    if (ratioFormula) leftParts.push(`<span class="cm-formula">${esc(ratioFormula)}</span>`);
+    const rightParts = [];
+    if (kindHtml) rightParts.push(kindHtml);
+    const timeText = [freq, span].filter(Boolean).join(' · ');
+    if (timeText) rightParts.push(`<span class="cm-span">${esc(timeText)}</span>`);
+
+    const div = document.createElement('div');
+    div.className = 'chart-meta-bar';
+    div.innerHTML = `<span class="cm-left">${leftParts.join('')}</span><span class="cm-right">${rightParts.join('')}</span>`;
+    container.appendChild(div);
+    return div;
+  }
+
   function renderLegend(container, items) {
     if (!items || !items.length) return null;
     const div = document.createElement('div');
@@ -170,26 +230,34 @@
     return { w, h, m: { top: 12, right: 16, bottom: 26, left: 52 } };
   }
 
-  function drawRefLines(svg, refLines, m, w, yOf, yLo, yHi) {
+  function drawRefLines(svg, refLines, m, w, yOf, yLo, yHi, opts) {
     if (!refLines || !refLines.length) return;
+    const mode = (opts && opts.mode) || 'both';
+    const endLabelsActive = Boolean(opts && opts.endLabelsActive);
     for (const rl of refLines) {
       if (rl.value == null || !Number.isFinite(rl.value)) continue;
       if (rl.value < yLo - 1e-9 || rl.value > yHi + 1e-9) continue;
       const y = yOf(rl.value);
       const col = rl.color || '#9e2a2b';
-      svg.appendChild(elSvg('line', {
-        x1: m.left, x2: w - m.right, y1: y, y2: y,
-        stroke: col, 'stroke-width': 1.3,
-        'stroke-dasharray': rl.dashed === false ? null : '5 3',
-        opacity: 0.85,
-      }));
-      if (rl.label) {
-        const alignLeft = rl.align === 'left';
+      if (mode !== 'labels') {
+        svg.appendChild(elSvg('line', {
+          x1: m.left, x2: w - m.right, y1: y, y2: y,
+          stroke: col, 'stroke-width': 1.3,
+          'stroke-dasharray': rl.dashed === false ? null : '5 3',
+          opacity: 0.85,
+        }));
+      }
+      if (mode !== 'lines' && rl.label) {
+        const alignLeft = rl.align === 'left' || (endLabelsActive && rl.align !== 'right');
         svg.appendChild(elSvg('text', {
           x: alignLeft ? m.left + 6 : w - m.right - 2,
           y: Math.max(m.top + 10, y - 4),
           'text-anchor': alignLeft ? 'start' : 'end', fill: col,
           'font-size': 10, 'font-weight': 600, 'font-family': 'var(--font-mono)',
+          'paint-order': 'stroke',
+          stroke: '#fbf8f1',
+          'stroke-width': 3,
+          'stroke-linejoin': 'round',
         }, rl.label));
       }
     }
@@ -369,12 +437,12 @@
     const { w, h, m, pw, ph, minMs, maxMs, xOf, yOf, useLog, defsHolder, uid } = ctx;
     const bounds = {
       xMin: Math.max(4, m.left - 8),
-      xMax: w - 4,
+      xMax: ctx.endLabelsActive ? (m.left + pw) : (w - 4),
       yMin: 2,
       yMax: m.top + ph - 2,
     };
     const fontSize = w < 440 ? 9.4 : 10.4;
-    const placedBoxes = [];
+    const placedBoxes = (ctx.reservedBoxes || []).slice();
 
     // Draw span/arc callouts first, then point callouts on top
     const spans = callouts.filter(c => c && c.type === 'span');
@@ -593,9 +661,190 @@
     }
   }
 
+  function shortenSeriesName(s) {
+    if (s && s.endLabel != null && String(s.endLabel).trim() !== '') {
+      return String(s.endLabel).trim();
+    }
+    let name = String((s && s.name) || '').trim();
+    if (!name) return '';
+    // Strip trailing parenthetical qualifiers such as " (%)", "（$/hr）", " (同频)"
+    name = name.replace(/\s*[\(（][^)）]*[\)）]\s*$/g, '').trim();
+    // Trim redundant trailing unit tokens when value already carries the unit
+    const stripped = name.replace(/\s*(?:\$\/hr|\$\/1M|%|GW|OAS)$/i, '').trim();
+    return stripped || name;
+  }
+
+  function fmtEndVal(v, cfg, showSign) {
+    if (v == null || !Number.isFinite(Number(v))) return '—';
+    const num = Number(v);
+    let d;
+    if (cfg && cfg.endLabelDecimals != null) {
+      d = cfg.endLabelDecimals;
+    } else if (cfg && cfg.decimals != null) {
+      d = cfg.decimals;
+    } else if (Math.abs(num) >= 100) {
+      d = 1;
+    } else if (Math.abs(num) > 0 && Math.abs(num) < 0.1) {
+      d = 3;
+    } else {
+      d = 2;
+    }
+    const p = (cfg && cfg.prefix) || '';
+    let s = (cfg && cfg.suffix) || '';
+    // Keep end labels concise when '$' prefix + Y-axis already clarify '/hr' or '/1M'
+    if (!(cfg && cfg.endLabelKeepSuffix) && p === '$' && (s === '/hr' || s === '/1M')) {
+      s = '';
+    }
+    const sign = num < 0 ? '-' : (showSign && num > 0 ? '+' : '');
+    return `${sign}${p}${Math.abs(num).toFixed(d)}${s}`;
+  }
+
+  function resolveVerticalCollisions(items, minGap, yMin, yMax) {
+    const n = items.length;
+    if (!n) return [];
+    const sorted = items.slice().sort((a, b) => (a.rawY - b.rawY) || (a.idx - b.idx));
+    const span = Math.max(0, yMax - yMin);
+    const gap = n > 1 ? Math.min(minGap, span / (n - 1)) : 0;
+
+    // Pool Adjacent Violators: deterministic minimum-displacement relaxation
+    const blocks = [];
+    for (let i = 0; i < n; i++) {
+      const z = sorted[i].rawY - i * gap;
+      blocks.push({ start: i, end: i, sum: z, count: 1 });
+      while (blocks.length >= 2) {
+        const cur = blocks[blocks.length - 1];
+        const prev = blocks[blocks.length - 2];
+        if (prev.sum / prev.count > cur.sum / cur.count) {
+          prev.end = cur.end;
+          prev.sum += cur.sum;
+          prev.count += cur.count;
+          blocks.pop();
+        } else {
+          break;
+        }
+      }
+    }
+    for (const blk of blocks) {
+      const mean = blk.sum / blk.count;
+      for (let i = blk.start; i <= blk.end; i++) {
+        sorted[i].y = mean + i * gap;
+      }
+    }
+
+    // Strict bounds clamping preserving >= gap vertical separation
+    if (sorted[0].y < yMin) {
+      sorted[0].y = yMin;
+      for (let i = 1; i < n; i++) {
+        if (sorted[i].y < sorted[i - 1].y + gap) sorted[i].y = sorted[i - 1].y + gap;
+      }
+    }
+    if (sorted[n - 1].y > yMax) {
+      sorted[n - 1].y = yMax;
+      for (let i = n - 2; i >= 0; i--) {
+        if (sorted[i].y > sorted[i + 1].y - gap) sorted[i].y = sorted[i + 1].y - gap;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      sorted[i].y = clamp(sorted[i].y, yMin, yMax);
+    }
+    return sorted;
+  }
+
+  function drawEndLabels(svg, endItems, ctx) {
+    if (!endItems || !endItems.length) return;
+    const { w, m, pw, ph, endFont } = ctx;
+    const yMin = m.top + 6;
+    const yMax = Math.max(yMin, m.top + ph - 4);
+    const placed = resolveVerticalCollisions(endItems, 14, yMin, yMax);
+    const labelStartX = m.left + pw + 10;
+    const availW = Math.max(36, (w - 4) - labelStartX);
+    const g = elSvg('g', { class: 'chart-end-labels' });
+
+    for (const it of placed) {
+      if (!Number.isFinite(it.lastX) || !Number.isFinite(it.rawY) || !Number.isFinite(it.y)) continue;
+      const dy = Math.abs(it.y - it.rawY);
+      const dx = (labelStartX - 3.5) - (it.lastX + 4.2);
+
+      // Subtle hairline leader when vertically shifted > 4px or series ends before plot right edge
+      if (dy > 4 || dx > 8) {
+        const sx = it.lastX + 4.2;
+        const sy = it.rawY;
+        const ex = labelStartX - 3.5;
+        const ey = it.y;
+        const isLongLag = (m.left + pw) - it.lastX > pw * 0.35;
+        let pathD;
+        if (ex - sx > 10) {
+          const elbow1 = sx + Math.min(4, (ex - sx) * 0.3);
+          const elbow2 = ex - Math.min(4, (ex - sx) * 0.3);
+          pathD = `M${sx.toFixed(1)},${sy.toFixed(1)} L${elbow1.toFixed(1)},${sy.toFixed(1)} L${elbow2.toFixed(1)},${ey.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
+        } else {
+          pathD = `M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
+        }
+        g.appendChild(elSvg('path', {
+          d: pathD,
+          fill: 'none',
+          stroke: it.color,
+          'stroke-width': isLongLag ? 0.9 : 1,
+          'stroke-dasharray': isLongLag ? '2 3' : null,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: isLongLag ? 0.38 : 0.55,
+        }));
+      }
+
+      // Crisp endpoint dot sitting above lines
+      g.appendChild(elSvg('circle', {
+        cx: it.lastX.toFixed(1),
+        cy: it.rawY.toFixed(1),
+        r: 3.6,
+        fill: it.color,
+        stroke: '#fbf9f4',
+        'stroke-width': 1.4,
+      }));
+
+      // Keep numeric value intact; truncate only the series prefix if tight against SVG right edge
+      const valStr = it.valText || '';
+      const valW = estimateTextWidth((it.shortName ? ' ' : '') + valStr, endFont) * 1.07;
+      const maxNameW = Math.max(0, availW - valW);
+      let displayName = it.shortName || '';
+      if (displayName && estimateTextWidth(displayName, endFont) * 1.06 > maxNameW) {
+        displayName = maxNameW >= endFont * 2.1
+          ? truncateToWidth(displayName, maxNameW / 1.06, endFont)
+          : '';
+      }
+
+      const txt = elSvg('text', {
+        x: labelStartX.toFixed(1),
+        y: (it.y + 3.4).toFixed(1),
+        'text-anchor': 'start',
+        fill: it.color,
+        'font-size': endFont,
+        'paint-order': 'stroke',
+        stroke: 'rgba(251, 249, 244, 0.92)',
+        'stroke-width': 2.6,
+        'stroke-linejoin': 'round',
+        class: 'chart-end-label',
+      });
+      if (displayName) {
+        txt.appendChild(elSvg('tspan', {
+          'font-family': 'var(--font-sans)',
+          'font-weight': 600,
+        }, `${displayName} `));
+      }
+      txt.appendChild(elSvg('tspan', {
+        'font-family': 'var(--font-mono)',
+        'font-weight': 700,
+      }, valStr));
+      g.appendChild(txt);
+    }
+
+    svg.appendChild(g);
+  }
+
   /**
    * Multi-series date-axis line chart with optional log10 Y-axis, hard gap breaks,
-   * gap bridging, shaded bands, horizontal reference lines, event pins, and hover crosshair.
+   * gap bridging, shaded bands, horizontal reference lines, danger zones (below/above),
+   * direct right-hand endLabels, event pins, editorial callouts, and hover crosshair.
    */
   function renderLineChart(container, cfg) {
     if (!container) return;
@@ -606,13 +855,22 @@
       return;
     }
 
+    const preDatesSet = new Set();
+    for (const s of seriesList) {
+      for (const pt of s.points) {
+        if (pt && pt.value != null && Number.isFinite(pt.value) && pt.date) preDatesSet.add(pt.date);
+      }
+    }
+    const preDates = Array.from(preDatesSet).sort((a, b) => parseDateMs(a) - parseDateMs(b));
+    const metaEl = renderChartMeta(container, cfg, preDates);
     const legendItems = seriesList.map((s, i) => ({
       label: s.name,
       color: s.color || PALETTE[i % PALETTE.length],
       dashed: Boolean(s.dashed),
     }));
     const legendEl = renderLegend(container, legendItems);
-    const { w, h, m } = chartBox(container, legendEl ? legendEl.offsetHeight + 6 : 0);
+    const headerH = (metaEl ? metaEl.offsetHeight + 4 : 0) + (legendEl ? legendEl.offsetHeight + 6 : 0);
+    const { w, h, m } = chartBox(container, headerH);
     if (cfg.callouts && cfg.callouts.length) m.top = 18;
     const ph = h - m.top - m.bottom;
 
@@ -658,12 +916,15 @@
         }
       }
     }
-    const dz = cfg.dangerZoneBelow && Number.isFinite(Number(cfg.dangerZoneBelow.value))
+    const rawDzVal = cfg.dangerZoneBelow
+      ? (cfg.dangerZoneBelow.value != null ? cfg.dangerZoneBelow.value : cfg.dangerZoneBelow.threshold)
+      : null;
+    const dz = (rawDzVal != null && rawDzVal !== '' && typeof rawDzVal !== 'boolean' && Number.isFinite(Number(rawDzVal)))
       ? {
-          value: Number(cfg.dangerZoneBelow.value),
+          value: Number(rawDzVal),
           fill: cfg.dangerZoneBelow.fill || 'rgba(158, 42, 43, 0.085)',
           label: cfg.dangerZoneBelow.label || '',
-          labelColor: cfg.dangerZoneBelow.labelColor || '#9e2a2b',
+          labelColor: cfg.dangerZoneBelow.labelColor || cfg.dangerZoneBelow.color || '#9e2a2b',
           includeInDomain: cfg.dangerZoneBelow.includeInDomain !== false,
         }
       : null;
@@ -672,6 +933,25 @@
       if (dz.value < minY) minY = dz.value;
       if (dz.value > maxY) maxY = dz.value;
     }
+
+    const rawDzaVal = cfg.dangerZoneAbove
+      ? (cfg.dangerZoneAbove.threshold != null ? cfg.dangerZoneAbove.threshold : cfg.dangerZoneAbove.value)
+      : null;
+    const dza = (rawDzaVal != null && rawDzaVal !== '' && typeof rawDzaVal !== 'boolean' && Number.isFinite(Number(rawDzaVal)))
+      ? {
+          threshold: Number(rawDzaVal),
+          fill: cfg.dangerZoneAbove.fill || 'rgba(158, 42, 43, 0.08)',
+          label: cfg.dangerZoneAbove.label || '',
+          color: cfg.dangerZoneAbove.color || cfg.dangerZoneAbove.labelColor || '#9e2a2b',
+          includeInDomain: cfg.dangerZoneAbove.includeInDomain !== false,
+        }
+      : null;
+    if (dza && dza.includeInDomain) {
+      if (dza.threshold <= 0) hasNonPositive = true;
+      if (dza.threshold < minY) minY = dza.threshold;
+      if (dza.threshold > maxY) maxY = dza.threshold;
+    }
+
     if (!allDates.size || !Number.isFinite(minY)) {
       renderEmpty(container, cfg.emptyText || '当前窗口暂无有效数值');
       return;
@@ -695,6 +975,12 @@
         ticks.sort((a, b) => a - b);
       }
     }
+    if (dza && !useLog && dza.threshold >= ticks[0] - 1e-9 && dza.threshold <= ticks[ticks.length - 1] + 1e-9) {
+      if (!ticks.some(t => Math.abs(t - dza.threshold) < 1e-6)) {
+        ticks.push(dza.threshold);
+        ticks.sort((a, b) => a - b);
+      }
+    }
     const yLo = ticks[0];
     const yHi = ticks[ticks.length - 1];
     const yTickLbl = tv => (useLog
@@ -707,7 +993,61 @@
       if (wEst > maxTickW) maxTickW = wEst;
     }
     m.left = Math.min(Math.floor(w * 0.32), Math.max(m.left, Math.ceil(maxTickW + 14)));
-    const pw = w - m.left - m.right;
+
+    // Opt-in direct right-hand end labels (skipped on narrow/mobile viewports < 460px)
+    const showEndLabels = Boolean(cfg.endLabels) && w >= 460;
+    const endFont = w < 560 ? 10 : 10.6;
+    const endLabelSigned = cfg.endLabelsSigned != null
+      ? Boolean(cfg.endLabelsSigned)
+      : (Boolean(cfg.zeroLine) || (!useLog && yLo < 0 && yHi > 0));
+    const endLabelCandidates = [];
+    if (showEndLabels) {
+      const maxEndSeries = (cfg.endLabels && typeof cfg.endLabels === 'object' && Number.isFinite(Number(cfg.endLabels.maxSeries)))
+        ? clamp(Math.round(Number(cfg.endLabels.maxSeries)), 1, 8)
+        : 6;
+      let maxEndW = 0;
+      for (let idx = 0; idx < seriesList.length && endLabelCandidates.length < maxEndSeries; idx++) {
+        const s = seriesList[idx];
+        const validPts = s.points
+          .filter(p => p && p.date && p.value != null && Number.isFinite(Number(p.value))
+            && Number.isFinite(parseDateMs(p.date)) && (!useLog || Number(p.value) > 0))
+          .slice()
+          .sort((a, b) => parseDateMs(a.date) - parseDateMs(b.date));
+        if (!validPts.length) continue;
+        const last = validPts[validPts.length - 1];
+        const lastVal = Number(last.value);
+        const shortName = shortenSeriesName(s);
+        const valText = s.endValue != null
+          ? String(s.endValue)
+          : (typeof cfg.endLabelFormatter === 'function'
+            ? String(cfg.endLabelFormatter(lastVal, s))
+            : fmtEndVal(lastVal, cfg, endLabelSigned));
+        const combinedW = estimateTextWidth(shortName ? `${shortName} ${valText}` : valText, endFont) * 1.07;
+        if (combinedW > maxEndW) maxEndW = combinedW;
+        endLabelCandidates.push({
+          idx,
+          series: s,
+          color: s.color || PALETTE[idx % PALETTE.length],
+          lastDate: last.date,
+          lastVal,
+          shortName,
+          valText,
+        });
+      }
+      if (endLabelCandidates.length) {
+        const minRight = 112;
+        const maxRightCap = (cfg.endLabels && typeof cfg.endLabels === 'object' && Number.isFinite(Number(cfg.endLabels.maxRight)))
+          ? Number(cfg.endLabels.maxRight)
+          : 176;
+        const maxRight = Math.max(
+          minRight,
+          Math.min(maxRightCap, Math.floor(w * 0.28), Math.floor(w - m.left - Math.max(200, w * 0.50)))
+        );
+        m.right = clamp(Math.max(m.right, Math.ceil(maxEndW + 20)), minRight, maxRight);
+      }
+    }
+    const endLabelsActive = showEndLabels && endLabelCandidates.length > 0;
+    const pw = Math.max(40, w - m.left - m.right);
 
     const sortedDates = Array.from(allDates).sort((a, b) => parseDateMs(a) - parseDateMs(b));
     const minMs = parseDateMs(sortedDates[0]);
@@ -744,25 +1084,83 @@
       }
     }
 
+    // Optional dangerZoneAbove shaded rect (drawn behind gridlines & series)
+    let dzaBotY = null;
+    let dzaLineY = null;
+    let dzaHeight = 0;
+    if (dza && dza.threshold >= yLo - 1e-9 && dza.threshold <= yHi + 1e-9) {
+      dzaLineY = yOf(dza.threshold);
+    }
+    if (dza && dza.threshold < yHi - 1e-9) {
+      const clampedVal = Math.max(dza.threshold, yLo);
+      dzaBotY = yOf(clampedVal);
+      dzaHeight = Math.max(0, dzaBotY - m.top);
+      if (dzaHeight >= 1) {
+        svg.appendChild(elSvg('rect', {
+          x: m.left,
+          y: m.top.toFixed(1),
+          width: pw,
+          height: dzaHeight.toFixed(1),
+          fill: dza.fill,
+        }));
+      }
+    }
+
     // Gridlines + Y labels
     for (const tv of ticks) {
       const y = yOf(tv);
       const isDz = Boolean(dz && !useLog && Math.abs(tv - dz.value) < 1e-6);
+      const isDza = Boolean(dza && !useLog && Math.abs(tv - dza.threshold) < 1e-6);
       const isZero = !useLog && cfg.zeroLine && Math.abs(tv) < 1e-9;
+      const isBase = Math.abs(tv - yLo) < 1e-9;
+      const highlightDz = isDz && dzHeight >= 1;
+      const highlightDza = isDza && dzaHeight >= 1;
+
+      let strokeCol = isBase ? '#cfc6b6' : '#e6dfd1';
+      let strokeW = isBase ? 1.05 : 0.9;
+      let strokeDash = null;
+      let strokeOp = isBase ? 0.95 : 0.92;
+      if (highlightDza) {
+        strokeCol = dza.color;
+        strokeW = 1.3;
+        strokeDash = '5 3';
+        strokeOp = 0.72;
+      } else if (highlightDz) {
+        strokeCol = 'rgba(158, 42, 43, 0.62)';
+        strokeW = 1.25;
+        strokeDash = '4 3';
+        strokeOp = 1;
+      } else if (isZero) {
+        strokeCol = '#948c7e';
+        strokeW = 1.2;
+        strokeDash = '4 3';
+        strokeOp = 1;
+      }
+
       svg.appendChild(elSvg('line', {
         x1: m.left, x2: w - m.right, y1: y, y2: y,
-        stroke: isDz && dzHeight >= 1 ? 'rgba(158, 42, 43, 0.55)' : (isZero ? '#999183' : '#e2dacb'),
-        'stroke-width': (isDz || isZero) ? 1.25 : 1,
-        'stroke-dasharray': (isDz || isZero) ? '4 3' : null,
+        stroke: strokeCol,
+        'stroke-width': strokeW,
+        'stroke-dasharray': strokeDash,
+        opacity: strokeOp,
       }));
-      if (dz && !isDz && dzTopY != null && Math.abs(y - dzTopY) < 13) continue;
+      if (dz && !isDz && dzTopY != null && dzHeight >= 1 && Math.abs(y - dzTopY) < 13) continue;
+      if (dza && !isDza && dzaLineY != null && dzaHeight >= 1 && Math.abs(y - dzaLineY) < 13) continue;
       const lbl = yTickLbl(tv);
       svg.appendChild(elSvg('text', {
         x: m.left - 7, y: y + 3.5, 'text-anchor': 'end',
-        fill: isDz && dzHeight >= 1 ? dz.labelColor : '#575146',
-        'font-weight': isDz && dzHeight >= 1 ? 700 : null,
+        fill: highlightDza ? dza.color : (highlightDz ? dz.labelColor : '#575146'),
+        'font-weight': (highlightDza || highlightDz) ? 700 : null,
         'font-size': 11.5, 'font-family': 'var(--font-mono)',
       }, lbl));
+    }
+
+    // Crisp dashed threshold line for dangerZoneAbove on log scales (where threshold is not in log ticks)
+    if (dza && useLog && dzaHeight >= 1 && dzaBotY != null && dza.threshold > yLo) {
+      svg.appendChild(elSvg('line', {
+        x1: m.left, x2: w - m.right, y1: dzaBotY.toFixed(1), y2: dzaBotY.toFixed(1),
+        stroke: dza.color, 'stroke-width': 1.3, 'stroke-dasharray': '5 3', opacity: 0.72,
+      }));
     }
 
     // X ticks (collision-free spacing based on available plot width)
@@ -782,13 +1180,23 @@
       }, d.length === 10 ? d.slice(2) : d));
     }
 
-    // Optional industry event vertical lines + collision-free short top labels
+    // Reserve top-left span of dangerZoneAbove label so event labels never collide with it
+    const dzaFont = w < 440 ? 9.5 : 10.5;
+    let dzaLabelRightX = -Infinity;
+    if (dza && dza.label && dzaHeight >= 10) {
+      const maxDzaLblW = Math.max(80, pw - 16);
+      const dzaEstW = Math.min(maxDzaLblW, estimateTextWidth(dza.label, dzaFont));
+      dzaLabelRightX = m.left + 8 + dzaEstW + 10;
+    }
+
+    // Optional industry event vertical lines + collision-free short top labels (auto-flips left near right edge)
     if (cfg.events && cfg.events.length && sortedDates.length > 1) {
       const sortedEvs = cfg.events
         .map(ev => ({ ev, ms: parseDateMs(ev.date) }))
         .filter(x => Number.isFinite(x.ms) && x.ms >= minMs && x.ms <= maxMs)
         .sort((a, b) => a.ms - b.ms);
-      let lastEvLabelX = -Infinity;
+      let lastEvLabelEndX = -Infinity;
+      const evMaxRightX = m.left + pw - 2;
       for (const { ev, ms } of sortedEvs) {
         const x = m.left + ((ms - minMs) / spanMs) * pw;
         svg.appendChild(elSvg('line', {
@@ -796,14 +1204,33 @@
           stroke: 'rgba(184,93,25,0.40)', 'stroke-width': 1, 'stroke-dasharray': '3 3',
         }));
         const rawLbl = String(ev.shortLabel || ev.label || '').trim();
-        if (rawLbl && x - lastEvLabelX >= 92 && x < w - m.right - 22) {
-          const shortLbl = rawLbl.length > 12 ? rawLbl.slice(0, 12) : rawLbl;
+        if (!rawLbl) continue;
+        const shortLbl = rawLbl.length > 18 ? rawLbl.slice(0, 18) : rawLbl;
+        const lblW = estimateTextWidth(shortLbl, 9.5) * 1.06;
+        const minLeftX = Math.max(m.left + 4, dzaLabelRightX, lastEvLabelEndX + 10);
+        let placedX = null;
+        let anchor = 'start';
+        let endX = null;
+        if (x + 3 >= minLeftX && x + 3 + lblW <= evMaxRightX) {
+          placedX = x + 3;
+          anchor = 'start';
+          endX = x + 3 + lblW;
+        } else if (x - 3 - lblW >= minLeftX && x - 3 <= evMaxRightX) {
+          placedX = x - 3;
+          anchor = 'end';
+          endX = x - 3;
+        }
+        if (placedX != null) {
           svg.appendChild(elSvg('text', {
-            x: x + 3, y: m.top + 10, fill: '#9a4d12',
+            x: placedX.toFixed(1), y: m.top + 10, 'text-anchor': anchor, fill: '#9a4d12',
             'font-size': 9.5, 'font-weight': 600, 'font-family': 'var(--font-sans)',
-            opacity: 0.88,
+            'paint-order': 'stroke',
+            stroke: 'rgba(251, 249, 244, 0.90)',
+            'stroke-width': 2.4,
+            'stroke-linejoin': 'round',
+            opacity: 0.9,
           }, shortLbl));
-          lastEvLabelX = x;
+          lastEvLabelEndX = endX;
         }
       }
     }
@@ -841,8 +1268,8 @@
       }
     }
 
-    // Optional horizontal reference lines
-    drawRefLines(svg, cfg.refLines, m, w, yOf, yLo, yHi);
+    // Optional horizontal reference lines (dashed rules behind series; labels painted above series below)
+    drawRefLines(svg, cfg.refLines, m, w, yOf, yLo, yHi, { endLabelsActive, mode: 'lines' });
 
     // Series lines & gap breaks/bridges
     const pointOnly = Boolean(cfg.pointOnly) || sortedDates.length < 2;
@@ -933,6 +1360,9 @@
       }
     });
 
+    // Horizontal reference line labels painted above series curves with subtle warm-cream halo
+    drawRefLines(svg, cfg.refLines, m, w, yOf, yLo, yHi, { endLabelsActive, mode: 'labels' });
+
     // Optional provider composition annotations
     if (cfg.annotations && cfg.annotations.length) {
       for (const ann of cfg.annotations.slice(-4)) {
@@ -951,6 +1381,7 @@
     }
 
     // Optional dangerZoneBelow crisp inside label (anchored near bottom-left, clear of y=0 crossings)
+    const reservedBoxes = [];
     if (dz && dz.label && dzHeight >= 10) {
       const dzFont = w < 440 ? 9.5 : 10.5;
       const maxLblW = Math.max(80, pw - 16);
@@ -971,6 +1402,40 @@
         'stroke-width': 3.5,
         'stroke-linejoin': 'round',
       }, dzText));
+      reservedBoxes.push({
+        x: m.left + 6,
+        y: lblY - dzFont - 2,
+        width: estimateTextWidth(dzText, dzFont) + 6,
+        height: dzFont + 6,
+      });
+    }
+
+    // Optional dangerZoneAbove crisp inside label (anchored near top-left of upper danger band)
+    if (dza && dza.label && dzaHeight >= 10) {
+      const maxLblW = Math.max(80, pw - 16);
+      const dzaText = truncateToWidth(dza.label, maxLblW, dzaFont);
+      const lblY = dzaHeight >= 22
+        ? (m.top + 13)
+        : Math.min(dzaBotY - 3, m.top + Math.max(10.5, dzaHeight * 0.72));
+      svg.appendChild(elSvg('text', {
+        x: m.left + 8,
+        y: lblY.toFixed(1),
+        'text-anchor': 'start',
+        fill: dza.color,
+        'font-size': dzaFont,
+        'font-weight': 700,
+        'font-family': 'var(--font-sans)',
+        'paint-order': 'stroke',
+        stroke: 'rgba(251, 249, 244, 0.92)',
+        'stroke-width': 3.5,
+        'stroke-linejoin': 'round',
+      }, dzaText));
+      reservedBoxes.push({
+        x: m.left + 6,
+        y: lblY - dzaFont - 2,
+        width: estimateTextWidth(dzaText, dzaFont) + 6,
+        height: dzaFont + 6,
+      });
     }
 
     // Optional direct editorial callouts (point highlights + span arcs)
@@ -980,7 +1445,24 @@
         w, h, m, pw, ph, minMs, maxMs, xOf, yOf, useLog,
         defsHolder: { el: null, markers: {} },
         uid,
+        endLabelsActive,
+        reservedBoxes,
       });
+    }
+
+    // Optional direct right-hand end labels (collision-free FT / Economist direct labeling)
+    if (endLabelsActive) {
+      const endItems = endLabelCandidates
+        .map(c => ({
+          idx: c.idx,
+          color: c.color,
+          shortName: c.shortName,
+          valText: c.valText,
+          lastX: clamp(xOf(c.lastDate), m.left, m.left + pw),
+          rawY: clamp(yOf(c.lastVal), m.top, m.top + ph),
+        }))
+        .filter(c => Number.isFinite(c.lastX) && Number.isFinite(c.rawY));
+      drawEndLabels(svg, endItems, { w, m, pw, ph, endFont });
     }
 
     // Hover crosshair & overlay
@@ -1050,10 +1532,12 @@
       return;
     }
 
+    const metaEl = renderChartMeta(container, cfg, groups);
     const legendEl = renderLegend(container, series.map((s, i) => ({
       label: s.name, color: s.color || PALETTE[i % PALETTE.length], box: true,
     })));
-    const { w, h, m } = chartBox(container, legendEl ? legendEl.offsetHeight + 6 : 0);
+    const headerH = (metaEl ? metaEl.offsetHeight + 4 : 0) + (legendEl ? legendEl.offsetHeight + 6 : 0);
+    const { w, h, m } = chartBox(container, headerH);
     if (cfg.topCallout && cfg.topCallout.text) m.top = 28;
     const ph = h - m.top - m.bottom;
 
@@ -1190,10 +1674,12 @@
       return;
     }
 
+    const metaEl = renderChartMeta(container, cfg, groups);
     const legendEl = renderLegend(container, series.map((s, i) => ({
       label: s.name, color: s.color || PALETTE[i % PALETTE.length], box: true,
     })));
-    const { w, h, m } = chartBox(container, legendEl ? legendEl.offsetHeight + 6 : 0);
+    const headerH = (metaEl ? metaEl.offsetHeight + 4 : 0) + (legendEl ? legendEl.offsetHeight + 6 : 0);
+    const { w, h, m } = chartBox(container, headerH);
     if (cfg.topCallout && cfg.topCallout.text) m.top = 28;
     const ph = h - m.top - m.bottom;
 
@@ -1328,6 +1814,9 @@
       topCallout: cfg.topCallout,
       groupNotes: cfg.groupNotes,
       yMax: cfg.yMax,
+      yTitle: cfg.yTitle,
+      ratioFormula: cfg.ratioFormula,
+      meta: cfg.meta,
       emptyText: cfg.emptyText,
     });
   }
@@ -1365,7 +1854,12 @@
       events: cfg.events,
       refLines: cfg.refLines,
       dangerZoneBelow: cfg.dangerZoneBelow,
+      dangerZoneAbove: cfg.dangerZoneAbove,
+      endLabels: cfg.endLabels,
       callouts: cfg.callouts,
+      yTitle: cfg.yTitle,
+      ratioFormula: cfg.ratioFormula,
+      meta: cfg.meta,
       bridgeGaps: true,
     });
   }
@@ -1397,6 +1891,11 @@
     if (hasPositiveRental) {
       legendItems.push({ label: '按需租卡（翻正盈利）', color: rentalGainColor, box: true });
     }
+    renderChartMeta(container, {
+      yTitle: (cfg && cfg.yTitle) || '横轴：每卖 $1 Token 的净盈亏 ($)',
+      ratioFormula: (cfg && cfg.ratioFormula) || '口径：(API 含缓存收入 − 推理算力成本) ÷ API 收入',
+      meta: (cfg && cfg.meta) || { kind: '推算', freq: '周榜实测吞吐' },
+    }, []);
     renderLegend(container, legendItems);
 
     const w = Math.max(300, Math.floor(container.clientWidth || 640));

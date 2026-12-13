@@ -35,9 +35,10 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         return
 
 
-def _start_static_server(directory: Path) -> tuple[socketserver.TCPServer, int]:
+def _start_static_server(directory: Path) -> tuple[socketserver.ThreadingTCPServer, int]:
     handler = functools.partial(_QuietHandler, directory=str(directory))
-    server = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
+    server.daemon_threads = True
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -302,7 +303,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("line_a1_link_table_4_rows", page.locator("#a1-link-table tbody tr").count() == 4)
             record("line_a1_stocks_table_16_rows", page.locator("#a1-stocks-table tbody tr").count() == 16)
             # Instant custom hover tooltip for abbr.term (0ms delay, no native-title silence)
-            term_el = page.locator("#a1-link-table thead abbr.term").last
+            term_el = page.locator("#a1-link-table thead abbr.term").first
             term_el.scroll_into_view_if_needed()
             term_el.hover()
             tt_el = page.locator("#chart-tooltip")
@@ -341,7 +342,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             # -----------------------------------------------------------------
             # Layer 2B: Line B (Unified Tier 0 + B1..B5, Zero Duplicate KPI Row)
             # -----------------------------------------------------------------
-            record("line_b_unified_4_metrics", page.locator("#line-b-stance .pillar-chip").count() == 4 and page.locator("#line-b-head-badge .stance-state-pill.tone-watch").count() == 1 and page.locator("#line-b-kpis").count() == 0)
+            record("line_b_unified_4_metrics", page.locator("#line-b-stance .pillar-chip").count() == 4 and page.locator("#line-b-head-badge .stance-state-pill").count() == 1 and page.locator("#line-b-kpis").count() == 0)
 
             # B1: 5-card ladder click + On-Demand/Spot + 4 views (incl. Payback 60/70/80%) + 17-col CSV receipt
             ladder_btns = page.locator("#b1-ladder .ladder-card[data-b1-gpu]")
@@ -431,7 +432,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             # -----------------------------------------------------------------
             # Layer 2C: Line C (Unified Tier 0 + C1..C4b, Zero Duplicate KPI Row)
             # -----------------------------------------------------------------
-            record("line_c_unified_4_metrics", page.locator("#line-c-stance .pillar-chip").count() == 4 and page.locator("#line-c-head-badge .stance-state-pill.tone-watch").count() == 1 and page.locator("#line-c-kpis").count() == 0)
+            record("line_c_unified_4_metrics", page.locator("#line-c-stance .pillar-chip").count() == 4 and page.locator("#line-c-head-badge .stance-state-pill").count() == 1 and page.locator("#line-c-kpis").count() == 0)
 
             # C1: 90D / 105D / 6M* & Labs Log / Linear
             record("line_c1_scissors_90d", _visible_chart_has_svg(page, "#c1-chart"))
@@ -476,18 +477,57 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("line_c4a_model_select", _visible_chart_has_svg(page, "#model-basket-chart") and opt_count >= 2)
             page.click("#c4a-view-tabs button[data-view='revisions']")
 
-            # C4b: Macro Payback Bridge & ROI filter pills
+            # C4b: Macro Payback Bridge & ROI filter pills + C4c Isolated Ecosystem Proxy
             record("line_c4b_bridge_present", page.locator("#c4b-bridge").inner_text().strip() != "")
             for cat in ("cloud_ai", "saas_ai", "lab_arr", "all"):
                 page.click(f"#c4b-filter-tabs button[data-cat='{cat}']")
                 record(f"line_c4b_filter_{cat}", page.locator("#c4b-events-grid .event-card").count() >= 1)
+            page.click("#c4b-filter-tabs button[data-cat='eco_proxy']")
+            eco_banner = page.locator("#c4b-events-grid .eco-proxy-banner").inner_text()
+            record(
+                "line_c4c_eco_proxy_isolated",
+                "非收入" in eco_banner and page.locator("#c4b-events-grid tbody tr").count() >= 6,
+            )
+            page.click("#c4b-filter-tabs button[data-cat='all']")
 
-            # Layer 3: Cross-Clock Sandbox + Full Mode Seesaw Simulator + Global Controls
+            # B1 Frozen 2023-2025 historical anchor toggle (M5b)
+            page.click("#b1-show-history")
+            record("line_b1_frozen_history_seam", _visible_chart_has_svg(page, "#b1-trend-chart"))
+            page.click("#b1-show-history")
+
+            # B6 Marginal Credit Stress, Neocloud Debt & US Construction (M1)
+            record("line_b6_spreads_chart", _visible_chart_has_svg(page, "#b6-spreads-chart"))
+            record("line_b6_neocloud_debt_rows", page.locator("#b6-debt-table tbody tr").count() >= 4)
+            page.click("#b6-right-tabs button[data-tab='construction']")
+            record("line_b6_construction_chart", _visible_chart_has_svg(page, "#b6-construction-chart"))
+            page.click("#b6-right-tabs button[data-tab='debt']")
+
+            # M4 Transitions Audit Ledger
+            record(
+                "overview_transitions_ledger",
+                page.locator("#transitions-ledger-details tbody tr").count() >= 5,
+            )
+
+            # Layer 3: Cycle Fracture Cards (M3) + Cross-Clock Sandbox + Full Mode Seesaw Simulator
+            record("layer_3_fracture_cards_4", page.locator("#sandbox-fractures-slot .fracture-card").count() == 4)
             record("layer_3_sandbox_svg", _visible_chart_has_svg(page, "#sandbox-chart"))
             record(
                 "layer_3_full_seesaw_svg",
                 _visible_chart_has_svg(page, "#full-seesaw-slot .seesaw-svg", min_width=200.0),
             )
+            page.click("#sandbox-fractures-slot [data-fracture-id='F3'] [data-fracture-sandbox]")
+            record("layer_3_fracture_sandbox_link", _visible_chart_has_svg(page, "#sandbox-chart"))
+
+            # M2 Coverage & Provenance Slide-Over Drawer
+            page.click("footer [data-open-coverage]")
+            record("coverage_drawer_opens", page.locator("#coverage-drawer").is_visible() and page.locator("#coverage-drawer-body .cov-item").count() >= 10)
+            page.click("#coverage-drawer-tabs button[data-cov-tab='collectors']")
+            record("coverage_drawer_collectors_tab", page.locator("#coverage-drawer-body tbody tr").count() >= 14)
+            page.click("#coverage-drawer-tabs button[data-cov-tab='rejected']")
+            record("coverage_drawer_rejected_tab", page.locator("#coverage-drawer-body .cov-item").count() >= 4)
+            page.click("#coverage-close-btn")
+            record("coverage_drawer_closes", not page.locator("#coverage-drawer").is_visible())
+
             page.click("#window-presets button[data-days='90']")
             page.click("#toggle-events")
 
@@ -495,6 +535,20 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("http_zero_post_interaction_svg_nans", len(post_nans) == 0, json.dumps(post_nans))
             record("http_zero_console_errors", len(console_errors) == 0, "; ".join(console_errors[:5]))
             record("http_zero_page_errors", len(page_errors) == 0, "; ".join(page_errors[:5]))
+
+            # M4 URL Deep-Link Hydration Check
+            dpage = ctx.new_page()
+            sep = "&" if "?" in url else "?"
+            deep_url = f"{url}{sep}mode=full&b1=B200&b6t=construction&c4b=eco_proxy"
+            dpage.goto(deep_url, wait_until="networkidle", timeout=30000)
+            dpage.wait_for_selector("#b6-construction-chart svg", timeout=15000)
+            record(
+                "url_deeplink_hydrates_state",
+                dpage.evaluate("document.body.classList.contains('mode-full')")
+                and _visible_chart_has_svg(dpage, "#b6-construction-chart")
+                and dpage.locator("#c4b-events-grid .eco-proxy-banner").count() == 1,
+            )
+            dpage.close()
 
             ctx.close()
 
@@ -556,6 +610,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             record(
                 "standalone_file_uri_story_renders",
                 fpage.locator("#overview .pipe-stage").count() == 5
+                and fpage.locator("#story-briefing .fracture-card").count() == 4
                 and _visible_chart_has_svg(fpage, "#story-briefing [data-story-chart='scene1-volume']", min_width=200.0)
                 and _visible_chart_has_svg(fpage, "#story-briefing [data-story-chart='scene4-ledger']", min_width=200.0),
             )
@@ -567,6 +622,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                 _visible_chart_has_svg(fpage, "#a1-taiwan-chart")
                 and _visible_chart_has_svg(fpage, "#a5-mismatch-chart")
                 and _visible_chart_has_svg(fpage, "#b4b-chart")
+                and _visible_chart_has_svg(fpage, "#b6-spreads-chart")
                 and _visible_chart_has_svg(fpage, "#c1-chart")
                 and _visible_chart_has_svg(fpage, "#sandbox-chart"),
             )

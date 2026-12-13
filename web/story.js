@@ -1,8 +1,10 @@
 /* Interactive Visual Story Engine — AI Compute Economics Monitor v4
  * Exposes window.MonitorStory:
  *   - renderPipelineHero(container, store, callbacks)
+ *   - renderKillSwitchMeters(container, store)
  *   - renderStoryBriefing(container, store, charts, callbacks)
  *   - renderSeesawSimulator(container, store)
+ *   - renderFractureGrid(container, store, onInspect, opts)
  *
  * 100% live-data-driven from STORE (zero fabricated constants, zero undefined/NaN).
  * Broadsheet Editorial Discipline (FT / The Economist).
@@ -101,8 +103,16 @@
 
   function extractSupply(store) {
     const lineA = (store && store.lineA) || {};
-    const twSum = (lineA.taiwanSupplyChain && lineA.taiwanSupplyChain.summary) || {};
+    const tw = lineA.taiwanSupplyChain || {};
+    const twSum = tw.summary || {};
     const tw3mYoy = num(twSum.fourLinkMedianYoy3mAvgPct, null);
+    const twComp = (tw.compositeMonthly || []).filter(r => r && r.completeMonth !== false);
+    const twLast = twComp.length ? twComp[twComp.length - 1] : {};
+    const twSeq3m3m = num(twLast.fourLinkMedianSeq3m3mPct ?? twSum.fourLinkMedianSeq3m3mPct, null);
+    const twMom = num(twLast.fourLinkMedianMomPct ?? twSum.fourLinkMedianMomPct, null);
+    const twYears = twComp.length >= 24 ? Math.max(2, Math.round(twComp.length / 12)) : 1;
+    const gmBr = tw.gmExpansionBreadth || {};
+    const gevRpoYoy = num(lineA.secSupplyChain && lineA.secSupplyChain.equipmentTab && lineA.secSupplyChain.equipmentTab.gevRpoLatest && lineA.secSupplyChain.equipmentTab.gevRpoLatest.rpoYoyPct, null);
 
     const spm = lineA.siliconPowerMismatch || {};
     const completeQs = (spm.quarters || []).filter(q =>
@@ -124,6 +134,13 @@
 
     return {
       tw3mYoy,
+      twSeq3m3m,
+      twMom,
+      twYears,
+      l1DipFlag: Boolean(gmBr.l1AllDipFlag),
+      gmStableCount: gmBr.count,
+      gmTotalCount: gmBr.total || 15,
+      gevRpoYoy,
       completeQs,
       latestQ,
       peakTtmQ,
@@ -147,6 +164,21 @@
     const latestQ = quarters.length ? quarters[quarters.length - 1] : '';
     const latestRows = big4Rows.filter(f => f.calendarQuarter === latestQ);
 
+    // True single-quarter Big-4 aggregate (same-period parity with single-quarter company curves, A3)
+    const big4SingleQTrajectory = [];
+    for (const q of quarters.slice(-8)) {
+      const qRows = big4Rows.filter(f => f.calendarQuarter === q && num(f.econFcfUsdB, null) != null && num(f.revenueUsdB, null) != null);
+      if (qRows.length < 4) continue;
+      const sumFcf = qRows.reduce((acc, r) => acc + Number(r.econFcfUsdB), 0);
+      const sumRev = qRows.reduce((acc, r) => acc + Number(r.revenueUsdB), 0);
+      if (sumRev > 0) {
+        big4SingleQTrajectory.push({
+          calendarQuarter: q,
+          econFcfMarginPct: (sumFcf / sumRev) * 100,
+        });
+      }
+    }
+
     const byCo = {};
     const negCos = [];
     for (const r of latestRows) {
@@ -168,6 +200,7 @@
       negCos,
       totalCos: latestRows.length || 4,
       big4TtmTrajectory: b4.big4TtmTrajectory || [],
+      big4SingleQTrajectory,
       financials: fins,
     };
   }
@@ -294,20 +327,20 @@
     const chipGw = num(supply.latestQ && supply.latestQ.chipSystemGwMid, 0);
     const dcGw = num(supply.latestQ && supply.latestQ.deltaOperationalItGw, 0);
     const maxGw = Math.max(chipGw, dcGw, 1);
-    const barMax = 88;
+    const barMax = 78;
     const chipW = Math.max(8, (chipGw / maxGw) * barMax);
     const dcW = Math.max(8, (dcGw / maxGw) * barMax);
     return `
-      <svg viewBox="0 0 136 40" role="img" aria-label="芯片功耗与园区供电对比">
-        <text x="4" y="13" font-size="8.5" font-family="var(--font-mono)" fill="#5b554a">硅</text>
-        <rect x="20" y="5" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
-        <rect x="20" y="5" width="${chipW.toFixed(1)}" height="10" fill="#b85d19"/>
-        <text x="${(23 + chipW).toFixed(1)}" y="13" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#9a580b">${chipGw.toFixed(1)}</text>
+      <svg viewBox="0 0 136 40" role="img" aria-label="芯片系统耗电与园区新增并网对比">
+        <text x="2" y="13" font-size="8" font-family="var(--font-sans)" fill="#5b554a">芯片</text>
+        <rect x="24" y="5" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
+        <rect x="24" y="5" width="${chipW.toFixed(1)}" height="10" fill="#b85d19"/>
+        <text x="${(27 + chipW).toFixed(1)}" y="13" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#9a580b">${chipGw.toFixed(1)}GW</text>
 
-        <text x="4" y="31" font-size="8.5" font-family="var(--font-mono)" fill="#5b554a">电</text>
-        <rect x="20" y="23" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
-        <rect x="20" y="23" width="${dcW.toFixed(1)}" height="10" fill="#155e63"/>
-        <text x="${(23 + dcW).toFixed(1)}" y="31" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#155e63">${dcGw.toFixed(1)}</text>
+        <text x="2" y="31" font-size="8" font-family="var(--font-sans)" fill="#5b554a">园区</text>
+        <rect x="24" y="23" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
+        <rect x="24" y="23" width="${dcW.toFixed(1)}" height="10" fill="#155e63"/>
+        <text x="${(27 + dcW).toFixed(1)}" y="31" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#155e63">${dcGw.toFixed(1)}GW</text>
       </svg>`;
   }
 
@@ -440,7 +473,9 @@
 
     const burnPer100 = cash.capexToOcfPct != null ? Math.round(cash.capexToOcfPct) : null;
     const burnText = burnPer100 != null ? `每赚100块烧${burnPer100}块` : '—';
-    const negSummary = `${cash.negCos.length}/${cash.totalCos} 家单季水位破零!`;
+    const b6Reg = (store && store.lineB && store.lineB.b6Credit && store.lineB.b6Credit.regime) || {};
+    const creditSubHint = b6Reg.code === 'tightening' ? ' · 边际融资收紧' : (b6Reg.code === 'watch' ? ' · 信用分化预警' : '');
+    const negSummary = `${cash.negCos.length}/${cash.totalCos} 家单季破零${creditSubHint}`;
 
     const h100Rel = rent.h100ShadowPct != null ? `${Math.round(rent.h100ShadowPct)}%` : '—';
     const b200Drop = rent.ornnDropPct != null ? fmtSigned(rent.ornnDropPct, 1) : '—';
@@ -455,65 +490,65 @@
         sceneId: 'story-scene-1',
         sectionId: 'line-c',
         title: '① 需求发动机',
-        tag: '加速',
+        tag: '实测 · 加速',
         tone: 'positive',
         svg: buildDemandSparkSvg(demand.vol),
         figure: `${startT} → ${endT} (${multStr})`,
         figClass: 'pos',
-        sub: `近4周 ${vol4wStr} · AWS/GCP/Azure 全线加速`,
-        tip: `点击直达：OpenRouter 周调用量 11 个月暴涨 ${multStr}，叠加四大云厂 AI 订单创新高，验证终端需求真实加速。`,
+        sub: `近4周 ${vol4wStr} · AWS/GCP/Azure 同步提速`,
+        tip: `【实测 · 周频流量】OpenRouter 公开路由周 Token 调用量（非美元支出）11 个月增长 ${multStr}；样本 <1 年，未做跨年季节性剔除。点击直达 Scene 1。`,
       },
       {
         id: 'supply',
         sceneId: 'story-scene-2',
         sectionId: 'line-a',
-        title: '② 硅与电管道',
-        tag: '并网追赶',
+        title: '② 芯片耗电 vs 园区并网',
+        tag: '推算 · 追赶',
         tone: 'tight',
         svg: buildSupplyPipeSvg(supply),
-        figure: `台系 ${fmtSigned(supply.tw3mYoy, 1)}`,
+        figure: `台系近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}`,
         figClass: 'teal',
-        sub: `硅电错配 ${peakMismatch}→${curMismatch} · ${pipeGwStr} 待并网 ${nucStr}`,
-        tip: `点击直达：台系 AI 四环节近3月营收同比 ${fmtSigned(supply.tw3mYoy, 1)}；前沿园区新增供电正快速追上芯片功耗，未来18个月待并网 ${pipeGwStr}。`,
+        sub: `耗电/并网 ${peakMismatch}→${curMismatch} · ${pipeGwStr} 待并网 ${nucStr}`,
+        tip: `【推算 · 单季 GW 流量】分子 = 芯片 TDP×1.35 系统耗电（26Q2 4.35 GW），分母 = 101 座前沿园区当季新增并网 IT 供电（3.83 GW，不含托管 Colo 与旧机房改造）。台系 15 股近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}、单月环比 ${fmtSigned(supply.twMom, 1)}（3年样本）。`,
       },
       {
         id: 'cash',
         sceneId: 'story-scene-2',
         sectionId: 'line-b',
         title: '③ 巨头现金水库',
-        tag: '水位告急',
+        tag: '实测 · 告急',
         tone: 'danger',
         svg: buildCashTankSvg(cash),
         figure: burnText,
         figClass: 'neg',
         sub: `${cash.latestQ || '最新季'}：${negSummary}`,
-        tip: `点击直达：四大云厂过去4季资本开支占经营现金流 ${fmt(cash.capexToOcfPct, 1, '', '%')}；${cash.latestQ} 单季 Amazon/Alphabet/Meta 自由现金流全部跌破零线。`,
+        tip: `【实测 · SEC 财报流量】水箱为四大云厂近 4 季 TTM 资本开支 ÷ 经营现金流（${fmt(cash.capexToOcfPct, 1, '', '%')}）；右侧四柱为 ${cash.latestQ} 单季扣租赁自由现金流率（Amazon/Alphabet/Meta 3家转负，仅 Microsoft 为正）。`,
       },
       {
         id: 'rent',
         sceneId: 'story-scene-3',
         sectionId: 'line-b',
         title: '④ 算力租金阀门',
-        tag: '分代松动',
+        tag: '实测 · 松动',
         tone: 'watch',
         svg: buildRentGaugeSvg(rent),
         figure: `H100 ${h100Rel} · B200 ${b200Drop}`,
         figClass: 'warn',
         sub: `H100 已泄压 · B200 实成交离峰而挂牌 ${b200List}`,
-        tip: `点击直达：上代 H100 大单实成交较挂牌贴水 ${h100Rel}；当代 B200 Ornn 实成交已离峰回落 ${b200Drop}，但公开挂牌价仍涨 ${b200List}。`,
+        tip: `【实测 · 日频单价】上代 H100 Ornn 大单实成交较挂牌贴水 ${h100Rel}；当代 B200 Ornn 实成交已离峰回落 ${b200Drop}（单源指标，样本 <1 年），但公开挂牌价仍涨 ${b200List}。`,
       },
       {
         id: 'app',
         sceneId: 'story-scene-4',
         sectionId: 'line-c',
         title: '⑤ 应用层发电站',
-        tag: '利润受挤',
+        tag: '推算 · 受挤',
         tone: 'danger',
         svg: buildAppProfitMiniSvg(app),
         figure: `自建赚${ownMao} / 租卡亏${rentMao}`,
         figClass: 'neg',
         sub: `每卖 $1 Token 盈亏 · 利润仍卡在算力泵站`,
-        tip: `点击直达：按 HGX B300 60% 利用率测算，自建推理毛利中位 ${fmtSigned(app.ownedMedPct, 1)}，按需租卡中位 ${fmtSigned(app.rentalMedPct, 1)}，应用红利尚未全面释放。`,
+        tip: `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与 HGX B300 60% 利用率假设：自建毛利中位 ${fmtSigned(app.ownedMedPct, 1)}，按需租卡中位 ${fmtSigned(app.rentalMedPct, 1)}（不含未公开私营应用收入）。`,
       },
     ];
 
@@ -680,9 +715,12 @@
     const s3H100Shadow = rent.h100ShadowPct != null ? fmtSigned(rent.h100ShadowPct, 1) : '—';
     const s3H100Spot = rent.h100SpotDisc != null ? fmtSigned(rent.h100SpotDisc, 1) : '—';
 
-    // Prepare Scene 4 strings
+    // Prepare Scene 4 strings (100% live from store)
     const s4OwnMao = fmtMao(app.ownedMedPct);
     const s4RentMao = fmtMao(app.rentalMedPct);
+    const s4RentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
+    const s4RentPosCnt = s4RentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
+    const s4RentTotCnt = s4RentModels.length;
     const cheapVol = num(app.cheapTier.volSharePct, 0);
     const midVol = num(app.midTier.volSharePct, 0);
     const flagVol = num(app.flagTier.volSharePct, 0);
@@ -692,27 +730,18 @@
 
     container.innerHTML = `
       <div class="story-briefing-wrap">
-        <div class="story-toc-strip" role="navigation" aria-label="故事简报五幕导览">
-          <span class="story-toc-label">5-SCENE BRIEFING · 五幕快读</span>
-          <button type="button" class="story-toc-btn" data-jump="story-scene-1">① 需求在加速</button>
-          <button type="button" class="story-toc-btn" data-jump="story-scene-2">② 物理快通·钱先紧</button>
-          <button type="button" class="story-toc-btn" data-jump="story-scene-3">③ 租金分代松动</button>
-          <button type="button" class="story-toc-btn" data-jump="story-scene-4">④ 钱进谁兜里</button>
-          <button type="button" class="story-toc-btn" data-jump="story-scene-5">⑤ 拨动算力跷跷板</button>
-        </div>
-
         <!-- SCENE 1: DEMAND -->
         <article class="story-scene" id="story-scene-1">
           <div class="story-scene-head">
             <div>
-              <div class="story-scene-kicker">SCENE 01 · DEMAND ENGINE</div>
+              <div class="story-scene-kicker">SCENE 01 · DEMAND ENGINE <span class="ev-badge ev-measured">实测</span></div>
               <h2 class="story-scene-title">需求在加速：AI 不是空转</h2>
             </div>
             <button type="button" class="story-deep-btn" data-deep="section-c3">深入查看底层数据与 SEC 溯源 →</button>
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>过去 11 个月公开路由调用量暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（周调用 ${esc(s1StartT)}T → ${esc(s1EndT)}T，近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头 AI 订单与云增速全面提速——终端算力消耗是真需求，不是空转。</span>
+            <span>过去 11 个月公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong></span>
           </div>
           <div class="story-chart-box" data-story-chart="scene1-volume"></div>
           <div class="story-cloud-grid">
@@ -723,6 +752,9 @@
                 <div class="story-cloud-sub">${esc(card.sub)}</div>
               </div>
             `).join('')}
+          </div>
+          <div class="story-method-note">
+            <strong>口径提示：</strong>OpenRouter 周调用量（${esc(s1StartT)}T → ${esc(s1EndT)}T）为公开路由流量代理，样本 &lt;1 年且未做跨年季节性剔除；不含云厂私有直连 API 调用。
           </div>
         </article>
 
@@ -738,50 +770,74 @@
           <div class="story-contrast-grid">
             <div class="story-contrast-col">
               <div class="story-col-head">
-                <h3 class="story-col-title">左翼 · 电力并网正在追上芯片出货</h3>
-                <span class="stance-state-pill tone-tight">错配 ${esc(s2PeakRatio)}× → ${esc(s2LatRatio)}×</span>
+                <h3 class="story-col-title">左翼 · 芯片侧耗电 vs 园区侧新增并网 <span class="ev-badge ev-estimated">推算</span></h3>
+                <span class="stance-state-pill tone-tight">耗电/并网 ${esc(s2PeakRatio)}× → ${esc(s2LatRatio)}×</span>
               </div>
               <div class="story-anchor">
                 <span class="story-anchor-tag">白话翻译</span>
-                <span>未来 18 个月待并网 <span class="num-hi">${esc(s2PipeGw)} GW</span> ≈ <strong>${esc(s2Nuc)} 座大型核电机组</strong>，几乎等于过去 3 年建成的全部前沿园区总和（${esc(s2OpGw)} GW）；${esc(s2LatQ)} 单季硅电比已从 ${esc(s2PeakQ)} 峰值 ${esc(s2PeakRatio)}× 压缩至 <span class="num-hi pos">${esc(s2LatRatio)}×</span>。</span>
+                <span>未来 18 个月前沿园区待并网 <span class="num-hi">${esc(s2PipeGw)} GW</span>（≈ <strong>${esc(s2Nuc)} 座大型核电机组</strong>），电力供给正在追上芯片出货——${esc(s2LatQ)} <abbr class="term" data-tip="分子 = 芯片 TDP×1.35 系统耗电（敏感带 1.20–1.65×）；分母 = Epoch 101 座前沿园区当季新增并网 IT 供电，不含托管 Colo 与旧机房改造">芯片耗电 ÷ 园区并网</abbr>已从 ${esc(s2PeakQ)} 峰值 ${esc(s2PeakRatio)}× 压至 <span class="num-hi pos">${esc(s2LatRatio)}×</span>。</span>
               </div>
               <div class="story-chart-box" data-story-chart="scene2-power"></div>
               <div class="story-col-foot">
-                <span>台系 AI 15 股近 3 月营收同比 <strong>${esc(fmtSigned(supply.tw3mYoy, 1))}</strong>，上游硬件仍在赶工交付。</span>
-                <button type="button" class="story-link-inline" data-deep="section-a5">查看 A5 硅电错配原表 →</button>
+                <span><strong>口径与正反并列：</strong>两侧均为单季 GW 流量（101 座前沿园区已建成 ${esc(s2OpGw)} GW，不含托管 Colo 与旧机房改造）；台系近 3 月环比 <strong>${esc(fmtSigned(supply.twSeq3m3m, 1))}</strong>（单月 ${esc(fmtSigned(supply.twMom, 1))}，${supply.twYears} 年样本）、电力设备 GEV 订单 ${esc(fmtSigned(supply.gevRpoYoy, 1))}，但晶圆/测试 3 家 Q3 毛利齐降待下季法说会核实。</span>
+                <button type="button" class="story-link-inline" data-deep="section-a5">查看 A5 原表 →</button>
               </div>
             </div>
 
             <div class="story-contrast-col right-col">
               <div class="story-col-head">
-                <h3 class="story-col-title">右翼 · 巨头自由现金流率先跌入水下</h3>
-                <span class="stance-state-pill tone-danger">烧掉 ${esc(s2BurnPer100)} / 100 块现金</span>
+                <h3 class="story-col-title">右翼 · 巨头单季自由现金流先跌入水下 <span class="ev-badge ev-measured">实测</span></h3>
+                <span class="stance-state-pill tone-danger">TTM 烧掉 ${esc(s2BurnPer100)} / 100 块</span>
               </div>
               <div class="story-anchor">
                 <span class="story-anchor-tag">白话翻译</span>
-                <span>四大云厂过去 4 季<strong>每赚 100 块经营现金，约 <span class="num-hi neg">${esc(s2BurnPer100)} 块</span>砸向芯片与机房</strong>；${esc(cash.latestQ || '26Q3')} 单季 ${esc(s2NegNames)} 共 <span class="num-hi neg">${cash.negCos.length}/${cash.totalCos} 家</span>扣租赁自由现金流转负，仅 Microsoft 维持 ${esc(s2MsftFcf)}。</span>
+                <span>四大云厂近一年<strong>每赚 100 块经营现金，就有 <span class="num-hi neg">${esc(s2BurnPer100)} 块</span>砸向芯片与机房</strong>；${esc(cash.latestQ || '26Q3')} 单季 ${esc(s2NegNames)} 共 <span class="num-hi neg">${cash.negCos.length}/${cash.totalCos} 家</span>自由现金流转负，仅微软维持 ${esc(s2MsftFcf)}。</span>
               </div>
               <div class="story-chart-box" data-story-chart="scene2-fcf"></div>
               <div class="story-col-foot">
-                <span>资本约束正在替代电力缺口，成为下一阶段扩产节奏的硬刹车。</span>
-                <button type="button" class="story-link-inline" data-deep="section-b4">查看 B4/B5 SEC 逐季原表 →</button>
+                <span><strong>口径提示：</strong>水箱为近 4 季滚动（TTM）资本开支 ÷ 经营现金流；下图全部采用<strong>单季同频扣租赁自由现金流率</strong>（避免单季与 TTM 错配），资金约束正早于电力成为扩产硬刹车。</span>
+                <button type="button" class="story-link-inline" data-deep="section-b4">查看 B4/B5 SEC 原表 →</button>
               </div>
             </div>
           </div>
+          ${(() => {
+            const b6 = (store && store.lineB && store.lineB.b6Credit) || {};
+            const reg = b6.regime || {};
+            const ccc = (b6.spreads && b6.spreads.ccc) || {};
+            const peers = (b6.neocloudDebt && b6.neocloudDebt.peers) || [];
+            const crwv = peers.find(p => p.ticker === 'CRWV') || peers[0];
+            if (!reg.label) return '';
+            const tone = reg.tone || 'neutral';
+            const d90PctPts = ccc.delta90dBps != null ? (Number(ccc.delta90dBps) / 100).toFixed(1) : null;
+            const cccPlain = ccc.latestPct != null
+              ? `高风险发债利率近 3 个月${Number(ccc.delta90dBps || 0) >= 0 ? '飙升 +' : '变动 '}${d90PctPts != null ? Math.abs(Number(d90PctPts)).toFixed(1) : '—'} 个百分点（CCC 利差 ${Number(ccc.latestPct).toFixed(1)}%）`
+              : '边际信用利差同步走阔';
+            const peerName = crwv ? (crwv.name && crwv.name !== crwv.ticker ? crwv.name : crwv.ticker) : '';
+            const peerPlain = crwv && crwv.totalDebtB != null
+              ? `，靠借钱买卡的算力云（如 ${peerName} 负债 $${Number(crwv.totalDebtB).toFixed(1)}B${crwv.capexToOcfX != null ? `、烧钱是造血 ${Number(crwv.capexToOcfX).toFixed(1)} 倍` : ''}）再融资窗口正在收紧`
+              : '';
+            const headLbl = reg.code === 'tightening' ? '边际融资亮红灯（信用收紧）' : `边际融资温度计（${reg.label}）`;
+            return `
+              <div class="story-credit-foot tone-${esc(tone)}">
+                <span><strong>${esc(headLbl)}：</strong>${esc(cccPlain)}${esc(peerPlain)}。</span>
+                <button type="button" class="story-link-inline" data-deep="section-b6">查看 B6 信用与算力云债务 →</button>
+              </div>
+            `;
+          })()}
         </article>
 
         <!-- SCENE 3: GENERATIONAL RENT DIVERGENCE -->
         <article class="story-scene" id="story-scene-3">
           <div class="story-scene-head">
             <div>
-              <div class="story-scene-kicker">SCENE 03 · COMPUTE RENT VALVE</div>
+              <div class="story-scene-kicker">SCENE 03 · COMPUTE RENT VALVE <span class="ev-badge ev-measured">实测</span></div>
               <h2 class="story-scene-title">算力价格松动已经分代开始</h2>
             </div>
             <button type="button" class="story-deep-btn" data-deep="section-b2">深入查看 B1/B2 报价台与基差 →</button>
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>旧卡 H100 早已泄压（大单实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>）；新旗舰 B200 的真实大单成交也已从 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落至 <strong>$${esc(s3CurOrnn)}</strong>（<span class="num-hi neg">${esc(s3OrnnDrop)}</span>），只是公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）。</span>
+            <span>旧卡 H100 早已泄压（大单实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>）；新旗舰 B200 真实大单成交也已从 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落至 <strong>$${esc(s3CurOrnn)}</strong>（<span class="num-hi neg">${esc(s3OrnnDrop)}</span>），而公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）——<strong>价格松动正由实成交层率先显露。</strong></span>
           </div>
           <div class="story-rent-split">
             <div class="story-chart-box tall" data-story-chart="scene3-b200"></div>
@@ -812,20 +868,23 @@
               </div>
             </aside>
           </div>
+          <div class="story-method-note">
+            <strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。
+          </div>
         </article>
 
         <!-- SCENE 4: WHERE DOES THE MONEY GO -->
         <article class="story-scene" id="story-scene-4">
           <div class="story-scene-head">
             <div>
-              <div class="story-scene-kicker">SCENE 04 · UNIT ECONOMICS LEDGER</div>
+              <div class="story-scene-kicker">SCENE 04 · UNIT ECONOMICS LEDGER <span class="ev-badge ev-estimated">推算</span></div>
               <h2 class="story-scene-title">钱到底进谁兜里了？</h2>
             </div>
             <button type="button" class="story-deep-btn" data-deep="section-c2">深入查看 C2 推理毛利与 C4 台账 →</button>
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>按头部开源模型（HGX B300 · 60% 利用率）中位测算：<strong>买卡自建每卖 1 美元 Token 赚 <span class="num-hi pos">${esc(s4OwnMao)}</span>（${esc(fmtSigned(app.ownedMedPct, 1))}）；按需租卡每卖 1 美元倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span>（${esc(fmtSigned(app.rentalMedPct, 1))}）</strong>。现阶段超额利润仍卡在算力泵站，租卡做推理普遍替算力云打工。</span>
+            <span>每卖 1 美元 Token，<strong>买卡自建平均赚 <span class="num-hi pos">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong></span>
           </div>
           <div class="story-chart-box ledger" data-story-chart="scene4-ledger"></div>
           <div class="story-barbell-strip">
@@ -862,10 +921,13 @@
               </div>
             </div>
           </div>
-          <div class="story-caveat">
-            <strong>披露边界提示：</strong>OpenRouter 仅反映公开 API 调用流量；大量私营 AI 原生应用与企业级 SaaS 收入在 SEC 公开财报中仅部分披露或未单列，因此「租卡推理亏损」衡量的是独立 API 路由的边际算力挤压，不等同于所有应用层产品无商业价值。
+          <div class="story-method-note">
+            <strong>口径与披露边界：</strong>按头部开源模型（HGX B300 · <abbr class="term" data-tip="[假设] 60% 稳态有效计费利用率，反映商业推理集群含波峰谷的平均开机水平；36 个月硬件直线折旧">60% 利用率假设</abbr>）测算，自建中位 ${esc(fmtSigned(app.ownedMedPct, 1))}、按需租卡中位 ${esc(fmtSigned(app.rentalMedPct, 1))}。OpenRouter 仅反映公开 API 调用流量；大量私营 AI 原生应用与企业级 SaaS 收入在公开财报中未单列，「租卡推理亏损」衡量的是独立 API 路由的边际算力挤压，不等同于所有应用层产品无商业价值。
           </div>
         </article>
+
+        <!-- CYCLE FRACTURE DIAGNOSTICS (M3 — BRIDGE BETWEEN STORY & SIMULATOR) -->
+        <div data-story-fractures-host></div>
 
         <!-- SCENE 5: INTERACTIVE SEESAW SIMULATOR -->
         <article class="story-scene" id="story-scene-5">
@@ -927,6 +989,8 @@
         : [];
       C.renderLineChart(s1El, {
         series: [{ name: 'OpenRouter 周调用量 (Trillion Tokens)', color: '#1b5e3f', width: 2.5, points: volPts }],
+        yTitle: '纵轴：周调用量 (万亿 Tokens · 流量)',
+        meta: { freq: '周频', kind: '实测' },
         suffix: 'T',
         decimals: 1,
         yMin: 0,
@@ -942,9 +1006,12 @@
       C.renderGroupedBarChart(s2PowerEl, {
         groups: recent.map(q => q.quarter),
         series: [
-          { name: '芯片系统功耗 (@1.35× GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
-          { name: '101座园区新增 ΔIT GW', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
+          { name: '芯片侧系统耗电 (TDP×1.35 · GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
+          { name: '101座前沿园区新增并网 (GW)', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
         ],
+        yTitle: '纵轴：单季新增电力流量 (GW)',
+        ratioFormula: '口径：芯片耗电(敏感带1.20–1.65×) ÷ 园区新增并网(不含Colo)',
+        meta: { freq: '季频', kind: '推算' },
         suffix: ' GW',
         decimals: 2,
         topCallout: {
@@ -956,7 +1023,7 @@
       });
     }
 
-    // ── Mount Scene 2 Right Chart: B4b Big-4 Econ FCF Margin with Underwater Danger Zone ──
+    // ── Mount Scene 2 Right Chart: B4b Big-4 Single-Quarter Econ FCF Margin (A3 Same-Period Parity!) ──
     const s2FcfEl = container.querySelector('[data-story-chart="scene2-fcf"]');
     if (s2FcfEl && C && typeof C.renderLineChart === 'function') {
       const coDefs = [
@@ -966,15 +1033,16 @@
         { name: 'Meta', color: '#5c4d7d' },
       ];
       const series = [];
-      if (cash.big4TtmTrajectory.length) {
+      if (cash.big4SingleQTrajectory.length) {
         series.push({
-          name: '四大云厂4季汇总',
+          name: '四大云厂单季汇总 (同频)',
           color: '#1c1a17',
           width: 2.5,
           dashed: true,
-          points: cash.big4TtmTrajectory
-            .filter(r => num(r.econFcfMarginPct, null) != null)
-            .map(r => ({ date: `20${r.calendarQuarter.slice(0, 2)}-${r.calendarQuarter.slice(2)}`, value: Number(r.econFcfMarginPct) })),
+          points: cash.big4SingleQTrajectory.map(r => ({
+            date: `20${r.calendarQuarter.slice(0, 2)}-${r.calendarQuarter.slice(2)}`,
+            value: Number(r.econFcfMarginPct),
+          })),
         });
       }
       coDefs.forEach(co => {
@@ -1018,13 +1086,16 @@
 
       C.renderLineChart(s2FcfEl, {
         series,
+        yTitle: '纵轴：单季扣租赁自由现金流率 (%)',
+        ratioFormula: '口径：(单季OCF − 现金CAPEX − 融资租赁本金) ÷ 单季营收',
+        meta: { freq: '季频 · 单季同频', kind: '实测' },
         suffix: '%',
         decimals: 1,
         zeroLine: true,
         dangerZoneBelow: {
           value: 0,
           fill: 'rgba(158, 42, 43, 0.085)',
-          label: '▼ 水下烧钱区（自由现金流为负）',
+          label: '▼ 水下烧钱区（单季自由现金流为负）',
         },
         callouts,
       });
@@ -1052,6 +1123,8 @@
           { name: 'Ornn OCPI 实成交 ($/hr)', color: '#9e2a2b', width: 2.4, points: rows.filter(r => { const v = num(r.ornnUsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.ornnUsdHr) })) },
           { name: 'SemiAnalysis 综合价 ($/hr)', color: '#b85d19', width: 1.7, dashed: true, points: rows.filter(r => { const v = num(r.semiUsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.semiUsdHr) })) },
         ],
+        yTitle: '纵轴：B200 时租单价 ($/GPU·小时)',
+        meta: { freq: '日频', kind: '实测' },
         prefix: '$',
         suffix: '/hr',
         decimals: 2,
@@ -1090,6 +1163,12 @@
       } else {
         renderLedgerFallback(s4El, ledgerRows);
       }
+    }
+
+    // ── Mount Compact Fracture Alert Strip in Story Mode (Full 4-card sparkline grid lives in Full Research Sandbox) ──
+    const fracHost = container.querySelector('[data-story-fractures-host]');
+    if (fracHost) {
+      renderFractureGrid(fracHost, store, cb.onInspectFracture, { compact: true });
     }
 
     // ── Mount Scene 5: Interactive Seesaw Simulator ──
@@ -1240,6 +1319,13 @@
         </div>
 
         <div class="seesaw-breakeven-bar" data-seesaw-breakeven>—</div>
+        <div class="story-caveat" style="margin-top:8px">
+          <strong>显式模型假设与取值理由（C5）：</strong>
+          <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(capexUsd / 1000).toFixed(0)}k</strong>（按 8 卡 HGX B200 服务器/网络/液冷均摊）；
+          运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong>（含电力/托管/运维固定成本）；
+          经济红线 <strong>${redlineMonths.toFixed(0)} 个月</strong>（对应旗舰 GPU 约 3 年代际换代与残值衰减周期）；
+          基准利用率 <strong>70%</strong>（专业算力云稳态计费区间，不含 10%–14% 债务利息）。
+        </div>
       </div>`;
 
     // Scoped DOM handles (zero global ID collisions even with multiple simulator instances!)
@@ -1398,9 +1484,382 @@
     update();
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4. PUBLIC API: renderFractureGrid(container, store, onInspect)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function _buildDualSparkSvg(seriesA, seriesB) {
+    const W = 260;
+    const H = 54;
+    const padX = 4;
+    const padY = 6;
+    const toPath = pts => {
+      const clean = (pts || []).filter(p => p && Number.isFinite(Number(p.value)));
+      if (clean.length < 2) return '';
+      const vals = clean.map(p => Number(p.value));
+      const mn = Math.min(...vals);
+      const mx = Math.max(...vals);
+      const span = mx - mn || 1;
+      return clean.map((p, i) => {
+        const x = padX + (i / (clean.length - 1)) * (W - padX * 2);
+        const y = H - padY - ((Number(p.value) - mn) / span) * (H - padY * 2);
+        return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+    };
+    const pathA = toPath(seriesA && seriesA.points);
+    const pathB = toPath(seriesB && seriesB.points);
+    const midY = (H / 2).toFixed(1);
+    return `
+      <svg class="fracture-spark-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="双变量方向对比图">
+        <line x1="${padX}" y1="${midY}" x2="${W - padX}" y2="${midY}" stroke="#d8d0c0" stroke-dasharray="2,2" stroke-width="1"/>
+        ${pathA ? `<path d="${pathA}" fill="none" stroke="#16425b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${pathB ? `<path d="${pathB}" fill="none" stroke="#8b2635" stroke-width="2" stroke-dasharray="4,2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      </svg>
+    `;
+  }
+
+  function renderFractureGrid(container, store, onInspect, opts) {
+    if (!container || !store) return;
+    const cards = (store.sandbox && store.sandbox.fractureCards) || [];
+    if (!cards.length) {
+      container.innerHTML = '';
+      return;
+    }
+    const isCompact = Boolean(opts && opts.compact);
+    const evCls = b => (b === '实测' ? 'ev-measured' : (b === '判断' ? 'ev-judgment' : 'ev-estimated'));
+
+    if (isCompact) {
+      container.innerHTML = `
+        <section class="fracture-strip" aria-label="四处跨层撕裂红旗速览">
+          <div class="fracture-strip-head">
+            <span class="fracture-strip-kicker">跨层撕裂警报 · 4 处信号背离正在发生</span>
+            <span class="fracture-strip-hint">点击任一警报直达完整研报沙盘精查 →</span>
+          </div>
+          <div class="fracture-strip-grid">
+            ${cards.map(card => `
+              <button type="button"
+                class="fracture-card fracture-card-compact tone-${esc(card.tone || 'neutral')}"
+                data-fracture-id="${esc(card.id)}"
+                data-fracture-sandbox="${esc((card.sandboxIds || []).join(','))}">
+                <div class="fracture-compact-top">
+                  <span class="fracture-pair-id">${esc(card.id)} · ${esc(card.pair)}</span>
+                  <span class="stance-state-pill tone-${esc(card.tone || 'neutral')}">${esc(card.statusLabel || '')}</span>
+                </div>
+                <div class="fracture-compact-text">${esc(card.storyAlert || card.watchFor || card.title)}</div>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    } else {
+      container.innerHTML = `
+        <section class="fracture-block" aria-label="跨主线链条撕裂诊断卡">
+          <div class="fracture-block-head">
+            <div>
+              <div class="fracture-kicker">CYCLE FRACTURE DIAGNOSTICS · 跨层背离体检</div>
+              <h3 class="fracture-block-title">哪里正在撕裂？四组跨主线红旗配对</h3>
+            </div>
+            <span class="fracture-scale-note">不同量纲独立缩放 · 仅比方向背离，不比纵轴距离</span>
+          </div>
+          <div class="fracture-grid">
+            ${cards.map(card => `
+              <article class="fracture-card tone-${esc(card.tone || 'neutral')}" data-fracture-id="${esc(card.id)}">
+                <div class="fracture-card-top">
+                  <span class="fracture-pair-id">${esc(card.id)} · ${esc(card.pair)}</span>
+                  <span style="display:inline-flex;gap:5px;align-items:center">
+                    <span class="ev-badge ${evCls(card.evidenceBadge)}">${esc(card.evidenceBadge || '实测')}</span>
+                    <span class="stance-state-pill tone-${esc(card.tone || 'neutral')}">${esc(card.statusLabel || '')}</span>
+                  </span>
+                </div>
+                <div class="fracture-card-title">${esc(card.title)}</div>
+                <div class="fracture-readings">
+                  <span class="rd-a">━ ${esc(card.readingA || '—')}</span>
+                  <span class="rd-b">┅ ${esc(card.readingB || '—')}</span>
+                </div>
+                <div class="fracture-spark-wrap">
+                  <div class="fracture-spark-meta">
+                    <span>━ ${esc((card.seriesA && card.seriesA.name) || '')}</span>
+                    <span>┅ ${esc((card.seriesB && card.seriesB.name) || '')}</span>
+                  </div>
+                  ${_buildDualSparkSvg(card.seriesA, card.seriesB)}
+                </div>
+                <div class="fracture-watch"><strong>重点警惕：</strong>${esc(card.watchFor || '')}</div>
+                <div class="fracture-foot">
+                  <button type="button" class="fracture-inspect-btn" data-fracture-anchor="${esc(card.anchor || '')}">查看对应主线 →</button>
+                  <button type="button" class="fracture-inspect-btn" data-fracture-sandbox="${esc((card.sandboxIds || []).join(','))}">在沙盘中精查 →</button>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    container.querySelectorAll('[data-fracture-sandbox]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ids = String(btn.getAttribute('data-fracture-sandbox') || '').split(',').filter(Boolean);
+        if (typeof onInspect === 'function') {
+          onInspect({ type: 'sandbox', sandboxIds: ids });
+        }
+      });
+    });
+    container.querySelectorAll('[data-fracture-anchor]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const anchor = String(btn.getAttribute('data-fracture-anchor') || '');
+        if (typeof onInspect === 'function') {
+          onInspect({ type: 'anchor', anchor });
+        }
+      });
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. PUBLIC API: renderKillSwitchMeters(container, store)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function _clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function _computeOrnn30d(store, gpu) {
+    const byGpu = (store && store.lineB && store.lineB.b2Basis && store.lineB.b2Basis.byGpu) || {};
+    const rows = ((byGpu[gpu] && byGpu[gpu].series) || [])
+      .filter(r => r && r.date && num(r.ornnUsdHr, null) != null && num(r.ornnUsdHr, null) > 0)
+      .slice()
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (!rows.length) return null;
+    const latest = rows[rows.length - 1];
+    const peak = rows.reduce((best, r) => (Number(r.ornnUsdHr) > Number(best.ornnUsdHr) ? r : best), rows[0]);
+    const d = new Date(`${latest.date}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return null;
+    d.setUTCDate(d.getUTCDate() - 30);
+    const cut30 = d.toISOString().slice(0, 10);
+    const prev30List = rows.filter(r => String(r.date) <= cut30);
+    const prev30 = prev30List.length ? prev30List[prev30List.length - 1] : rows[0];
+    const latUsd = Number(latest.ornnUsdHr);
+    const pkUsd = Number(peak.ornnUsdHr);
+    const p30Usd = Number(prev30.ornnUsdHr);
+    return {
+      latestDate: latest.date,
+      latestUsd: latUsd,
+      peakDate: peak.date,
+      peakUsd: pkUsd,
+      fromPeakPct: pkUsd > 0 ? ((latUsd / pkUsd) - 1) * 100 : null,
+      delta30dPct: p30Usd > 0 ? ((latUsd / p30Usd) - 1) * 100 : null,
+    };
+  }
+
+  function renderKillSwitchMeters(container, store) {
+    if (!container || !store) return;
+
+    const lineA = store.lineA || {};
+    const lineB = store.lineB || {};
+    const supply = extractSupply(store);
+    const cash = extractCash(store);
+    const app = extractApp(store);
+
+    // ── (a) 硬件周期见顶: 台系近3月同比 <20% 或 SEC 库存积压预警 ≥1 家 ──
+    const tw3m = supply.tw3mYoy;
+    const redCnt = num(
+      lineA.secSupplyChain && lineA.secSupplyChain.inventoryTab && lineA.secSupplyChain.inventoryTab.digestionRedCount,
+      0
+    );
+    const hwTriggered = (tw3m != null && tw3m < 20) || redCnt > 0;
+    const hwNear = !hwTriggered && tw3m != null && tw3m < 30;
+    const hwMax = Math.max(80, tw3m != null ? Math.ceil((tw3m + 12) / 10) * 10 : 80);
+    const hwTickPct = (20 / hwMax) * 100;
+    const hwHasVal = tw3m != null;
+    const hwPosPct = hwHasVal ? _clamp((tw3m / hwMax) * 100, 2, 98) : 0;
+    const hwFillLeft = hwHasVal ? (tw3m >= 20 ? hwTickPct : 0) : 0;
+    const hwFillWidth = hwHasVal ? Math.max(1.5, tw3m >= 20 ? (hwPosPct - hwTickPct) : hwPosPct) : 0;
+    const hwTone = hwTriggered ? 'danger' : (hwNear ? 'warn' : 'calm');
+    const hwCls = hwTriggered ? 'triggered' : (hwNear ? 'near' : '');
+    const hwPill = hwTriggered ? '已触发' : (hwNear ? '接近红线' : '远离红线');
+    const hwStatus = hwTriggered
+      ? `${tw3m != null && tw3m < 20 ? '台系增速跌破 20%' : '库存积压红灯触发'} · 积压预警 ${redCnt} 家`
+      : (hwNear ? `距 <20% 红线偏近 · 库存积压预警 ${redCnt} 家` : `距 <20% 红线尚远 · 库存积压预警 ${redCnt} 家`);
+
+    // ── (b) 巨头削减开支: CAPEX/OCF >100% 且指引净下调 ──
+    const capexPct = cash.capexToOcfPct;
+    const negCnt = cash.negCos.length;
+    const totalCos = cash.totalCos || 4;
+    const guidanceList = (lineB.b4b5Hyperscaler && lineB.b4b5Hyperscaler.guidance) || [];
+    let guidUp = 0;
+    let guidDn = 0;
+    guidanceList.forEach(g => {
+      if (g && g.low != null && g.prevLow != null) {
+        const curMid = (Number(g.low) + Number(g.high != null ? g.high : g.low)) / 2;
+        const prevMid = (Number(g.prevLow) + Number(g.prevHigh != null ? g.prevHigh : g.prevLow)) / 2;
+        if (curMid > prevMid + 1e-6) guidUp += 1;
+        else if (curMid < prevMid - 1e-6) guidDn += 1;
+      }
+    });
+    const b6Reg = (lineB.b6Credit && lineB.b6Credit.regime) || {};
+    const creditTight = b6Reg.code === 'tightening';
+    const creditWatch = b6Reg.code === 'watch';
+    const capexTriggered = (capexPct != null && capexPct >= 100) && guidDn > guidUp;
+    const capexNear = !capexTriggered && (capexPct != null && capexPct >= 85) && (guidDn > 0 || negCnt >= 3 || creditTight);
+    const capexMax = Math.max(120, capexPct != null ? Math.ceil((capexPct + 15) / 10) * 10 : 120);
+    const capexTickPct = (100 / capexMax) * 100;
+    const capexHasVal = capexPct != null;
+    const capexPosPct = capexHasVal ? _clamp((capexPct / capexMax) * 100, 2, 98) : 0;
+    const capexTone = capexTriggered ? 'danger' : (capexNear ? 'warn' : 'calm');
+    const capexCls = capexTriggered ? 'triggered' : (capexNear ? 'near' : '');
+    const capexPill = capexTriggered ? '已触发' : (capexNear ? '逼近红线' : '尚在安全区');
+    const capexRightHint = creditTight
+      ? '边际融资收紧'
+      : (creditWatch ? '信用分化预警' : `指引 ${guidUp}升/${guidDn}降`);
+    const capexStatus = `${negCnt}/${totalCos}家单季转负 · ${capexRightHint}`;
+
+    // ── (c) 价值切向应用: B200 实成交持续回落 且 租卡推理毛利翻正 / 自建≥60% ──
+    const b200Ornn = _computeOrnn30d(store, 'B200');
+    const b200D30 = b200Ornn ? b200Ornn.delta30dPct : null;
+    const ownedGm = app.ownedMedPct;
+    const rentalGm = app.rentalMedPct;
+    const rentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
+    const rentPosCnt = rentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
+    const rentTotCnt = rentModels.length;
+    const b200Dropping = b200D30 != null && b200D30 <= -10;
+    const marginReady = (rentalGm != null && rentalGm >= 0) || (ownedGm != null && ownedGm >= 60);
+    const appFlipped = b200Dropping && marginReady;
+
+    // Horizontal gauge maps rental inference gross margin on [-80%, +40%] vs 0% breakeven threshold
+    const appMin = -80;
+    const appMax = 40;
+    const appSpan = appMax - appMin;
+    const appTickPct = ((0 - appMin) / appSpan) * 100; // 66.7%
+    const appHasVal = rentalGm != null;
+    const appPosPct = appHasVal ? _clamp(((rentalGm - appMin) / appSpan) * 100, 3, 97) : appTickPct;
+    const appFillLeft = appHasVal ? (rentalGm >= 0 ? appTickPct : appPosPct) : appTickPct;
+    const appFillWidth = appHasVal ? Math.max(1.5, Math.abs(appPosPct - appTickPct)) : 0;
+    const appTone = appFlipped ? 'positive' : 'pending';
+    const appFillTone = appFlipped ? 'positive' : (rentalGm != null && rentalGm >= 0 ? 'calm' : 'pending');
+    const appCls = appFlipped ? 'triggered' : '';
+    const appPill = appFlipped ? '已切向应用' : '尚未切换';
+    const ownedTag = ownedGm != null ? `${fmtSigned(ownedGm, 1)}${ownedGm >= 60 ? '' : ' (<60%)'}` : '—';
+    const appStatus = `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`;
+
+    const meters = [
+      {
+        id: 'hardware',
+        title: '硬件周期见顶',
+        pill: hwPill,
+        tone: hwTone,
+        fillTone: hwTone,
+        cls: hwCls,
+        readout: tw3m != null ? fmtSigned(tw3m, 1) : '—',
+        unit: '台系近3月同比',
+        zoneKind: 'danger',
+        zoneLeft: 0,
+        zoneWidth: hwTickPct,
+        tickPct: hwTickPct,
+        hasVal: hwHasVal,
+        posPct: hwPosPct,
+        fillLeft: hwFillLeft,
+        fillWidth: hwFillWidth,
+        axisMin: '0%',
+        axisThresh: '红线 <20%',
+        axisMax: `${hwMax}%+`,
+        status: hwStatus,
+        target: 'section-a1',
+        tip: `触发规则：台系四环节近 3 月营收同比 <20% 或 SEC 核心硬件厂商库存积压红灯 ≥1 家。当前台系 ${tw3m != null ? fmtSigned(tw3m, 1) : '—'}，库存积压红灯 ${redCnt} 家。点击查看 A1 台系月营收明细。`,
+      },
+      {
+        id: 'capex',
+        title: '巨头削减开支',
+        pill: capexPill,
+        tone: capexTone,
+        fillTone: capexTone,
+        cls: capexCls,
+        readout: capexPct != null ? fmt(capexPct, 1, '', '%') : '—',
+        unit: '开支÷现金流',
+        zoneKind: 'danger',
+        zoneLeft: capexTickPct,
+        zoneWidth: Math.max(0, 100 - capexTickPct),
+        tickPct: capexTickPct,
+        hasVal: capexHasVal,
+        posPct: capexPosPct,
+        fillLeft: 0,
+        fillWidth: capexHasVal ? Math.max(1.5, capexPosPct) : 0,
+        axisMin: '0%',
+        axisThresh: '红线 >100%',
+        axisMax: `${capexMax}%`,
+        status: capexStatus,
+        target: 'section-b4',
+        tip: `触发规则：四大云厂近 4 季滚动资本开支 ÷ 经营现金流 >100% 且活跃财年指引净下调。当前 ${capexPct != null ? capexPct.toFixed(1) + '%' : '—'}，${cash.latestQ || '最新季'} ${negCnt}/${totalCos} 家单季自由现金流转负，指引 ${guidUp} 升 / ${guidDn} 降${creditTight ? '，高风险信用利差同步收紧' : ''}。点击查看 B4 现金流压力。`,
+      },
+      {
+        id: 'app-flip',
+        title: '价值切向应用',
+        pill: appPill,
+        tone: appTone,
+        fillTone: appFillTone,
+        cls: appCls,
+        readout: rentalGm != null ? fmtSigned(rentalGm, 1) : '—',
+        unit: '租卡推理毛利',
+        zoneKind: 'positive',
+        zoneLeft: appTickPct,
+        zoneWidth: Math.max(0, 100 - appTickPct),
+        tickPct: appTickPct,
+        hasVal: appHasVal,
+        posPct: appPosPct,
+        fillLeft: appFillLeft,
+        fillWidth: appFillWidth,
+        axisMin: '−80%',
+        axisThresh: '翻正线 0%',
+        axisMax: '+40%',
+        status: appStatus,
+        target: 'section-c2',
+        tip: `触发规则：B200 大单实成交持续回落（近 30 天 ≤−10%）且 租卡推理中位毛利翻正（≥0%）或自建毛利 ≥60%。当前 B200 近 30 天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}，租卡毛利 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（仅 ${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}，利润尚未切向应用层。点击查看 C2 推理毛利矩阵。`,
+      },
+    ];
+
+    container.innerHTML = `
+      <div class="ks-meters-section" aria-label="周期拐点红线仪表">
+        <div class="ks-meters-head">
+          <span class="ks-meters-kicker">拐点红线 · CYCLE INFLECTION GAUGES</span>
+          <span class="ks-meters-legend"><i class="ks-legend-tick" aria-hidden="true"></i> 竖线为触发门槛 · 点击直达底层验证</span>
+        </div>
+        <div class="ks-meters-grid">
+          ${meters.map(m => `
+            <button type="button"
+              class="ks-meter kill-chip tone-${esc(m.tone)}${m.cls ? ` ${esc(m.cls)}` : ''}"
+              data-kill-id="${esc(m.id)}"
+              data-scroll-target="${esc(m.target)}"
+              data-tip="${esc(m.tip)}">
+              <div class="ks-top">
+                <span class="ks-title">${esc(m.title)}</span>
+                <span class="ks-pill tone-${esc(m.tone)}">${esc(m.pill)}</span>
+              </div>
+              <div class="ks-readout-row">
+                <span class="ks-value tone-${esc(m.tone)}">${esc(m.readout)}</span>
+                <span class="ks-unit">${esc(m.unit)}</span>
+              </div>
+              <div class="ks-gauge-wrap" aria-hidden="true">
+                <div class="ks-track">
+                  <div class="ks-zone kind-${esc(m.zoneKind)}" style="left:${m.zoneLeft.toFixed(1)}%;width:${m.zoneWidth.toFixed(1)}%"></div>
+                  ${m.hasVal ? `<div class="ks-fill tone-${esc(m.fillTone)}" style="left:${m.fillLeft.toFixed(1)}%;width:${m.fillWidth.toFixed(1)}%"></div>` : ''}
+                  <div class="ks-tick kind-${esc(m.zoneKind)}" style="left:${m.tickPct.toFixed(1)}%"></div>
+                  ${m.hasVal ? `<div class="ks-dot tone-${esc(m.fillTone)}" style="left:${m.posPct.toFixed(1)}%"></div>` : ''}
+                </div>
+                <div class="ks-axis">
+                  <span>${esc(m.axisMin)}</span>
+                  <span class="ks-axis-thresh kind-${esc(m.zoneKind)}">${esc(m.axisThresh)}</span>
+                  <span>${esc(m.axisMax)}</span>
+                </div>
+              </div>
+              <div class="ks-status">${esc(m.status)}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
   global.MonitorStory = {
     renderPipelineHero,
+    renderKillSwitchMeters,
     renderStoryBriefing,
     renderSeesawSimulator,
+    renderFractureGrid,
   };
 })(window);

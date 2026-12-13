@@ -40,6 +40,11 @@ INFORMATIONAL_SOURCES = {
     "taiwan_supply_chain",
     "sec_supply_chain",
 }
+OPTIONAL_INFORMATIONAL_SOURCES = {
+    "credit_financing",
+    "neocloud_debt",
+    "ecosystem_proxies",
+}
 INFORMATIONAL_STATUSES = {"fresh", "partial", "failed", "stale_last_good", "failed_using_last_good", "current_for_frequency"}
 
 
@@ -57,7 +62,9 @@ def validate(payload: dict, expected_date: date) -> list[str]:
         errors.append("发布状态不是 ready/publishable")
 
     sources = {row.get("source"): row for row in payload.get("sources") or []}
-    if set(sources) != EXPECTED_SOURCES:
+    missing_core = EXPECTED_SOURCES - set(sources)
+    unknown_extra = set(sources) - EXPECTED_SOURCES - OPTIONAL_INFORMATIONAL_SOURCES
+    if missing_core or unknown_extra:
         errors.append("来源集合不完整")
         return errors
 
@@ -74,7 +81,8 @@ def validate(payload: dict, expected_date: date) -> list[str]:
                 "warning": f"{name} 上游故障，使用 last-good 数据（滞后 {row.get('staleDays', '?')} 天，宽限 7 天）",
             }, ensure_ascii=False))
 
-    for name in sorted(INFORMATIONAL_SOURCES):
+    present_informational = INFORMATIONAL_SOURCES | (set(sources) & OPTIONAL_INFORMATIONAL_SOURCES)
+    for name in sorted(present_informational):
         status = sources[name].get("status")
         if status not in INFORMATIONAL_STATUSES:
             errors.append(f"{name} 状态未知（应为 fresh/partial/failed/current_for_frequency 之一）")

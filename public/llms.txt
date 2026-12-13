@@ -1,0 +1,43 @@
+# AI Compute Economics Monitor — Machine-Readable Data Contract (llms.txt)
+
+> Live site: https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/
+> Generated at: 2026-12-13T07:32:59Z
+> Data as of: 2026-12-12
+> Methodology version: 2026-11-04.1
+> Coverage: 15 indicators (5 full, 7 partial, 3 proxy) | 17/17 collectors healthy
+
+## Current Thesis State Snapshot
+- supply_price: Confirmed (intensifying)
+- capacity: Trend
+- demand_unit_economics: Observing
+- commitment_monetization: Inflection Watch (intensifying)
+- b6_credit_regime: tightening (信用收紧)
+
+## Public JSON & Feed Endpoints
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/manifest.json — Schema metadata, field availability (native/derived/unavailable), and index definitions.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/summary.json — 30-second macro stance, 7D What Changed, four clocks, and industry event anchors.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/line_a.json — Line A: Taiwan 15-stock supply chain (4 links, MoM/3M-seq), Epoch shipments & 101 data centers, SEC DIO/equipment, Silicon-to-Power mismatch.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/line_b.json — Line B: 5-card Tier-1 Neocloud pricing & payback, Ornn OCPI cross-layer basis, multi-source availability, Big-4 CAPEX/FCF, and B6 Credit & Neocloud Debt.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/line_c.json — Line C: Ornn OCPI vs OTPI scissors, live InferenceX profitability matrix, OpenRouter 52W spend corridor, bare-model price revisions, SEC App ROI ledger, and isolated C4c SDK proxies.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/coverage.json — Full indicator coverage matrix, known blind spots, collector health table, and rejected sources ledger.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/transitions.json — Audited historical four-clock and credit-regime state transitions (calendar-boundary jitter filtered).
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/sandbox.json — Cross-line normalized comparison series + 4 deterministic Cycle Fracture Cards (F1–F4).
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/feed.xml — Static RSS 2.0 feed (event-driven state transitions + weekly Monday digest).
+
+## Mandatory Semantic Guardrails for LLMs (DO NOT VIOLATE)
+1. NEVER sum off-balance-sheet lease/purchase commitments across Big-4 hyperscalers (B5); accounting definitions differ per issuer.
+2. NEVER mix single-quarter FCF/CAPEX ratios (B4b chart) with TTM 4-quarter rolling totals (B5 scorecard / top chips).
+3. NEVER sum listed Neocloud debt/CAPEX (B6: CRWV/IREN/APLD/CORZ) with Big-4 Hyperscalers (B4/B5); they sit on different balance sheets.
+4. NEVER equate C4c developer SDK downloads (npm/PyPI) or OpenRouter token volume with paid USD application revenue or GAAP ARR.
+5. NEVER splice the frozen 2023-2026 historical GPU anchor (`2023-01..2026-06`) into the live self-collected daily neocloud index (`2026-07+`) as one continuous methodology.
+6. NEVER extrapolate A5 101-frontier-campus power ratios to total grid/colocation power supply.
+
+## Quick Programmatic Access
+```python
+import json, urllib.request
+summary = json.load(urllib.request.urlopen("https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/summary.json"))
+coverage = json.load(urllib.request.urlopen("https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/coverage.json"))
+```
+
+## License & Disclaimer
+100% public free data sources. Research reference only; not investment advice.

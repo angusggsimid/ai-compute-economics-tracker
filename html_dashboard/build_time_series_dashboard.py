@@ -42,6 +42,16 @@ from engine.canonical_metrics import (
     silicon_to_power_mismatch,
 )
 from engine.monthly_store import ARCHIVE_ROOT, load_dataset_payload
+from engine.v4_extensions import (
+    build_coverage_payload,
+    build_fracture_cards,
+    build_transitions_ledger,
+    line_b6_credit_financing,
+    line_c4c_ecosystem_proxies,
+    load_frozen_gpu_history,
+    render_llms_txt,
+    render_rss_feed,
+)
 try:
     from gpu_landscape import (
         full_landscape,
@@ -105,6 +115,10 @@ GPU_AVAIL_MULTI_PATH = ROOT / "tracker_data" / "backfills" / "gpu_availability_m
 INFERENCEX_PATH = ROOT / "tracker_data" / "backfills" / "inferencex_benchmarks.json"
 FRED_PATH = ROOT / "tracker_data" / "backfills" / "fred_cost_anchors.json"
 THROUGHPUT_PATH = ROOT / "tracker_data" / "backfills" / "throughput_benchmarks.json"
+CREDIT_FINANCING_PATH = ROOT / "tracker_data" / "backfills" / "credit_financing.json"
+NEOCLOUD_DEBT_PATH = ROOT / "tracker_data" / "backfills" / "neocloud_debt.json"
+ECOSYSTEM_PROXIES_PATH = ROOT / "tracker_data" / "backfills" / "ecosystem_proxies.json"
+FROZEN_GPU_HISTORY_PATH = ROOT / "data" / "frozen_gpu_history_2023_2026.json"
 OUTPUT_PATH = Path(__file__).resolve().parent / "ai_compute_economics_monitor.html"
 SNAPSHOT_PATH = Path(__file__).resolve().parent / "v4" / "time_series_snapshot.json"
 EVENTS_PATH = ROOT / "tracker_data" / "industry_events.json"
@@ -947,6 +961,10 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     ix_raw = _load_opt(INFERENCEX_PATH)
     fr_raw = _load_opt(FRED_PATH)
     tb_raw = _load_opt(THROUGHPUT_PATH)
+    credit_raw = _load_opt(CREDIT_FINANCING_PATH)
+    neocloud_debt_raw = _load_opt(NEOCLOUD_DEBT_PATH)
+    eco_raw = _load_opt(ECOSYSTEM_PROXIES_PATH)
+    frozen_gpu_hist = load_frozen_gpu_history(FROZEN_GPU_HISTORY_PATH)
     thesis_raw = _load_opt(THESIS_PATH)
 
     # ── Line A canonical payloads ─────────────────────────────────────────────
@@ -1019,6 +1037,9 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     snapshot["datasets"]["b2Basis"] = b2_basis
     snapshot["datasets"]["b3Availability"] = b3_avail
     snapshot["datasets"]["b4b5Hyperscaler"] = b4_b5
+    b6_credit = line_b6_credit_financing(credit_raw, neocloud_debt_raw)
+    snapshot["datasets"]["b6Credit"] = b6_credit
+    snapshot["datasets"]["frozenGpuHistory"] = frozen_gpu_hist
     snapshot["datasets"]["lineBStance"] = line_b_stance
     snapshot["datasets"]["capexFinancials"] = b4_b5.get("financials") or (capex_raw.get("financials") or [])
     snapshot["datasets"]["officialEvents"] = capex_raw.get("officialEvents") or []
@@ -1039,7 +1060,10 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     snapshot["datasets"]["c2Profitability"] = c2_prof
     snapshot["datasets"]["c3SpendBarbell"] = c3_barbell
     snapshot["datasets"]["c4RevisionsRoi"] = c4_rev_roi
+    snapshot["datasets"]["c4cEcosystem"] = line_c4c_ecosystem_proxies(eco_raw)
     snapshot["datasets"]["lineCStance"] = line_c_stance
+    snapshot["datasets"]["coverage"] = build_coverage_payload(root=ROOT)
+    snapshot["datasets"]["transitions"] = build_transitions_ledger(credit_analysis=b6_credit)
     snapshot["datasets"]["inferenceMargin"] = inference_margin_cushion(
         neocloud_rows,
         tb_raw,
@@ -1429,11 +1453,20 @@ def _fresh_badge(snapshot: dict[str, Any]) -> str:
     tone = "ok" if (ready_total == total and status.get("publishable") and not degraded_total) else "warn"
     latest_date = str((snapshot.get("meta") or {}).get("maxDate") or as_of or generated[:10])
     ready_label = f"{ready_total}/{total} 源就绪" if tone != "ok" else f"数据截至 {latest_date}"
-    detail_head = f'<div class="fresh-row" style="font-size:11px;color:var(--ink-3)">更新：{generated} UTC · {ready_total}/{total} 源就绪{" · " + price_html if price_html else ""}</div>'
+    detail_head = (
+        f'<div class="fresh-row" style="font-size:11px;color:var(--ink-3)">'
+        f'更新：{generated} UTC · {ready_total}/{total} 源就绪{" · " + price_html if price_html else ""}'
+        f' · 各源按日/周/月/季频独立更新（信用日频可新于主市场基准）</div>'
+    )
+    drawer_cta = (
+        '<div class="fresh-drawer-cta">'
+        '<button type="button" class="btn-outline fresh-cov-btn" data-open-coverage="indicators">'
+        '打开数据覆盖矩阵、盲区与采集健康抽屉 →</button></div>'
+    )
     return (
         f'<div class="fresh-stack"><details class="fresh-details"><summary class="fresh-badge {tone}">'
         f'● {_esc(ready_label)} ▾</summary>'
-        f'<div class="fresh-list">{detail_head}{"".join(rows_html)}</div></details></div>'
+        f'<div class="fresh-list">{detail_head}{drawer_cta}{"".join(rows_html)}</div></details></div>'
     )
 
 
@@ -1824,6 +1857,15 @@ def build_slices(
             "unit": "",
             "points": [{"date": r["date"], "value": r["value"]} for r in ornn_b200 if r.get("value") is not None],
         })
+    ccc_series = (((ds.get("b6Credit") or {}).get("spreads") or {}).get("series") or {}).get("ccc") or []
+    if ccc_series:
+        sandbox_series.append({
+            "id": "line_b:credit_ccc_oas",
+            "label": "FRED CCC 信用利差 (%)",
+            "shortLabel": "CCC利差",
+            "unit": "%",
+            "points": [{"date": r["date"], "value": r["value"]} for r in ccc_series if r.get("value") is not None],
+        })
 
     summary_slice = {
         "schemaVersion": 4,
@@ -1870,6 +1912,8 @@ def build_slices(
         "b2Basis": ds.get("b2Basis") or {},
         "b3Availability": ds.get("b3Availability") or {},
         "b4b5Hyperscaler": ds.get("b4b5Hyperscaler") or {},
+        "b6Credit": ds.get("b6Credit") or {},
+        "frozenGpuHistory": ds.get("frozenGpuHistory") or {},
         # Backward-compatible keys
         "gpuPrice": ds.get("gpuPrice") or [],
         "gpuPriceAnnotations": ds.get("gpuPriceAnnotations") or {},
@@ -1899,6 +1943,7 @@ def build_slices(
         "activePriceRevisions": c4_bundle.get("activePriceRevisions") or {},
         "appRoiLedger": c4_bundle.get("appRoiLedger") or {},
         "macroPaybackBridge": c4_bundle.get("macroPaybackBridge") or {},
+        "c4cEcosystem": ds.get("c4cEcosystem") or {},
         # Backward-compatible keys
         "inferenceMargin": ds.get("inferenceMargin") or {},
         "ornnOtpi": otpi_clean,
@@ -1918,9 +1963,13 @@ def build_slices(
         "markets": landscape_full.get("markets") or [],
         "cards": bench_cards,
     }
+    fracture_cards = build_fracture_cards(line_a_slice, line_b_slice, line_c_slice)
     sandbox_slice = {
         "series": sandbox_series,
+        "fractureCards": fracture_cards,
     }
+    coverage_slice = ds.get("coverage") or build_coverage_payload(root=ROOT)
+    transitions_slice = ds.get("transitions") or build_transitions_ledger(credit_analysis=line_b_slice.get("b6Credit"))
     return {
         "summary": summary_slice,
         "meta": meta_slice,
@@ -1929,6 +1978,8 @@ def build_slices(
         "lineC": line_c_slice,
         "landscape": landscape_slice,
         "sandbox": sandbox_slice,
+        "coverage": coverage_slice,
+        "transitions": transitions_slice,
     }
 
 
@@ -2032,6 +2083,8 @@ def write_public_data(
         "line_c.json": slices["lineC"],
         "landscape.json": slices["landscape"],
         "sandbox.json": slices["sandbox"],
+        "coverage.json": slices["coverage"],
+        "transitions.json": slices["transitions"],
         "prices.json": public_prices(full),
         "gpus.json": public_gpus(full),
         "providers.json": public_providers(full),
@@ -2075,7 +2128,9 @@ def write_public_data(
         {"path": "line_b.json", "description": "Line B: Tier 0 Stance, Tier-1 5-card Pricing Desk + Payback + Spot, Cross-Layer Basis + H100 1Y Term Structure, Orthogonal 2-pillar Availability + GrabGPU Gap + Gated Orderbook, Big-4 ex-ORCL CAPEX/Cash Flow/Scorecard."},
         {"path": "line_c.json", "description": "Line C: Tier 0 Stance, Value Migration Scissors & 7D Calendar Ornn OTPI, Dynamic OpenRouter Top-9 InferenceX Profitability, 52W Implied Spend Corridor & Barbell, Bare Price Revisions & Unsummed App ROI Ledger."},
         {"path": "landscape.json", "description": "Benchmark 5-card supply landscape (H100/H200/B200/B300/A100) across market definitions + frozen weekly index + CSV receipt."},
-        {"path": "sandbox.json", "description": "Cross-clock normalized comparison sandbox catalog."},
+        {"path": "sandbox.json", "description": "Cross-clock normalized comparison sandbox catalog and 4 Cycle Fracture Cards (F1-F4)."},
+        {"path": "coverage.json", "description": "Indicator coverage matrix, blind spots, live collector health, and rejected sources ledger."},
+        {"path": "transitions.json", "description": "Audited historical four-clock and credit-regime state transitions (jitter filtered)."},
         {"path": "receipts/index.json", "description": "Every reproducible card x ISO week frozen index receipt metadata."},
     ])
     manifest_path = target / "manifest.json"
@@ -2124,8 +2179,18 @@ def write_public_site(
         build_html(snapshot, inline_assets=False, data_script_version=data_ver),
         encoding="utf-8",
     )
+    # Emit static RSS 2.0 feed (event-driven transitions + Monday weekly digest) and AI Agent llms.txt
+    feed_path = public_dir / "feed.xml"
+    feed_path.write_text(
+        render_rss_feed(slices["transitions"], slices["summary"], slices["lineB"]),
+        encoding="utf-8",
+    )
+    llms_path = public_dir / "llms.txt"
+    llms_path.write_text(render_llms_txt(slices), encoding="utf-8")
     return {
         "index": str(index_path),
+        "feed": str(feed_path),
+        "llms": str(llms_path),
         "assets": asset_files,
         "data": data_files,
     }

@@ -133,6 +133,21 @@ def _collect_all(python: str) -> dict:
             [python, "scripts/backfill_taiwan_supply_chain.py"],
             ROOT / "tracker_data" / "backfills" / "taiwan_supply_chain_revenue.json",
         ),
+        (
+            "credit_financing",
+            [python, "scripts/backfill_credit_financing.py"],
+            ROOT / "tracker_data" / "backfills" / "credit_financing.json",
+        ),
+        (
+            "neocloud_debt",
+            [python, "scripts/backfill_neocloud_debt.py"],
+            ROOT / "tracker_data" / "backfills" / "neocloud_debt.json",
+        ),
+        (
+            "ecosystem_proxies",
+            [python, "scripts/backfill_ecosystem_proxies.py"],
+            ROOT / "tracker_data" / "backfills" / "ecosystem_proxies.json",
+        ),
     ]
     results = [_run(*job) for job in jobs]
     INFORMATIONAL_SOURCES = {
@@ -146,6 +161,9 @@ def _collect_all(python: str) -> dict:
         "neocloud_gap_backfill",
         "taiwan_supply_chain",
         "sec_supply_chain",
+        "credit_financing",
+        "neocloud_debt",
+        "ecosystem_proxies",
     }
     for row in results:
         if row["source"] in INFORMATIONAL_SOURCES:

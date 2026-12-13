@@ -17,6 +17,7 @@
     b1Gpu: 'H100',
     b1Mode: 'on-demand',
     b1View: 'trend',
+    b1ShowHistory: false,
     b1CompareSub: 'prices',
     b1PaybackUtil: 70,
     b2View: 'basis',
@@ -26,6 +27,7 @@
     b4aMode: 'stacked',
     b4bMetric: 'econFcfMarginPct',
     b4bIncludeOrcl: false,
+    b6RightTab: 'debt',
     // Line C
     c1View: 'scissors',
     c1Window: '6M*',
@@ -39,10 +41,28 @@
     c4aView: 'revisions',
     selectedModel: '',
     c4bFilter: 'all',
-    // Sandbox
+    // Sandbox & Drawer
     sandboxPreset: 'scissors',
     sandboxScale: 'linear',
     sandboxSelected: ['line_b:ornn_b200', 'line_c:us3_otpi', 'line_c:openrouter_vol'],
+    coverageTab: 'indicators',
+  };
+
+  const DEFAULT_STATE_SNAPSHOT = {
+    viewMode: 'story',
+    windowDays: 365,
+    b1Gpu: 'H100',
+    b1Mode: 'on-demand',
+    b1View: 'trend',
+    b1ShowHistory: false,
+    b4bMetric: 'econFcfMarginPct',
+    b4bIncludeOrcl: false,
+    b6RightTab: 'debt',
+    c1View: 'scissors',
+    c2Hw: 'b300',
+    c2Util: 60,
+    c4bFilter: 'all',
+    sandboxScale: 'linear',
   };
 
   const SANDBOX_PRESETS = {
@@ -326,14 +346,14 @@
     }
     if ((a === 'PEAK-TIGHT' || a === 'ACCELERATING') && b === 'OVERHEATED_TIGHT_WATCH_ROI') {
       const demandPart = (c3Vol4w != null && c3Vol4w > 10)
-        ? `需求仍在加速（近4周用量 ${fmtSigned(c3Vol4w, 0)}）`
+        ? `需求近4周再增 ${fmtSigned(c3Vol4w, 0)}`
         : '上游满载零积压';
       const powerCashPart = (singleQMismatch != null && singleQMismatch < 1.35 && big4NegCount >= 3)
-        ? `电力瓶颈趋缓（单季错配降至 ${singleQMismatch.toFixed(2)} 倍）而资金约束先至（四大云厂 ${big4NegCount} 家单季自由现金流转负）`
+        ? `电力错配收窄至 ${singleQMismatch.toFixed(2)} 倍，但四大云厂已有 ${big4NegCount} 家单季现金流转负`
         : '电力排产偏紧且巨头现金流逼近红线';
       const pricingPart = (b200Ornn && b200Ornn.fromPeakPct != null && b200Ornn.fromPeakPct <= -8)
-        ? `算力定价已分代松动（H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : ''}，B200 实成交自 ${b200Ornn.peakDate.slice(5)} 峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%），处于稀缺租金后半段，应用层尚未接棒`
-        : '推理层量增价跌，B200 租金实质转跌前利润仍滞留硬件与自持云厂';
+        ? `H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : ''}、B200 较${b200Ornn.peakDate.slice(5)}峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%，正处稀缺后半段，应用层尚未接棒`
+        : '推理量增价跌，B200 租金实质转跌前利润仍滞留硬件与自持云厂';
       return {
         tone: 'watch',
         pill: '稀缺后半段 · 资金先紧 · 老卡先松',
@@ -442,13 +462,13 @@
         badgeTip: stanceRuleTip(stA),
         tone: toneA,
         stats: [
-          { k: '台湾供应链近3月同比', v: tw3m != null ? fmtSigned(tw3m, 1) : '—', cls: tw3m >= 20 ? 'pos' : 'warn' },
+          { k: '台系3M环比/同比', v: tw3m != null ? `${tw.summary && tw.summary.fourLinkMedianSeq3m3mPct != null ? fmtSigned(tw.summary.fourLinkMedianSeq3m3mPct, 1) + '/' : ''}${fmtSigned(tw3m, 1)}` : '—', cls: tw3m >= 20 ? 'pos' : 'warn' },
           { k: 'GEV 电力在手订单', v: gevRpoYoy != null ? fmtSigned(gevRpoYoy, 1) : '—', cls: 'pos' },
-          { k: '芯片÷供电 (4季→单季)', v: (mis.ttmRatioMid != null && singleQMismatch != null) ? `${Number(mis.ttmRatioMid).toFixed(2)}→${Number(singleQMismatch).toFixed(2)}倍` : '—', cls: singleQMismatch != null && singleQMismatch < 1.3 ? 'pos' : '' },
+          { k: '耗电÷并网(4季→季)', v: (mis.ttmRatioMid != null && singleQMismatch != null) ? `${Number(mis.ttmRatioMid).toFixed(2)}→${Number(singleQMismatch).toFixed(2)}×` : '—', cls: singleQMismatch != null && singleQMismatch < 1.3 ? 'pos' : '' },
           { k: '库存积压预警', v: `${redCnt} 家`, cls: redCnt > 0 ? 'neg' : 'pos' },
         ],
         watch: gmBr.l1AllDipFlag
-          ? `▲ 转向：电力错配加速收敛；晶圆/测试 3 家毛利微降（共 ${gmBr.count}/${gmBr.total} 家稳健）`
+          ? `▲ 转向：芯片耗电÷园区并网收敛；晶圆/测试 3 家 Q3 毛利微降（共 ${gmBr.count}/${gmBr.total} 家稳健，原因待下季核实）`
           : `毛利稳健家数 ${gmBr.count || 0}/${gmBr.total || 15} · 园区并网追赶`,
         watchWarn: Boolean(gmBr.l1AllDipFlag),
       },
@@ -460,7 +480,7 @@
         tone: toneB,
         stats: [
           { k: 'B200 挂牌 (近30天)', v: b200Card.median != null ? `$${Number(b200Card.median).toFixed(2)} (${fmtSigned(b200Card.change30dPct, 0)})` : '—', cls: '' },
-          { k: 'B200 实成交 (较峰值)', v: b200Ornn ? `$${b200Ornn.latestUsd.toFixed(2)} (${fmtSigned(b200Ornn.fromPeakPct, 0)})` : '—', cls: b200Ornn && b200Ornn.fromPeakPct < -5 ? 'warn' : '' },
+          { k: 'B200 实成交(离峰)', v: b200Ornn ? `$${b200Ornn.latestUsd.toFixed(2)} (${fmtSigned(b200Ornn.fromPeakPct, 0)})` : '—', cls: b200Ornn && b200Ornn.fromPeakPct < -5 ? 'warn' : '' },
           { k: '开支 ÷ 经营现金流', v: big4.capexToOcfPct != null ? `${Number(big4.capexToOcfPct).toFixed(1)}%` : '—', cls: big4.capexToOcfPct >= 85 ? 'warn' : '' },
           { k: '扣租赁自由现金流', v: big4.econFcfMarginPct != null ? `${fmtSigned(big4.econFcfMarginPct, 1)} (${big4SingleQ.negCount}家负)` : '—', cls: big4SingleQ.negCount >= 3 ? 'neg' : 'warn' },
         ],
@@ -576,7 +596,10 @@
     box.innerHTML = `
       <div class="macro-head">
         <div class="macro-verdict-wrap">
-          <span class="stance-state-pill tone-${macro.tone}">${esc(macro.pill)}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="ev-badge ev-judgment" data-tip="综合判断：基于 A/B/C 三线公开实测与推算指标按规则引擎合成，非单一实测数字">判断</span>
+            <span class="stance-state-pill tone-${macro.tone}">${esc(macro.pill)}</span>
+          </div>
           <h1 class="macro-headline">${esc(macro.headline)}</h1>
         </div>
         <div class="chain-flow" aria-label="三主线状态传导">
@@ -606,16 +629,28 @@
       </div>
 
       <div class="macro-footer-strips">
-        <div class="strip-row">
-          <span class="strip-label">拐点红线</span>
-          ${kills.map(k => `<span class="kill-chip ${k.cls}"><strong>${esc(k.name)}</strong> ${esc(k.rule)} <span class="kill-now">${esc(k.now)}</span></span>`).join('')}
-        </div>
+        <div id="kill-switch-meters-slot" class="kill-switch-slot"></div>
         <div class="strip-row" id="signal-tape-row">
           <span class="strip-label">近期转向</span>
           ${tape.map(t => `<button type="button" class="tape-chip" data-scroll-target="${esc(t.target)}"><span class="tape-tag">${esc(t.tag)}</span><span>${esc(t.label)}</span><span class="tape-num ${t.cls}">${esc(t.num)}</span></button>`).join('')}
         </div>
       </div>
+      ${renderTransitionsLedgerHtml()}
     `;
+
+    const ksSlot = document.getElementById('kill-switch-meters-slot');
+    if (ksSlot) {
+      if (window.MonitorStory && typeof window.MonitorStory.renderKillSwitchMeters === 'function') {
+        window.MonitorStory.renderKillSwitchMeters(ksSlot, STORE);
+      } else {
+        ksSlot.innerHTML = `
+          <div class="strip-row kill-fallback-row">
+            <span class="strip-label">拐点红线</span>
+            ${kills.map(k => `<span class="kill-chip ${k.cls}"><strong>${esc(k.name)}</strong> ${esc(k.rule)} <span class="kill-now">${esc(k.now)}</span></span>`).join('')}
+          </div>
+        `;
+      }
+    }
 
     const pipeSlot = document.getElementById('pipeline-hero-slot');
     if (pipeSlot && window.MonitorStory && typeof window.MonitorStory.renderPipelineHero === 'function') {
@@ -643,6 +678,60 @@
     }
   }
 
+  function renderTransitionsLedgerHtml() {
+    const tr = (STORE && STORE.transitions) || {};
+    const events = tr.events || [];
+    if (!events.length) return '';
+    const startStr = tr.historyWindowStart || '2026-08';
+    const filt = tr.filteredJitterCount || 0;
+    const warm = tr.filteredWarmupCount || 0;
+    const filtTxt = warm > 0
+      ? `已剔除 ${filt} 次周历边界抖动与 ${warm} 次早期样本冷启动 · 反事后诸葛亮回溯`
+      : `已剔除 ${filt} 次周历 51↔52 滚动边界抖动 · 反事后诸葛亮回溯`;
+    const rowsHtml = events.slice(0, 20).map(ev => `
+      <tr>
+        <td style="font-family:var(--font-mono);white-space:nowrap">${esc(ev.date || '—')}</td>
+        <td><strong>${esc(ev.clockTitle || ev.clockId || '—')}</strong></td>
+        <td style="font-size:11.5px;white-space:nowrap">${esc(ev.fromState || '—')} → <strong>${esc(ev.toState || '—')}</strong></td>
+        <td style="font-size:11.5px;color:var(--ink-2)">${esc(ev.summary || '')}</td>
+        <td class="hide-sm"><button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(ev.anchor || 'overview')}">查看 →</button></td>
+      </tr>
+    `).join('');
+    return `
+      <details class="transitions-ledger-details full-only-ctrl" id="transitions-ledger-details">
+        <summary>
+          <span>▸ 历史状态跃迁账本（自 ${esc(startStr)} 审计 ${tr.snapshotsAudited || 0} 日快照 · 共 ${events.length} 次真实跃迁）</span>
+          <span class="transitions-meta">${esc(filtTxt)}</span>
+        </summary>
+        <div class="table-wrap compact-table" style="margin-top:8px">
+          <table>
+            <thead>
+              <tr><th>日期</th><th>监测主线 / 维度</th><th>状态跃迁</th><th>触发依据</th><th class="hide-sm">锚点</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </details>
+    `;
+  }
+
+  function handleFractureInspect(action) {
+    if (!action) return;
+    if (action.type === 'sandbox') {
+      const catalogIds = new Set(((STORE && STORE.sandbox && STORE.sandbox.series) || []).map(s => s.id));
+      const valid = (action.sandboxIds || []).filter(id => catalogIds.has(id));
+      if (valid.length) {
+        STATE.sandboxSelected = valid;
+        STATE.sandboxPreset = '';
+      }
+      setViewMode('full', { scrollTarget: 'sandbox-chart' });
+      syncStateToUrl();
+    } else if (action.type === 'anchor' && action.anchor) {
+      setViewMode('full', { scrollTarget: action.anchor });
+      syncStateToUrl();
+    }
+  }
+
   function renderStoryBriefing() {
     const storyEl = document.getElementById('story-briefing');
     if (!storyEl || STATE.viewMode !== 'story') return;
@@ -658,6 +747,7 @@
       onSwitchToFull: () => {
         setViewMode('full', { scrollTarget: 'line-a' });
       },
+      onInspectFracture: handleFractureInspect,
     });
   }
 
@@ -687,9 +777,11 @@
       const cfg = metricMap[STATE.a1Metric] || metricMap.yoy3m;
       const linkColors = { L1: '#1b5e3f', L2: '#b85d19', L3: '#155e63', L4: '#5c4d7d' };
       const linkLabels = { L1: 'L1 晶圆/测试/BMC', L2: 'L2 高速CCL/PCB', L3: 'L3 散热/电源', L4: 'L4 纯云端机柜ODM' };
+      const linkEndLabels = { L1: '晶圆/测试', L2: 'PCB/CCL', L3: '散热/电源', L4: '机柜ODM' };
       const series = [
         {
           name: cfg.label,
+          endLabel: '四环节中位',
           color: '#16425b',
           width: 2.6,
           points: comp.filter(r => r[cfg.compKey] != null).map(r => ({ date: r.month, value: r[cfg.compKey] })),
@@ -700,11 +792,15 @@
           .filter(r => r.linkMedians && r.linkMedians[lid] && r.linkMedians[lid][cfg.linkKey] != null)
           .map(r => ({ date: r.month, value: r.linkMedians[lid][cfg.linkKey] }));
         if (pts.length) {
-          series.push({ name: linkLabels[lid], color: linkColors[lid], width: 1.6, dashed: lid === 'L3', points: pts });
+          series.push({ name: linkLabels[lid], endLabel: linkEndLabels[lid], color: linkColors[lid], width: 1.6, dashed: lid === 'L3', points: pts });
         }
       }
       C.renderLineChart(a1Chart, {
-        series, suffix: '%', decimals: 1, zeroLine: true, events: activeEvents('A'),
+        series,
+        yTitle: `纵轴：${cfg.label.replace(/^四环节中位 · /, '')} (%)`,
+        meta: { freq: '月频', kind: '实测' },
+        endLabels: true,
+        suffix: '%', decimals: 1, zeroLine: true, events: activeEvents('A'),
       });
     }
 
@@ -715,15 +811,30 @@
         const isDip = Boolean(l.allDipFlag);
         return `
           <tr class="${isDip ? 'row-amber' : ''}">
-            <td><strong>${esc(l.id)}</strong> ${esc(l.nameZh)}${isDip ? ' <span class="badge watch">⚠ L1 全跌</span>' : ''}</td>
-            <td class="num ${signClass(lc.medianYoy3mAvgPct)}"><strong>${fmtSigned(lc.medianYoy3mAvgPct, 1)}</strong></td>
-            <td class="num ${signClass(lc.medianYoyPct)}">${fmtSigned(lc.medianYoyPct, 1)}</td>
-            <td class="num ${signClass(lc.medianSeq3m3mPct)}">${fmtSigned(lc.medianSeq3m3mPct, 1)}</td>
-            <td class="num hide-sm">${fmt(l.gmMedianPct, 1, '', '%')} <span class="${signClass(l.gmMedianQoqBp)}">(${l.gmMedianQoqBp != null ? fmtSigned(l.gmMedianQoqBp, 0, 'bp') : '—'})</span></td>
+            <td><strong>${esc(l.id)}</strong> ${esc(l.nameZh)}${isDip ? ' <span class="badge watch" data-tip="L1 晶圆/测试/BMC 三家 Q3 毛利率环比齐降，可能受先进制程折旧或汇率影响，具体原因待下季法说会核实">⚠ L1 全跌</span>' : ''}</td>
+            <td class="num ${signClass(lc.medianSeq3m3mPct)}"><strong>${fmtSigned(lc.medianSeq3m3mPct, 1)}</strong></td>
+            <td class="num ${signClass(lc.medianMomPct)}">${fmtSigned(lc.medianMomPct, 1)}</td>
+            <td class="num ${signClass(lc.medianYoy3mAvgPct)}">${fmtSigned(lc.medianYoy3mAvgPct, 1)}</td>
+            <td class="num hide-sm ${signClass(lc.medianYoyPct)}">${fmtSigned(lc.medianYoyPct, 1)}</td>
+            <td class="num hide-sm cg-sep">${fmt(l.gmMedianPct, 1, '', '%')} <span class="${signClass(l.gmMedianQoqBp)}">(${l.gmMedianQoqBp != null ? fmtSigned(l.gmMedianQoqBp, 0, 'bp') : '—'})</span></td>
             <td class="num"><span class="badge ${isDip ? 'watch' : 'confirmed'}">${l.gmExpandingCount}/${l.gmTotalCount}</span></td>
           </tr>
         `;
       }).join('');
+    }
+    const a1SeasEl = document.getElementById('a1-seasonal-note');
+    if (a1SeasEl) {
+      const allComp = (tw.compositeMonthly || []).filter(r => r.completeMonth !== false);
+      const latestComp = allComp[allComp.length - 1] || {};
+      const latestMm = String(latestComp.month || '').slice(5);
+      const sameMonthRows = latestMm
+        ? allComp.filter(r => String(r.month || '').slice(5) === latestMm && r.fourLinkMedianMomPct != null)
+        : [];
+      const spanYears = allComp.length >= 24 ? Math.max(2, Math.round(allComp.length / 12)) : 1;
+      const seasStr = sameMonthRows.length >= 2
+        ? `历年 ${Number(latestMm)} 月单月环比对照（样本 ${sameMonthRows.length} 年）：${sameMonthRows.map(r => `${r.month} ${fmtSigned(r.fourLinkMedianMomPct, 1)}`).join(' · ')}。`
+        : '';
+      a1SeasEl.textContent = `口径提示（样本 ${spanYears} 年，${allComp[0] ? allComp[0].month : '—'} 至 ${latestComp.month || '—'}）：判断增速有无减缓优先看近 3 月环比（${fmtSigned(latestComp.fourLinkMedianSeq3m3mPct, 1)}）与单月环比（${fmtSigned(latestComp.fourLinkMedianMomPct, 1)}）；单月同比（${fmtSigned(latestComp.fourLinkMedianYoyPct, 1)}）受去年基数效应影响。${seasStr}`;
     }
 
     const stocksTbody = document.querySelector('#a1-stocks-table tbody');
@@ -962,7 +1073,7 @@
               </tbody>
             </table>
           </div>
-          <div class="note-muted">注：MU 最新季按实际 98 天折算 DIO；AVGO* 含 VMware 软件成本结构，仅列示表格不绘入 DIO 折线图。</div>
+          <div class="note-muted">注：美光 (MU) 最新季按实际 98 天折算存货周转天数；博通 (AVGO*) 含 VMware 软件成本结构，仅列示表格不绘入周转天数折线图。</div>
         `;
       }
     } else {
@@ -992,6 +1103,8 @@
             { name: 'GE Vernova 在手订单同比 ($196.7B)', color: '#16425b', width: 2.3, points: qSer.filter(r => r.gevRpoYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.gevRpoYoyPct, extra: r.gevRpoUsdB ? `($${r.gevRpoUsdB.toFixed(1)}B)` : '' })) },
             { name: '晶圆设备中位同比 (含中国成熟制程)', color: '#b85d19', dashed: true, points: qSer.filter(r => r.wfeMedianRevYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.wfeMedianRevYoyPct })) },
           ],
+          yTitle: '纵轴：营收 / 在手订单同比增速 (%)',
+          meta: { freq: '季频', kind: '实测' },
           suffix: '%', decimals: 1, zeroLine: true,
         });
       }
@@ -1022,6 +1135,7 @@
               </tbody>
             </table>
           </div>
+          <div class="note-muted">披露边界：仅取 SEC 10-Q/10-K 合并口径，未单拆各设备厂一次性税务/补贴及非 AI 成熟制程收入占比。</div>
         `;
       }
     }
@@ -1076,7 +1190,7 @@
         }
         C.renderLineChart(a5Chart, {
           series: [{
-            name: 'TTM 4Q 芯片/供电错配倍数 (@1.35x)',
+            name: '过去4季 芯片系统耗电 ÷ 园区新增并网 (@1.35x)',
             color: lineCol,
             width: 2.5,
             points: valid.map(q => ({
@@ -1087,6 +1201,9 @@
               extra: `[${q.ttmRatioLow.toFixed(2)}–${q.ttmRatioHigh.toFixed(2)}x]`,
             })),
           }],
+          yTitle: '纵轴：耗电 ÷ 并网倍数 (×)',
+          ratioFormula: '分子：芯片TDP×1.35系统耗电 ÷ 分母：101座园区新增并网(不含Colo)',
+          meta: { freq: '季频 · 4季滚动', kind: '推算' },
           band: valid.map(q => ({ date: q.sortKey, low: q.ttmRatioLow, high: q.ttmRatioHigh })),
           bandColor: 'rgba(21, 94, 99, 0.11)',
           refLines: [{ value: 1.0, label: '1.0x 前沿园区自平衡线', color: '#6e685c' }],
@@ -1118,9 +1235,12 @@
         C.renderGroupedBarChart(a5Chart, {
           groups: recent.map(q => q.quarter),
           series: [
-            { name: '芯片系统功耗 (@1.35x GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
-            { name: '101座园区新增 ΔIT GW', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
+            { name: '芯片侧系统耗电 (TDP×1.35 · GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
+            { name: '101座前沿园区新增并网 (GW)', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
           ],
+          yTitle: '纵轴：单季新增电力流量 (GW)',
+          ratioFormula: '两侧同为 GW 流量（不含 Colo 托管与旧机房改造）',
+          meta: { freq: '季频 · 单季流量', kind: '推算' },
           topCallout,
           suffix: ' GW', decimals: 2,
         });
@@ -1138,6 +1258,7 @@
     renderB2Basis();
     renderB3Availability();
     renderB4B5Hyperscaler();
+    renderB6Credit();
   }
 
   function renderB1Desk() {
@@ -1283,16 +1404,30 @@
       } else {
         const rows = filterByWindow(card.series || [], 'date');
         const refLines = hs.median != null ? [{ value: hs.median, label: `巨头挂牌 $${hs.median.toFixed(2)}`, color: '#5c4d7d', includeInDomain: false }] : [];
+        const lineSeries = [{
+          name: `${card.gpu} Tier-1 纯正中位`,
+          color: '#16425b',
+          width: 2.3,
+          points: rows.map(r => ({ date: r.date, value: r.value, low: r.p25, high: r.p75, extra: `(${r.providerCount}家)` })),
+        }];
+        let chartEvents = activeEvents();
+        const frozenHist = b.frozenGpuHistory || {};
+        const histRows = (frozenHist.byGpu && frozenHist.byGpu[card.gpu] && frozenHist.byGpu[card.gpu].neocloud) || [];
+        if (STATE.b1ShowHistory && histRows.length) {
+          lineSeries.unshift({
+            name: `${card.gpu} 2023–26-06 历史重建挂牌 (冻结口径)`,
+            color: '#7a7265',
+            width: 1.8,
+            dashed: true,
+            points: histRows.map(r => ({ date: r.date, value: r.value, extra: `(${r.nProviders || 1}家·历史锚)` })),
+          });
+          chartEvents = [{ date: '2026-07-01', label: '历史|自采分界', color: '#8b2635' }].concat(chartEvents || []);
+        }
         C.renderLineChart(chartEl, {
-          series: [{
-            name: `${card.gpu} Tier-1 纯正中位`,
-            color: '#16425b',
-            width: 2.3,
-            points: rows.map(r => ({ date: r.date, value: r.value, low: r.p25, high: r.p75, extra: `(${r.providerCount}家)` })),
-          }],
+          series: lineSeries,
           band: rows.filter(r => r.p25 != null && r.p75 != null).map(r => ({ date: r.date, low: r.p25, high: r.p75 })),
           refLines,
-          prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents(),
+          prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: !STATE.b1ShowHistory, events: chartEvents,
         });
       }
     } else if (STATE.b1View === 'compare') {
@@ -1312,19 +1447,21 @@
           const rows = filterByWindow((cardsMap[g] && cardsMap[g].series) || [], 'date');
           return {
             name: g,
+            endLabel: g,
             color: C.PALETTE[i % C.PALETTE.length],
             width: g === STATE.b1Gpu ? 2.6 : 1.7,
             points: rows.map(r => ({ date: r.date, value: r.value, extra: `(${r.providerCount}家)` })),
           };
         });
-        C.renderLineChart(chartEl, { series, prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents() });
+        C.renderLineChart(chartEl, { series, endLabels: true, prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents() });
       } else {
         const premRows = filterByWindow(b.gpuPremium || [], 'date');
         C.renderLineChart(chartEl, {
           series: ['H200 / H100', 'B200 / H100'].map((s, i) => ({
-            name: s, color: C.PALETTE[i + 1], width: 2.2,
+            name: s, endLabel: s.replace(/\s+/g, ''), color: C.PALETTE[i + 1], width: 2.2,
             points: premRows.filter(r => r.series === s).map(r => ({ date: r.date, value: r.value })),
           })),
+          endLabels: true,
           suffix: 'x', decimals: 2, bridgeGaps: true,
         });
       }
@@ -1347,7 +1484,7 @@
       }
       panelEl.innerHTML = `
         <div id="b1-payback-chart" class="chart compact"></div>
-        <div class="note-muted">注：以上为无杠杆全额现金口径（含 $0.50–$0.75/hr 机房电费/运维成本）；若计入算力云常见 10%–14% 债务融资利息，实际杠杆回本周期需再拉长约 5–9 个月。</div>
+        <div class="note-muted">显式假设（C5）：无杠杆全额现金口径；[假设] 机房电费/运维 $0.50–$0.75/hr（按主流高功率液冷/风冷机柜均摊）；[假设] 36 个月经济红线对应旗舰 GPU 约 3 年代际换代与残值衰减周期；若计入算力云常见 10%–14% 债务融资利息，实际杠杆回本周期需再拉长约 5–9 个月。</div>
       `;
       const pbGpus = ['H100', 'H200', 'B200', 'B300']; // Exclude A100
       const uKey = `u${STATE.b1PaybackUtil}`;
@@ -1358,6 +1495,9 @@
       C.renderBarChart(document.getElementById('b1-payback-chart'), {
         groups: pbGpus,
         label: `全口径回本周期（@${STATE.b1PaybackUtil}% 利用率）`,
+        yTitle: '纵轴：静态回本周期 (个月)',
+        ratioFormula: '口径：整机成本 ÷ [(租金×利用率 − 固定运维) × 730h]',
+        meta: { freq: '截面模型', kind: '推算' },
         values: vals,
         colors: vals.map(v => v != null && v > 36 ? '#9e2a2b' : (v != null && v > 26 ? '#b85d19' : '#1b5e3f')),
         groupNotes: pbGpus.map(g => {
@@ -1464,10 +1604,13 @@
         }
         C.renderLineChart(chartEl, {
           series: [
-            { name: `${STATE.b2Gpu} Tier-1 固定面板`, color: '#16425b', width: 2.3, points: rows.filter(r => r.tier1Base100 != null).map(r => ({ date: r.date, value: r.tier1Base100, extra: r.locfCount != null ? `(LOCF:${r.locfCount})` : '' })) },
-            { name: 'Ornn OCPI 实成交', color: '#155e63', width: 2.2, points: ornnPts.map(r => ({ date: r.date, value: r.ornnBase100 })) },
-            { name: 'SemiAnalysis Composite', color: '#b85d19', dashed: true, points: rows.filter(r => r.semiBase100 != null).map(r => ({ date: r.date, value: r.semiBase100 })) },
+            { name: `${STATE.b2Gpu} 公开挂牌 (头部云)`, endLabel: '公开挂牌', color: '#16425b', width: 2.3, points: rows.filter(r => r.tier1Base100 != null).map(r => ({ date: r.date, value: r.tier1Base100, extra: r.locfCount != null ? `(沿用:${r.locfCount})` : '' })) },
+            { name: 'Ornn 实成交指数', endLabel: 'Ornn实成交', color: '#155e63', width: 2.2, points: ornnPts.map(r => ({ date: r.date, value: r.ornnBase100 })) },
+            { name: 'SemiAnalysis 综合价', endLabel: '综合价', color: '#b85d19', dashed: true, points: rows.filter(r => r.semiBase100 != null).map(r => ({ date: r.date, value: r.semiBase100 })) },
           ],
+          yTitle: '纵轴：归一化价格指数 (共同起点=100)',
+          meta: { freq: '日频', kind: '实测' },
+          endLabels: true,
           callouts: b2Callouts,
           decimals: 1, bridgeGaps: true, events: activeEvents(),
         });
@@ -1492,10 +1635,13 @@
         }
         C.renderLineChart(chartEl, {
           series: [
-            { name: `${STATE.b2Gpu} Tier-1 ($/hr)`, color: '#16425b', width: 2.3, points: rows.filter(r => r.tier1UsdHr != null).map(r => ({ date: r.date, value: r.tier1UsdHr, extra: r.locfCount != null ? `(LOCF:${r.locfCount})` : '' })) },
-            { name: 'Ornn OCPI ($/hr)', color: '#155e63', width: 2.2, points: ornnPts.map(r => ({ date: r.date, value: r.ornnUsdHr })) },
-            { name: 'SemiAnalysis ($/hr)', color: '#b85d19', dashed: true, points: rows.filter(r => r.semiUsdHr != null).map(r => ({ date: r.date, value: r.semiUsdHr })) },
+            { name: `${STATE.b2Gpu} 公开挂牌 ($/hr)`, endLabel: '公开挂牌', color: '#16425b', width: 2.3, points: rows.filter(r => r.tier1UsdHr != null).map(r => ({ date: r.date, value: r.tier1UsdHr, extra: r.locfCount != null ? `(沿用:${r.locfCount})` : '' })) },
+            { name: 'Ornn 实成交 ($/hr)', endLabel: 'Ornn实成交', color: '#155e63', width: 2.2, points: ornnPts.map(r => ({ date: r.date, value: r.ornnUsdHr })) },
+            { name: 'SemiAnalysis 综合价 ($/hr)', endLabel: '综合价', color: '#b85d19', dashed: true, points: rows.filter(r => r.semiUsdHr != null).map(r => ({ date: r.date, value: r.semiUsdHr })) },
           ],
+          yTitle: `纵轴：${STATE.b2Gpu} 时租单价 ($/GPU·小时)`,
+          meta: { freq: '日频', kind: '实测' },
+          endLabels: true,
           callouts: b2Callouts,
           prefix: '$', suffix: '/hr', decimals: 2, bridgeGaps: true, events: activeEvents(),
         });
@@ -1504,11 +1650,14 @@
         const lastSb = sbPts.length ? sbPts[sbPts.length - 1] : null;
         C.renderLineChart(chartEl, {
           series: [{
-            name: `${STATE.b2Gpu} 阴影基差 (Ornn / Tier-1 − 1)`,
+            name: `${STATE.b2Gpu} 实成交基差 (实成交 ÷ 公开挂牌 − 1)`,
             color: '#9a4d12',
             width: 2.2,
             points: sbPts.map(r => ({ date: r.date, value: r.shadowBasisPct })),
           }],
+          yTitle: '纵轴：实成交相对挂牌折溢价 (%)',
+          ratioFormula: '口径：Ornn 实成交指数 ÷ 头部云公开挂牌 − 1',
+          meta: { freq: '日频', kind: '实测' },
           dangerZoneBelow: { value: 0, label: '▼ 实成交贴水区（大单低于挂牌价）' },
           callouts: lastSb ? [{
             type: 'point',
@@ -1522,7 +1671,7 @@
         });
       }
       if (noteEl) {
-        noteEl.textContent = `面板成员：${(g.memberDisplayNames || g.members || []).join(' / ')}（共同起点 ${g.commonStart || '—'}；负阴影基差代表真实大单成交低于公开挂牌价）。`;
+        noteEl.textContent = `面板成员：${(g.memberDisplayNames || g.members || []).join(' / ')}（共同起点 ${g.commonStart || '—'}；负基差代表真实大单成交低于公开挂牌价）。`;
       }
     } else {
       if (ctrls) ctrls.hidden = true;
@@ -1531,19 +1680,19 @@
       if (pillsEl) {
         pillsEl.innerHTML = [
           ts.odTo1yRatio != null ? `<span class="chip ${ts.isBackwardation ? 'warn' : 'up'}">按需价 ÷ 1年合约 = ${ts.odTo1yRatio.toFixed(2)}倍 (${ts.isBackwardation ? '近贵远便宜·贴水' : '远贵近便宜·升水'})</span>` : '',
-          latest1y.mid != null ? `<span class="chip">1Y 合约中位 $${latest1y.mid.toFixed(2)}/hr (${esc(latest1y.label || latest1y.date)})</span>` : '',
-          ts.liveTier1H100OdUsdHr != null ? `<span class="chip accent">实时 Tier-1 OD $${ts.liveTier1H100OdUsdHr.toFixed(2)}/hr</span>` : '',
+          latest1y.mid != null ? `<span class="chip">1年合约中位 $${latest1y.mid.toFixed(2)}/hr (${esc(latest1y.label || latest1y.date)})</span>` : '',
+          ts.liveTier1H100OdUsdHr != null ? `<span class="chip accent">实时头部云按需 $${ts.liveTier1H100OdUsdHr.toFixed(2)}/hr</span>` : '',
         ].filter(Boolean).join('');
       }
       const overlay = (ts.liveTier1Overlay || []).map(r => ({ date: r.date, value: r.value }));
       C.renderRangeBandChart(chartEl, {
         rows: ts.contractBand || [],
-        label: 'H100 1Y 合约调查区间 (SemiAnalysis 2023–2026)',
-        extraSeries: overlay.length ? [{ name: 'Tier-1 H100 实时 OD 中位', color: '#9e2a2b', width: 2.2, points: overlay }] : [],
+        label: 'H100 1年合约调查区间 (SemiAnalysis 2023–2026)',
+        extraSeries: overlay.length ? [{ name: '头部云 H100 实时按需中位', color: '#9e2a2b', width: 2.2, points: overlay }] : [],
         events: activeEvents(),
       });
       if (noteEl) {
-        noteEl.textContent = '长周期调查带不受顶部时间窗口截断（Window-Exempt）；Backwardation (>1.0x) 代表现货溢价高于 1 年期长约。';
+        noteEl.textContent = '长周期调查带不受顶部时间窗口截断；比值 >1.0 倍（近贵远便宜）代表按需现货贵于 1 年期长约。';
       }
     }
   }
@@ -1612,11 +1761,13 @@
       const rows = (gg.series || []).filter(r => !gg.startDate || r.date >= gg.startDate);
       C.renderLineChart(chartEl, {
         series: ['H100', 'H200', 'B200'].map((g, i) => ({
-          name: `${g} Listed-to-In-Stock Gap%`,
+          name: `${g} 挂单缺货率%`,
+          endLabel: g,
           color: C.PALETTE[i],
           width: 2.1,
           points: rows.filter(r => r.gpu === g || r.series === g).map(r => ({ date: r.date, value: r.listedAvailableGapPct != null ? r.listedAvailableGapPct : r.value })),
         })),
+        endLabels: true,
         suffix: '%', decimals: 1, bridgeGaps: true,
       });
       if (noteEl) noteEl.textContent = gg.note || '仅展示 GrabGPU 2026-11-20 起真实观测，不混入双源可用率。';
@@ -1708,19 +1859,51 @@
     if (b4bChart) {
       const metric = STATE.b4bMetric;
       const suffix = metric === 'capexToDepreciationRatio' ? 'x' : '%';
-      const traj = STATE.b4bIncludeOrcl ? (b4.big5TtmTrajectory || []) : (b4.big4TtmTrajectory || []);
-      const aggName = STATE.b4bIncludeOrcl ? '五大云厂汇总 (含甲骨文)' : '四大云厂汇总 (不含甲骨文)';
       const cos = STATE.b4bIncludeOrcl ? ['Microsoft', 'Amazon', 'Alphabet', 'Meta', 'Oracle'] : ['Microsoft', 'Amazon', 'Alphabet', 'Meta'];
+      const aggName = STATE.b4bIncludeOrcl ? '五大云厂单季汇总 (同频·含甲骨文)' : '四大云厂单季汇总 (同频·不含甲骨文)';
       const fins = b4.financials || [];
 
+      // True single-quarter aggregate (Σ单季/Σ单季) so every curve on B4b is strictly same-period (A3)
+      const qList = Array.from(new Set(fins.filter(f => cos.includes(f.company) && f.calendarQuarter).map(f => f.calendarQuarter))).sort().slice(-8);
+      const singleQAggPts = [];
+      for (const q of qList) {
+        const qRows = fins.filter(f => cos.includes(f.company) && f.calendarQuarter === q);
+        if (qRows.length < cos.length) continue;
+        const sumCap = qRows.reduce((a, r) => a + (Number(r.capexUsdB) || 0), 0);
+        const sumOcf = qRows.reduce((a, r) => a + (Number(r.ocfUsdB) || 0), 0);
+        const sumRev = qRows.reduce((a, r) => a + (Number(r.revenueUsdB) || 0), 0);
+        const sumDep = qRows.reduce((a, r) => a + (Number(r.depreciationUsdB) || 0), 0);
+        const sumFcf = qRows.reduce((a, r) => a + (Number(r.econFcfUsdB) || 0), 0);
+        let val = null;
+        if (metric === 'capexToOcfPct' && sumOcf > 0) val = (sumCap / sumOcf) * 100;
+        else if (metric === 'econFcfMarginPct' && sumRev > 0) val = (sumFcf / sumRev) * 100;
+        else if (metric === 'capexToRevenuePct' && sumRev > 0) val = (sumCap / sumRev) * 100;
+        else if (metric === 'depreciationToRevenuePct' && sumRev > 0) val = (sumDep / sumRev) * 100;
+        else if (metric === 'capexToDepreciationRatio' && sumDep > 0) val = sumCap / sumDep;
+        if (val != null) {
+          singleQAggPts.push({ date: `20${q.slice(0, 2)}-${q.slice(2)}`, value: Number(val.toFixed(2)) });
+        }
+      }
+
+      const b4bMetaMap = {
+        econFcfMarginPct: { yTitle: '纵轴：单季扣租赁自由现金流率 (%)', formula: '分子：(单季经营现金流−资本开支−融资租赁本金) ÷ 分母：单季营收' },
+        capexToOcfPct: { yTitle: '纵轴：单季资本开支 ÷ 经营现金流 (%)', formula: '分子：单季现金资本开支 ÷ 分母：单季经营现金流' },
+        capexToRevenuePct: { yTitle: '纵轴：单季资本开支占营收 (%)', formula: '分子：单季现金资本开支 ÷ 分母：单季营收' },
+        depreciationToRevenuePct: { yTitle: '纵轴：单季折旧占营收 (%)', formula: '分子：单季折旧摊销 ÷ 分母：单季营收' },
+        capexToDepreciationRatio: { yTitle: '纵轴：单季开支 ÷ 折旧倍数 (×)', formula: '分子：单季现金资本开支 ÷ 分母：单季折旧摊销' },
+      };
+      const b4bMeta = b4bMetaMap[metric] || {};
+      const coShort = { Microsoft: '微软', Amazon: '亚马逊', Alphabet: '谷歌', Meta: 'Meta', Oracle: '甲骨文' };
+
       const series = [];
-      if (traj.length) {
+      if (singleQAggPts.length) {
         series.push({
           name: aggName,
+          endLabel: STATE.b4bIncludeOrcl ? '五大汇总' : '四大汇总',
           color: '#1c1a17',
           width: 2.8,
           dashed: true,
-          points: traj.filter(r => r[metric] != null).map(r => ({ date: `20${r.calendarQuarter.slice(0, 2)}-${r.calendarQuarter.slice(2)}`, value: r[metric] })),
+          points: singleQAggPts,
         });
       }
       cos.forEach((co, i) => {
@@ -1730,13 +1913,13 @@
           .slice(-8)
           .map(f => ({ date: `20${f.calendarQuarter.slice(0, 2)}-${f.calendarQuarter.slice(2)}`, value: f[metric] }));
         if (pts.length) {
-          series.push({ name: co, color: C.PALETTE[i], width: 1.6, points: pts });
+          series.push({ name: co, endLabel: coShort[co] || co, color: C.PALETTE[i], width: 1.6, points: pts });
         }
       });
 
-      const refLines = metric === 'capexToOcfPct'
-        ? [{ value: 85, label: '85% 现金流红线', color: '#9e2a2b', align: 'left' }]
-        : [];
+      const dangerZoneAbove = metric === 'capexToOcfPct'
+        ? { threshold: 85, label: '▲ 现金流警戒区 (>85%)' }
+        : null;
 
       const dangerZoneBelow = metric === 'econFcfMarginPct'
         ? { value: 0, fill: 'rgba(158, 42, 43, 0.085)', label: '▼ 水下烧钱区（自由现金流为负）' }
@@ -1756,7 +1939,7 @@
               type: 'point',
               date: latestKey,
               value: worstCo.val,
-              text: `${sq.latestQ}: ${sq.negCount}/${sq.total}家水下 (${worstCo.name} ${worstCo.val.toFixed(1)}%)`,
+              text: `${sq.latestQ}: ${sq.negCount}/${sq.total}家水下 (${coShort[worstCo.name] || worstCo.name} ${worstCo.val.toFixed(1)}%)`,
               color: '#9e2a2b',
               dx: -12,
               dy: -18,
@@ -1764,36 +1947,18 @@
             });
           }
         }
-        if (latestKey && sq.byCo.Microsoft && sq.byCo.Microsoft.econFcfMarginPct != null) {
-          b4bCallouts.push({
-            type: 'point',
-            date: latestKey,
-            value: sq.byCo.Microsoft.econFcfMarginPct,
-            text: `仅微软 +${sq.byCo.Microsoft.econFcfMarginPct.toFixed(1)}%`,
-            color: '#1b5e3f',
-            dx: -10,
-            dy: -14,
-            align: 'right',
-          });
-        }
-      } else if (metric === 'capexToOcfPct' && series.length && series[0].points.length) {
-        const lastAgg = series[0].points[series[0].points.length - 1];
-        b4bCallouts.push({
-          type: 'point',
-          date: lastAgg.date,
-          value: lastAgg.value,
-          text: `${STATE.b4bIncludeOrcl ? '五大' : '四大'}云厂 ${lastAgg.value.toFixed(1)}%`,
-          color: lastAgg.value >= 85 ? '#9e2a2b' : '#16425b',
-          align: 'right',
-        });
       }
 
       C.renderLineChart(b4bChart, {
         series,
+        yTitle: b4bMeta.yTitle,
+        ratioFormula: b4bMeta.formula,
+        meta: { freq: '季频 · 单季同频', kind: '实测' },
+        endLabels: true,
         suffix,
         decimals: metric === 'capexToDepreciationRatio' ? 2 : 1,
         zeroLine: metric === 'econFcfMarginPct',
-        refLines,
+        dangerZoneAbove,
         dangerZoneBelow,
         callouts: b4bCallouts,
       });
@@ -1818,7 +1983,7 @@
         const daBp = r.daToRevYoyBp != null ? ` (${fmtSigned(r.daToRevYoyBp, 0, 'bp')})` : '';
         const rawParts = [];
         if (r.cloudAiNote) rawParts.push(r.cloudAiNote);
-        if (r.rpoNote) rawParts.push(`RPO: ${r.rpoNote}`);
+        if (r.rpoNote) rawParts.push(`在手订单: ${r.rpoNote}`);
         const monDisplay = CLOUD_ZH[r.ticker] || (rawParts.length ? rawParts.join(' · ') : '—');
         const monTitle = rawParts.length ? rawParts.join(' · ') : monDisplay;
         return `
@@ -1904,6 +2069,144 @@
     }
   }
 
+  function renderB6Credit() {
+    const b6 = (STORE && STORE.lineB && STORE.lineB.b6Credit) || {};
+    const reg = b6.regime || {};
+    const spreads = b6.spreads || {};
+    const ccc = spreads.ccc || {};
+    const hy = spreads.hy || {};
+    const ig = spreads.ig || {};
+    const dgs10 = spreads.dgs10 || {};
+    const sSeries = spreads.series || {};
+
+    const regSlot = document.getElementById('b6-regime-slot');
+    if (regSlot) {
+      const tone = reg.tone || 'neutral';
+      const ruleTip = reg.rules ? `收紧：${reg.rules.tightening}；预警：${reg.rules.watch}` : '';
+      regSlot.innerHTML = reg.label
+        ? `<span class="stance-state-pill tone-${esc(tone)}" data-tip="${esc(ruleTip)}">融资体制 · ${esc(reg.label)}</span>`
+        : '';
+    }
+    const bannerEl = document.getElementById('b6-regime-banner');
+    if (bannerEl) {
+      bannerEl.className = `b6-regime-banner tone-${reg.tone || 'neutral'}`;
+      bannerEl.textContent = reg.summary || '暂未加载 FRED 信用利差数据。';
+    }
+
+    const chipsEl = document.getElementById('b6-spread-chips');
+    if (chipsEl) {
+      const bpsStr = v => (v == null ? '—' : `${v >= 0 ? '+' : ''}${Math.round(v)} bps`);
+      chipsEl.innerHTML = [
+        ccc.latestPct != null ? `<span class="chip ${ccc.delta90dBps >= 150 ? 'down' : 'accent'}"><abbr class="term" data-tip="低评级 CCC 企业债期权调整利差（OAS），反映高杠杆算力云等边际买家的借债难度">CCC 利差</abbr> ${ccc.latestPct.toFixed(2)}% (90天 ${bpsStr(ccc.delta90dBps)})</span>` : '',
+        hy.latestPct != null ? `<span class="chip ${hy.delta90dBps >= 75 ? 'warn' : ''}"><abbr class="term" data-tip="高收益企业债信用利差（HY OAS）">高收益利差</abbr> ${hy.latestPct.toFixed(2)}% (90天 ${bpsStr(hy.delta90dBps)})</span>` : '',
+        ig.latestPct != null ? `<span class="chip"><abbr class="term" data-tip="投资级企业债信用利差（IG OAS）">投资级利差</abbr> ${ig.latestPct.toFixed(2)}%</span>` : '',
+        spreads.cccMinusHyPctile2y != null ? `<span class="chip">CCC−HY 近2年 ${Number(spreads.cccMinusHyPctile2y).toFixed(0)} 分位</span>` : '',
+        dgs10.latestPct != null ? `<span class="chip">10年美债 ${dgs10.latestPct.toFixed(2)}%</span>` : '',
+      ].filter(Boolean).join('');
+    }
+
+    const spreadChartEl = document.getElementById('b6-spreads-chart');
+    if (spreadChartEl) {
+      const cccPts = filterByWindow(sSeries.ccc || [], 'date');
+      const hyPts = filterByWindow(sSeries.hy || [], 'date');
+      const igPts = filterByWindow(sSeries.ig || [], 'date');
+      C.renderLineChart(spreadChartEl, {
+        series: [
+          { name: 'CCC 低评级利差 (%)', endLabel: 'CCC', color: '#9e2a2b', width: 2.3, points: cccPts },
+          { name: '高收益债 HY 利差 (%)', endLabel: 'HY', color: '#9a580b', width: 2.0, points: hyPts },
+          { name: '投资级 IG 利差 (%)', endLabel: 'IG', color: '#16425b', width: 1.6, dashed: true, points: igPts },
+        ],
+        yTitle: '纵轴：企业债信用利差 (%)',
+        meta: { freq: '日频 · FRED', kind: '实测' },
+        endLabels: true,
+        dangerZoneAbove: { threshold: 12, label: '▲ 高风险融资收紧区 (CCC >12%)' },
+        suffix: '%',
+        decimals: 2,
+        bridgeGaps: true,
+        emptyText: '暂无 FRED 信用利差数据',
+      });
+    }
+    const spreadNote = document.getElementById('b6-spreads-note');
+    if (spreadNote) {
+      const mainAsOf = (STORE && STORE.meta && (STORE.meta.maxDate || STORE.meta.landscapeAsOf)) || '';
+      const freqHint = mainAsOf && b6.asOf && b6.asOf !== mainAsOf ? `（信用日频独立更新，主市场基准 ${mainAsOf}）` : '';
+      spreadNote.textContent = `截至 ${b6.asOf || '—'}${freqHint} · 口径边界：ICE BofA 为全美信用债市场指数（非 AI 专属个券），用于监测高杠杆边际算力买家的再融资环境是否率先收紧。`;
+    }
+
+    // Right pane: toggle between Neocloud SEC Debt vs US Private Construction SAAR
+    const isDebt = STATE.b6RightTab !== 'construction';
+    const debtPane = document.getElementById('b6-debt-pane');
+    const conPane = document.getElementById('b6-construction-pane');
+    const rightLbl = document.getElementById('b6-right-label');
+    if (debtPane) debtPane.hidden = !isDebt;
+    if (conPane) conPane.hidden = isDebt;
+    if (rightLbl) {
+      rightLbl.textContent = isDebt
+        ? '边际高杠杆算力云 SEC 债务与现金流覆盖（严禁与四大云厂汇总）'
+        : '美国私人办公（含数据中心父口径）与电力月度土建支出（季调年化 $B）';
+    }
+
+    if (isDebt) {
+      const nd = b6.neocloudDebt || {};
+      const peers = nd.peers || [];
+      const tbody = document.querySelector('#b6-debt-table tbody');
+      if (tbody) {
+        tbody.innerHTML = peers.length ? peers.map(p => {
+          const dispName = p.name && p.name !== p.ticker ? ` ${esc(p.name)}` : '';
+          const fpMatch = String(p.flowPeriod || '').match(/\(([^)]+)\)/);
+          const periodBadge = fpMatch ? fpMatch[1] : '';
+          return `
+          <tr>
+            <td><strong>${esc(p.ticker)}</strong>${dispName}<div style="font-size:10.5px;color:var(--ink-3)">${esc(p.role || '')}</div></td>
+            <td class="num"><strong>${p.totalDebtB != null ? '$' + Number(p.totalDebtB).toFixed(2) + 'B' : '—'}</strong></td>
+            <td class="num">${p.maturity12mB != null ? '$' + Number(p.maturity12mB).toFixed(2) + 'B' : '—'}</td>
+            <td class="num ${p.capexToOcfX != null && p.capexToOcfX >= 2 ? 'neg' : ''}"><strong>${p.capexToOcfX != null ? Number(p.capexToOcfX).toFixed(2) + '×' : '—'}</strong></td>
+            <td class="num hide-sm">${p.interestB != null ? '$' + Number(p.interestB).toFixed(2) + 'B' : '—'}</td>
+            <td class="hide-sm" style="font-size:11px;font-family:var(--font-mono);white-space:nowrap">${esc(String(p.asOf || '—').replace(/^20/, ''))} ${p.sourceUrl ? `<a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">SEC ↗</a>` : ''}${periodBadge ? `<div style="font-size:10px;color:var(--ink-3);font-family:var(--font-sans)">${esc(periodBadge)}</div>` : ''}</td>
+          </tr>
+        `;
+        }).join('') : '<tr><td colspan="6" class="note-muted">暂无上市算力云 SEC XBRL 债务记录</td></tr>';
+      }
+      const debtNote = document.getElementById('b6-debt-note');
+      if (debtNote) {
+        const omitTxt = (nd.omittedPeers || []).map(o => `${o.ticker}（${o.reason}）`).join('；');
+        debtNote.textContent = `${nd.scopeNote || ''}${omitTxt ? ' 未纳入说明：' + omitTxt : ''}`;
+      }
+    } else {
+      const con = b6.construction || {};
+      const off = con.office || {};
+      const pwr = con.power || {};
+      const cChips = document.getElementById('b6-construction-chips');
+      if (cChips) {
+        cChips.innerHTML = [
+          off.latestUsdB != null ? `<span class="chip accent"><abbr class="term" data-tip="季调折年率（SAAR）：剔除季节波动后按单月折算的全年土建支出规模">办公/数据中心年化</abbr> $${off.latestUsdB.toFixed(1)}B (同比 ${fmtSigned(off.yoyPct, 1)})</span>` : '',
+          pwr.latestUsdB != null ? `<span class="chip">私人电力土建年化 $${pwr.latestUsdB.toFixed(1)}B (同比 ${fmtSigned(pwr.yoyPct, 1)})</span>` : '',
+        ].filter(Boolean).join('');
+      }
+      const conChartEl = document.getElementById('b6-construction-chart');
+      if (conChartEl) {
+        const offPts = (off.points || []).map(p => ({ date: p.fullDate || (p.date + '-01'), value: p.valueUsdB }));
+        const pwrPts = (pwr.points || []).map(p => ({ date: p.fullDate || (p.date + '-01'), value: p.valueUsdB }));
+        C.renderLineChart(conChartEl, {
+          series: [
+            { name: '美私人办公/数据中心土建 (年化 $B)', endLabel: '办公/IDC', color: '#16425b', width: 2.3, points: offPts },
+            { name: '美私人电力土建 (年化 $B)', endLabel: '电力土建', color: '#1b5e3f', width: 2.1, points: pwrPts },
+          ],
+          yTitle: '纵轴：月度季调年化土建支出（十亿美元）',
+          meta: { freq: '月频 · Census/FRED', kind: '实测' },
+          endLabels: true,
+          prefix: '$',
+          suffix: 'B',
+          decimals: 1,
+          bridgeGaps: true,
+          emptyText: '暂无月度土建支出数据',
+        });
+      }
+      const conNote = document.getElementById('b6-construction-note');
+      if (conNote) conNote.textContent = con.scopeNote || '';
+    }
+  }
+
   // ── Layer 2C: Line C (C1 Scissors, C2 Matrix, C3 Spend/Barbell, C4a/C4b) ──
   function renderLineC() {
     const c = STORE.lineC || {};
@@ -1937,18 +2240,22 @@
       const rows = win.series || [];
       C.renderLineChart(chartEl, {
         series: [
-          { name: 'B200 算力实成交', color: '#16425b', width: 2.3, points: rows.filter(r => r.b200OcpiBase100 != null).map(r => ({ date: r.date, value: r.b200OcpiBase100 })) },
-          { name: 'H100 算力实成交', color: '#575249', width: 1.7, dashed: true, points: rows.filter(r => r.h100OcpiBase100 != null).map(r => ({ date: r.date, value: r.h100OcpiBase100 })) },
-          { name: '美系三厂均值 (阴影=最高至最低)', color: '#9e2a2b', width: 2.5, points: rows.filter(r => r.us3GeoMeanBase100 != null).map(r => ({ date: r.date, value: r.us3GeoMeanBase100, low: r.us3MinBase100, high: r.us3MaxBase100 })) },
-          { name: 'DeepSeek 实成交', color: '#155e63', width: 1.8, dashed: true, points: rows.filter(r => r.deepseekBase100 != null).map(r => ({ date: r.date, value: r.deepseekBase100 })) },
+          { name: 'B200 算力实成交', endLabel: 'B200算力', color: '#16425b', width: 2.3, points: rows.filter(r => r.b200OcpiBase100 != null).map(r => ({ date: r.date, value: r.b200OcpiBase100 })) },
+          { name: 'H100 算力实成交', endLabel: 'H100算力', color: '#575249', width: 1.7, dashed: true, points: rows.filter(r => r.h100OcpiBase100 != null).map(r => ({ date: r.date, value: r.h100OcpiBase100 })) },
+          { name: '美系三厂均值 (阴影=最高至最低)', endLabel: '美系Token', color: '#9e2a2b', width: 2.5, points: rows.filter(r => r.us3GeoMeanBase100 != null).map(r => ({ date: r.date, value: r.us3GeoMeanBase100, low: r.us3MinBase100, high: r.us3MaxBase100 })) },
+          { name: 'DeepSeek 实成交', endLabel: 'DeepSeek', color: '#155e63', width: 1.8, dashed: true, points: rows.filter(r => r.deepseekBase100 != null).map(r => ({ date: r.date, value: r.deepseekBase100 })) },
         ],
         band: rows.filter(r => r.us3MinBase100 != null && r.us3MaxBase100 != null).map(r => ({ date: r.date, low: r.us3MinBase100, high: r.us3MaxBase100 })),
         bandColor: 'rgba(158, 42, 43, 0.09)',
+        yTitle: '纵轴：归一化价格指数 (窗口起点=100)',
+        ratioFormula: '剪刀差 = B200 实成交指数 ÷ 美系三厂 Token 实成交均值',
+        meta: { freq: '日频 · 7D滚动', kind: '实测' },
+        endLabels: true,
         refLines: [{ value: 100, label: '起点=100', color: '#6e685c' }],
         breakGapDays: 7,
         decimals: 1,
       });
-      if (noteEl) noteEl.textContent = '注：Ornn OTPI 为各厂混合路由实成交价，受模型结构迁移（如高价推理模型 vs 轻量 Flash 占比波动）影响。';
+      if (noteEl) noteEl.textContent = '注：Ornn Token 成交指数为各厂混合路由实成交价（样本 <1 年，未做季节性剔除），受模型结构迁移（如高价推理模型 vs 轻量 Flash 占比波动）影响。';
     } else {
       if (scaleEl) scaleEl.hidden = false;
       const lat = c1.labLatest || {};
@@ -1967,16 +2274,18 @@
       ];
       C.renderLineChart(chartEl, {
         series: labs.map(l => ({
-          name: `${l.label} ($/1M)`,
+          name: `${l.label} ($/百万)`,
+          endLabel: l.label,
           color: l.color,
           width: 2.1,
           points: labRows.filter(r => r.lab === l.key && r.median7dUsdPer1m != null).map(r => ({ date: r.date, value: r.median7dUsdPer1m })),
         })),
+        endLabels: true,
         yScale: STATE.c1Scale,
         breakGapDays: 7,
         prefix: '$', suffix: '/1M', decimals: 3,
       });
-      if (noteEl) noteEl.textContent = `7D 滚动中位实成交价（Blended $/1M Tokens）；当前 Y 轴为 ${STATE.c1Scale === 'log' ? '对数 Log10 刻度' : '线性刻度'}。`;
+      if (noteEl) noteEl.textContent = `7天滚动中位实成交价（每百万 Token 综合价）；当前纵轴为 ${STATE.c1Scale === 'log' ? '对数刻度' : '线性刻度'}。`;
     }
   }
 
@@ -2052,7 +2361,11 @@
         });
       }
       C.renderGroupedBarChart(chartEl, {
-        groups, series, suffix: '%', decimals: 1,
+        groups, series,
+        yTitle: `纵轴：推理毛利率 (% · ${hwKey.toUpperCase()} @ ${STATE.c2Util}%利用率假设)`,
+        ratioFormula: '口径：(API含缓存收入 − 推理算力成本) ÷ API收入',
+        meta: { freq: '周榜实测吞吐', kind: '推算' },
+        suffix: '%', decimals: 1,
         refLines: [{ value: 50, label: '50% 健康毛利', color: '#1b5e3f' }],
       });
     }
@@ -2112,6 +2425,9 @@
           { name: '4:1 未缓存上限 ($M/wk)', color: '#16425b', width: 2.3, points: rows.map(r => ({ date: r.date, value: r.ceiling4to1UsdM, extra: `(${r.totalTokensT.toFixed(1)}T)` })) },
           { name: '15:1 / 75%缓存下限 ($M/wk)', color: '#155e63', width: 2.0, dashed: true, points: rows.map(r => ({ date: r.date, value: r.floor15to1Cache75UsdM })) },
         ],
+        yTitle: '纵轴：Top-9 估算周消费额 (百万美元 $M · 流量)',
+        ratioFormula: '假设带：4:1无缓存上限 vs 15:1/75%缓存下限（区别于Token调用量）',
+        meta: { freq: '周频', kind: '推算' },
         band: rows.map(r => ({ date: r.date, low: r.floor15to1Cache75UsdM, high: r.ceiling4to1UsdM })),
         bandColor: 'rgba(22, 66, 91, 0.10)',
         callouts: c3Callouts,
@@ -2119,7 +2435,7 @@
       });
       if (noteEl) {
         noteEl.textContent = lw.floor15to1Cache75UsdM != null
-          ? `最新完整周 (${lw.date}) Top-9 隐含消费走廊 $${lw.floor15to1Cache75UsdM.toFixed(1)}M–$${lw.ceiling4to1UsdM.toFixed(1)}M/wk（4W 用量动量 ${fmtSigned(c3.volume4wVsPrior4wPct, 1)}）。`
+          ? `最新完整周 (${lw.date}) Top-9 隐含消费走廊 $${lw.floor15to1Cache75UsdM.toFixed(1)}M–$${lw.ceiling4to1UsdM.toFixed(1)}M/wk（4W 用量动量 ${fmtSigned(c3.volume4wVsPrior4wPct, 1)}；样本 <1 年，未做跨年季节性剔除）。`
           : '';
       }
     } else if (STATE.c3View === 'barbell') {
@@ -2309,7 +2625,54 @@
 
     const gridEl = document.getElementById('c4b-events-grid');
     if (gridEl) {
-      const ROI_ZH = {
+      if (STATE.c4bFilter === 'eco_proxy') {
+        const eco = c.c4cEcosystem || {};
+        const pkgs = eco.packages || [];
+        const med = eco.medianGrowth4wPct;
+        const fmtDl = n => {
+          if (n == null) return '—';
+          const v = Number(n);
+          return v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : (v >= 1e3 ? `${(v / 1e3).toFixed(0)}K` : String(v));
+        };
+        gridEl.style.display = 'block';
+        gridEl.innerHTML = `
+          <div class="eco-proxy-banner">
+            <span class="ev-badge ev-estimated">推算</span>
+            <strong>高频生态代理（严格隔离 · 非收入）：</strong>${esc(String(eco.scopeWarning || 'npm/PyPI SDK 下载量仅反映开发者集成活跃度，严禁等同付费应用收入。').replace(/^高频生态代理[^：:]*[：:]\s*/, ''))}
+          </div>
+          <div class="chips-row" style="margin-bottom:8px">
+            <span class="chip accent">近4周 vs 前4周下载环比中位 ${med != null ? fmtSigned(med, 1) : '—'}</span>
+            <span class="chip">${eco.acceleratingCount || 0}/${eco.trackedCount || pkgs.length} 个核心 AI SDK 环比加速</span>
+            <span class="chip">截至完整周 ${esc(eco.asOf || '—')}</span>
+          </div>
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr><th>SDK / 生态</th><th>生态</th><th class="num">最新完整周下载</th><th class="num">近4周 vs 前4周环比</th></tr>
+              </thead>
+              <tbody>
+                ${pkgs.map(p => {
+                  const g = p.growth4wVsPrior4wPct;
+                  const pctW = g != null ? Math.min(100, Math.max(6, Math.abs(Number(g)) * 3.5)) : 0;
+                  return `
+                    <tr>
+                      <td><strong>${esc(p.label || p.pkg)}</strong></td>
+                      <td><span class="badge observing">${esc(p.ecosystem || '')}</span></td>
+                      <td class="num" style="font-family:var(--font-mono)">${esc(fmtDl(p.latestWeeklyDownloads))}</td>
+                      <td class="num ${g != null && g >= 0 ? 'pos' : 'neg'}">
+                        <span class="eco-bar-track"><span class="eco-bar-fill${g != null && g < 0 ? ' neg' : ''}" style="width:${pctW.toFixed(0)}%"></span></span>
+                        <strong>${g != null ? fmtSigned(g, 1) : '—'}</strong>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        gridEl.style.display = '';
+        const ROI_ZH = {
         Salesforce: '单季处理 72 亿次 Agentforce 智能体工作单元（累计 152 亿次）；短期待履约订单 $33.6B（+14%）',
         Anthropic: '2026 年 10 月年化收入达 $81B（较 9 月单月新增 $10B）；年消费超百万美元大客户突破 11,900 家',
         Palantir: '美国商业收入同比暴涨 +148%（环比 +29%），首次超过美国政府板块；总营收同比 +96%',
@@ -2338,6 +2701,7 @@
           </div>
         `;
       }).join('') : '<div class="note-muted">当前分类暂无披露记录</div>';
+      }
     }
 
     const models = c.activeModels || [];
@@ -2359,8 +2723,12 @@
     }
   }
 
-  // ── Layer 3: Cross-Clock Normalized Sandbox ──────────────────────────────
+  // ── Layer 3: Cross-Line Normalized Sandbox ──────────────────────────────
   function renderSandbox() {
+    const fracSlot = document.getElementById('sandbox-fractures-slot');
+    if (fracSlot && window.MonitorStory && typeof window.MonitorStory.renderFractureGrid === 'function') {
+      window.MonitorStory.renderFractureGrid(fracSlot, STORE, handleFractureInspect);
+    }
     const sb = STORE.sandbox || {};
     const catalog = sb.series || [];
     const chipsEl = document.getElementById('sandbox-chips');
@@ -2422,6 +2790,7 @@
       baseDates.push(`${item.shortLabel || item.label} (${usePts[0].date})`);
       normSeries.push({
         name: item.label,
+        endLabel: item.shortLabel || item.label,
         color: C.PALETTE[idx % C.PALETTE.length],
         points: usePts.map(p => ({
           date: p.date,
@@ -2433,6 +2802,7 @@
 
     C.renderLineChart(chartEl, {
       series: normSeries,
+      endLabels: true,
       decimals: 1,
       yScale: STATE.sandboxScale,
       refLines: [{ value: 100, label: '起点 100', color: '#6e685c', align: 'left' }],
@@ -2501,6 +2871,7 @@
     if (STORE && !options.skipRender) {
       renderAll();
     }
+    if (!options.skipUrlSync) syncStateToUrl();
     if (typeof syncNavSpy === 'function') syncNavSpy();
 
     if (options.scrollTarget) {
@@ -2548,18 +2919,17 @@
       setViewMode(v, { scrollTop: v === 'story' });
     });
 
-    // Topbar navigation links (auto-switch to Full Research when clicking Line A/B/C/Sandbox)
+    // Topbar navigation links (Story nav scrolls scenes; Full nav auto-switches to Full Research)
     document.querySelectorAll('.nav-links a[href^="#"]').forEach(a => {
       a.addEventListener('click', e => {
         const targetId = (a.getAttribute('href') || '').slice(1);
         if (!targetId) return;
+        e.preventDefault();
         if (isFullModeTarget(targetId) && STATE.viewMode !== 'full') {
-          e.preventDefault();
           setViewMode('full', { scrollTarget: targetId });
-        } else if (targetId === 'overview') {
-          e.preventDefault();
-          const ov = document.getElementById('overview');
-          if (ov) ov.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          const el = document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     });
@@ -2582,6 +2952,7 @@
       const lCard = e.target.closest('.ladder-card[data-b1-gpu]');
       if (lCard) {
         STATE.b1Gpu = lCard.getAttribute('data-b1-gpu');
+        syncStateToUrl();
         renderB1Desk();
         return;
       }
@@ -2602,7 +2973,7 @@
     });
 
     // Global window & events
-    bindSeg('window-presets', 'data-days', v => { STATE.windowDays = Number(v); renderAll(); });
+    bindSeg('window-presets', 'data-days', v => { STATE.windowDays = Number(v); syncStateToUrl(); renderAll(); });
     const evToggle = document.getElementById('toggle-events');
     if (evToggle) evToggle.addEventListener('change', () => { STATE.showEvents = evToggle.checked; renderAll(); });
 
@@ -2614,41 +2985,78 @@
     bindSeg('a5-mode-toggle', 'data-mode', v => { STATE.a5Mode = v; renderLineA(); });
 
     // Line B controls
-    bindSeg('b1-mode-tabs', 'data-mode', v => { STATE.b1Mode = v; renderB1Desk(); });
-    bindSeg('b1-view-tabs', 'data-view', v => { STATE.b1View = v; renderB1Desk(); });
+    bindSeg('b1-mode-tabs', 'data-mode', v => { STATE.b1Mode = v; syncStateToUrl(); renderB1Desk(); });
+    bindSeg('b1-view-tabs', 'data-view', v => { STATE.b1View = v; syncStateToUrl(); renderB1Desk(); });
+    const histCb = document.getElementById('b1-show-history');
+    if (histCb) histCb.addEventListener('change', () => { STATE.b1ShowHistory = histCb.checked; syncStateToUrl(); renderB1Desk(); });
     bindSeg('b2-view-tabs', 'data-view', v => { STATE.b2View = v; renderB2Basis(); });
     bindSeg('b2-gpu-tabs', 'data-gpu', v => { STATE.b2Gpu = v; renderB2Basis(); });
     bindSeg('b2-unit-tabs', 'data-unit', v => { STATE.b2Unit = v; renderB2Basis(); });
     bindSeg('b3-view-tabs', 'data-view', v => { STATE.b3View = v; renderB3Availability(); });
     bindSeg('b4a-mode-tabs', 'data-mode', v => { STATE.b4aMode = v; renderB4B5Hyperscaler(); });
-    bindSeg('b4b-metric-tabs', 'data-metric', v => { STATE.b4bMetric = v; renderB4B5Hyperscaler(); });
+    bindSeg('b4b-metric-tabs', 'data-metric', v => { STATE.b4bMetric = v; syncStateToUrl(); renderB4B5Hyperscaler(); });
     const orclCb = document.getElementById('b4b-include-orcl');
-    if (orclCb) orclCb.addEventListener('change', () => { STATE.b4bIncludeOrcl = orclCb.checked; renderB4B5Hyperscaler(); });
+    if (orclCb) orclCb.addEventListener('change', () => { STATE.b4bIncludeOrcl = orclCb.checked; syncStateToUrl(); renderB4B5Hyperscaler(); });
+    bindSeg('b6-right-tabs', 'data-tab', v => { STATE.b6RightTab = v; syncStateToUrl(); renderB6Credit(); });
 
     // Line C controls
-    bindSeg('c1-view-tabs', 'data-view', v => { STATE.c1View = v; renderC1Scissors(); });
+    bindSeg('c1-view-tabs', 'data-view', v => { STATE.c1View = v; syncStateToUrl(); renderC1Scissors(); });
     bindSeg('c1-window-tabs', 'data-win', v => { STATE.c1Window = v; renderC1Scissors(); });
     bindSeg('c1-scale-tabs', 'data-scale', v => { STATE.c1Scale = v; renderC1Scissors(); });
     bindSeg('c2-view-tabs', 'data-view', v => { STATE.c2View = v; renderC2Matrix(); });
-    bindSeg('c2-util-tabs', 'data-util', v => { STATE.c2Util = Number(v); renderC2Matrix(); });
-    bindSeg('c2-hw-tabs', 'data-hw', v => { STATE.c2Hw = v; renderC2Matrix(); });
+    bindSeg('c2-util-tabs', 'data-util', v => { STATE.c2Util = Number(v); syncStateToUrl(); renderC2Matrix(); });
+    bindSeg('c2-hw-tabs', 'data-hw', v => { STATE.c2Hw = v; syncStateToUrl(); renderC2Matrix(); });
     const gbCb = document.getElementById('c2-gb300-toggle');
     if (gbCb) gbCb.addEventListener('change', () => { STATE.c2ShowGb300 = gbCb.checked; renderC2Matrix(); });
     bindSeg('c3-view-tabs', 'data-view', v => { STATE.c3View = v; renderC3SpendBarbell(); });
     bindSeg('c3-barbell-sub', 'data-sub', v => { STATE.c3BarbellSub = v; renderC3SpendBarbell(); });
     bindSeg('c4a-view-tabs', 'data-view', v => { STATE.c4aView = v; renderC4aRevisionsBasket(); });
-    bindSeg('c4b-filter-tabs', 'data-cat', v => { STATE.c4bFilter = v; renderC4bAppRoi(); });
+    bindSeg('c4b-filter-tabs', 'data-cat', v => { STATE.c4bFilter = v; syncStateToUrl(); renderC4bAppRoi(); });
     bindSeg('sandbox-presets', 'data-preset', v => {
       STATE.sandboxPreset = v;
       if (SANDBOX_PRESETS[v]) {
         STATE.sandboxSelected = SANDBOX_PRESETS[v].slice();
+        syncStateToUrl();
         renderSandbox();
       }
     });
     bindSeg('sandbox-scale-tabs', 'data-scale', v => {
       STATE.sandboxScale = v;
+      syncStateToUrl();
       renderSandbox();
     });
+
+    // Coverage Drawer, Share URL & Copy Citation bindings
+    bindSeg('coverage-drawer-tabs', 'data-cov-tab', v => { STATE.coverageTab = v; renderCoverageDrawer(); });
+    const covClose = document.getElementById('coverage-close-btn');
+    const covBg = document.getElementById('coverage-backdrop');
+    if (covClose) covClose.addEventListener('click', closeCoverageDrawer);
+    if (covBg) covBg.addEventListener('click', closeCoverageDrawer);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeCoverageDrawer();
+    });
+    document.addEventListener('click', e => {
+      const covTrigger = e.target.closest('[data-open-coverage]');
+      if (covTrigger) {
+        const tab = covTrigger.getAttribute('data-open-coverage') || 'indicators';
+        const det = covTrigger.closest('details.fresh-details');
+        if (det) det.open = false;
+        openCoverageDrawer(tab);
+        return;
+      }
+      const citeBtn = e.target.closest('#cite-view-btn, [data-copy-citation]');
+      if (citeBtn) {
+        copyTextWithToast(buildCitationText(), '已复制含截止日期与口径边界的标准引用');
+        return;
+      }
+    });
+    const shareBtn = document.getElementById('share-view-btn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', () => {
+        syncStateToUrl();
+        copyTextWithToast(window.location.href, '已复制当前视图直达链接');
+      });
+    }
 
     let resizeTimer = null;
     window.addEventListener('resize', () => {
@@ -2662,19 +3070,18 @@
   }
 
   function initNavScrollSpy() {
-    const links = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
-    if (!links.length) return;
-    const sections = links
-      .map(a => ({ a, sec: document.getElementById(a.getAttribute('href').slice(1)) }))
-      .filter(x => x.sec);
-    if (!sections.length) return;
-
     const updateActive = () => {
-      const visible = sections.filter(item => item.sec.offsetParent !== null);
-      if (!visible.length) return;
+      const visibleNav = document.querySelector(STATE.viewMode === 'story' ? '.nav-story-only' : '.nav-full-only')
+        || document.querySelector('.nav-links');
+      if (!visibleNav) return;
+      const links = Array.from(visibleNav.querySelectorAll('a[href^="#"]'));
+      const sections = links
+        .map(a => ({ a, sec: document.getElementById(a.getAttribute('href').slice(1)) }))
+        .filter(x => x.sec && x.sec.offsetParent !== null);
+      if (!sections.length) return;
       const scrollY = window.scrollY + 130;
-      let current = visible[0];
-      for (const item of visible) {
+      let current = sections[0];
+      for (const item of sections) {
         if (item.sec.offsetTop <= scrollY) current = item;
       }
       links.forEach(a => a.classList.toggle('active', a === current.a));
@@ -2789,6 +3196,268 @@
     window.addEventListener('scroll', hideTip, { passive: true });
   }
 
+  // ── M2 Coverage Drawer · M4 URL Deep-Link State · M6 Citation & Copy Toast ─
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('copy-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 1800);
+  }
+
+  function copyTextWithToast(text, successMsg) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(successMsg || '已复制'),
+        () => _fallbackCopy(text, successMsg)
+      );
+    } else {
+      _fallbackCopy(text, successMsg);
+    }
+  }
+
+  function _fallbackCopy(text, successMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(successMsg || '已复制');
+    } catch (_) {
+      showToast('复制失败，请手动复制地址栏');
+    }
+  }
+
+  function buildCitationText() {
+    const meta = (STORE && STORE.summary && STORE.summary.meta) || {};
+    const asOf = meta.maxDate || meta.landscapeAsOf || 'latest';
+    const methVer = meta.methodologyVersion || 'v4';
+    const modeLabel = STATE.viewMode === 'full' ? '完整研报' : '故事简报';
+    const url = window.location.protocol === 'file:'
+      ? 'https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/'
+      : window.location.href;
+    return [
+      `AI Compute Economics Monitor (${modeLabel} · 方法论 ${methVer} · 数据截至 ${asOf})`,
+      `来源链接：${url}`,
+      '口径边界：100% 免费公开数据源；严禁跨公司直接加总隐性租赁、严禁混拼单季与过去4季滚动(TTM)、严禁将 SDK 下载代理等同于付费应用收入。仅供研究参考，不构成投资建议。',
+    ].join('\n');
+  }
+
+  function hydrateStateFromUrl() {
+    let params;
+    try {
+      params = new URLSearchParams(window.location.search || '');
+    } catch (_) {
+      return;
+    }
+    const mode = params.get('mode');
+    if (mode === 'story' || mode === 'full') STATE.viewMode = mode;
+    const w = params.get('w');
+    if (['90', '180', '365', '0'].includes(w)) STATE.windowDays = Number(w);
+    const b1 = params.get('b1');
+    if (['H100', 'H200', 'B200', 'B300', 'A100'].includes(b1)) STATE.b1Gpu = b1;
+    const b1v = params.get('b1v');
+    if (['trend', 'compare', 'payback', 'spot'].includes(b1v)) STATE.b1View = b1v;
+    const b1m = params.get('b1m');
+    if (['on-demand', 'spot'].includes(b1m)) STATE.b1Mode = b1m;
+    if (params.get('b1h') === '1') STATE.b1ShowHistory = true;
+    const b4m = params.get('b4m');
+    if (['econFcfMarginPct', 'capexToOcfPct', 'capexToRevenuePct', 'depreciationToRevenuePct', 'capexToDepreciationRatio'].includes(b4m)) {
+      STATE.b4bMetric = b4m;
+    }
+    if (params.get('orcl') === '1') STATE.b4bIncludeOrcl = true;
+    const b6t = params.get('b6t');
+    if (['debt', 'construction'].includes(b6t)) STATE.b6RightTab = b6t;
+    const c1v = params.get('c1v');
+    if (['scissors', 'labs'].includes(c1v)) STATE.c1View = c1v;
+    const c2hw = params.get('c2hw');
+    if (['b300', 'b200'].includes(c2hw)) STATE.c2Hw = c2hw;
+    const c2u = params.get('c2u');
+    if (['60', '30'].includes(c2u)) STATE.c2Util = Number(c2u);
+    const c4b = params.get('c4b');
+    if (['all', 'cloud_ai', 'saas_ai', 'lab_arr', 'eco_proxy'].includes(c4b)) STATE.c4bFilter = c4b;
+    const sbScale = params.get('sbs');
+    if (['linear', 'log'].includes(sbScale)) STATE.sandboxScale = sbScale;
+    const sb = params.get('sandbox');
+    if (sb) {
+      if (SANDBOX_PRESETS[sb]) {
+        STATE.sandboxPreset = sb;
+        STATE.sandboxSelected = SANDBOX_PRESETS[sb].slice();
+      } else {
+        const list = sb.split(',').map(s => s.trim()).filter(s => /^[a-z0-9_:-]{2,40}$/i.test(s));
+        if (list.length) {
+          STATE.sandboxPreset = '';
+          STATE.sandboxSelected = list;
+        }
+      }
+    }
+  }
+
+  function syncControlsFromState() {
+    const syncSeg = (id, attr, val) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.querySelectorAll(`button[${attr}]`).forEach(b => {
+        b.classList.toggle('active', String(b.getAttribute(attr)) === String(val));
+      });
+    };
+    syncSeg('window-presets', 'data-days', STATE.windowDays);
+    syncSeg('b1-mode-tabs', 'data-mode', STATE.b1Mode);
+    syncSeg('b1-view-tabs', 'data-view', STATE.b1View);
+    syncSeg('b4b-metric-tabs', 'data-metric', STATE.b4bMetric);
+    syncSeg('b6-right-tabs', 'data-tab', STATE.b6RightTab);
+    syncSeg('c1-view-tabs', 'data-view', STATE.c1View);
+    syncSeg('c2-hw-tabs', 'data-hw', STATE.c2Hw);
+    syncSeg('c2-util-tabs', 'data-util', STATE.c2Util);
+    syncSeg('c4b-filter-tabs', 'data-cat', STATE.c4bFilter);
+    syncSeg('sandbox-scale-tabs', 'data-scale', STATE.sandboxScale);
+    const histCb = document.getElementById('b1-show-history');
+    if (histCb) histCb.checked = Boolean(STATE.b1ShowHistory);
+    const orclCb = document.getElementById('b4b-include-orcl');
+    if (orclCb) orclCb.checked = Boolean(STATE.b4bIncludeOrcl);
+  }
+
+  function syncStateToUrl() {
+    if (window.location.protocol === 'file:' || !window.history || typeof window.history.replaceState !== 'function') return;
+    try {
+      const p = new URLSearchParams();
+      if (STATE.viewMode !== DEFAULT_STATE_SNAPSHOT.viewMode) p.set('mode', STATE.viewMode);
+      if (STATE.windowDays !== DEFAULT_STATE_SNAPSHOT.windowDays) p.set('w', String(STATE.windowDays));
+      if (STATE.b1Gpu !== DEFAULT_STATE_SNAPSHOT.b1Gpu) p.set('b1', STATE.b1Gpu);
+      if (STATE.b1View !== DEFAULT_STATE_SNAPSHOT.b1View) p.set('b1v', STATE.b1View);
+      if (STATE.b1Mode !== DEFAULT_STATE_SNAPSHOT.b1Mode) p.set('b1m', STATE.b1Mode);
+      if (STATE.b1ShowHistory) p.set('b1h', '1');
+      if (STATE.b4bMetric !== DEFAULT_STATE_SNAPSHOT.b4bMetric) p.set('b4m', STATE.b4bMetric);
+      if (STATE.b4bIncludeOrcl) p.set('orcl', '1');
+      if (STATE.b6RightTab !== DEFAULT_STATE_SNAPSHOT.b6RightTab) p.set('b6t', STATE.b6RightTab);
+      if (STATE.c1View !== DEFAULT_STATE_SNAPSHOT.c1View) p.set('c1v', STATE.c1View);
+      if (STATE.c2Hw !== DEFAULT_STATE_SNAPSHOT.c2Hw) p.set('c2hw', STATE.c2Hw);
+      if (STATE.c2Util !== DEFAULT_STATE_SNAPSHOT.c2Util) p.set('c2u', String(STATE.c2Util));
+      if (STATE.c4bFilter !== DEFAULT_STATE_SNAPSHOT.c4bFilter) p.set('c4b', STATE.c4bFilter);
+      if (STATE.sandboxScale !== DEFAULT_STATE_SNAPSHOT.sandboxScale) p.set('sbs', STATE.sandboxScale);
+      const defaultSb = SANDBOX_PRESETS.scissors.join(',');
+      const curSb = (STATE.sandboxSelected || []).join(',');
+      if (curSb && curSb !== defaultSb) {
+        p.set('sandbox', STATE.sandboxPreset && SANDBOX_PRESETS[STATE.sandboxPreset] ? STATE.sandboxPreset : curSb);
+      }
+      const qs = p.toString();
+      const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`;
+      window.history.replaceState(null, '', nextUrl);
+    } catch (_) {}
+  }
+
+  function openCoverageDrawer(tab) {
+    if (tab && ['indicators', 'collectors', 'rejected'].includes(tab)) {
+      STATE.coverageTab = tab;
+    }
+    const drawer = document.getElementById('coverage-drawer');
+    const bg = document.getElementById('coverage-backdrop');
+    if (!drawer || !bg) return;
+    drawer.hidden = false;
+    bg.hidden = false;
+    const tabsEl = document.getElementById('coverage-drawer-tabs');
+    if (tabsEl) {
+      tabsEl.querySelectorAll('button[data-cov-tab]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-cov-tab') === STATE.coverageTab);
+      });
+    }
+    renderCoverageDrawer();
+  }
+
+  function closeCoverageDrawer() {
+    const drawer = document.getElementById('coverage-drawer');
+    const bg = document.getElementById('coverage-backdrop');
+    if (drawer) drawer.hidden = true;
+    if (bg) bg.hidden = true;
+  }
+
+  function renderCoverageDrawer() {
+    const cov = (STORE && STORE.coverage) || {};
+    const sum = cov.summary || {};
+    const kpiEl = document.getElementById('coverage-kpi-strip');
+    const bodyEl = document.getElementById('coverage-drawer-body');
+    if (!bodyEl) return;
+
+    if (kpiEl) {
+      kpiEl.innerHTML = [
+        `<span class="chip accent">追踪 ${sum.totalIndicators || 0} 项指标</span>`,
+        `<span class="chip up">完整实测 ${sum.fullCount || 0}</span>`,
+        `<span class="chip warn">部分覆盖 ${sum.partialCount || 0}</span>`,
+        `<span class="chip">代理推断 ${sum.proxyCount || 0}</span>`,
+        `<span class="chip">采集器 ${sum.healthyCollectors || 0}/${sum.totalCollectors || 0} 就绪</span>`,
+        `<span class="chip">主动拒源 ${sum.rejectedCount || 0} 项</span>`,
+      ].join('');
+    }
+
+    if (STATE.coverageTab === 'indicators') {
+      const statusLabel = s => s === 'full' ? '完整实测' : (s === 'partial' ? '部分覆盖' : '代理推断');
+      const inds = cov.indicators || [];
+      bodyEl.innerHTML = inds.map(ind => `
+        <div class="cov-item">
+          <div class="cov-item-head">
+            <span class="cov-item-title">${esc(ind.code || '')} · ${esc(ind.title || '')}</span>
+            <span style="display:inline-flex;gap:6px;align-items:center">
+              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)">${esc(ind.frequency || '')}</span>
+              <span class="cov-status-pill ${esc(ind.status || 'partial')}">${esc(statusLabel(ind.status))}</span>
+            </span>
+          </div>
+          <div class="cov-item-desc">${esc(ind.whatItShows || '')}</div>
+          ${(ind.blindSpots && ind.blindSpots.length) ? `
+            <ul class="cov-blind-list">
+              ${ind.blindSpots.map(bs => `<li>盲区/边界：${esc(bs)}</li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      `).join('') || '<div class="note-muted">暂无覆盖清单</div>';
+    } else if (STATE.coverageTab === 'collectors') {
+      const cols = cov.collectors || [];
+      bodyEl.innerHTML = `
+        <div class="note-muted" style="margin-bottom:8px">最近发布构建：${esc(cov.generatedAt || '—')} · 阻塞源异常会拦截自动部署，非阻塞积累源保留 last-known-good 并如实标注。</div>
+        <div class="table-wrap compact-table">
+          <table>
+            <thead><tr><th>采集器</th><th>状态</th><th>类型</th><th>最新数据日</th><th class="num">告警</th></tr></thead>
+            <tbody>
+              ${cols.map(c => `
+                <tr>
+                  <td style="font-family:var(--font-mono);font-size:11.5px"><strong>${esc(c.source)}</strong></td>
+                  <td><span class="badge ${c.healthy ? 'confirmed' : 'watch'}">${esc(c.status)}</span></td>
+                  <td>${c.blocking ? '核心阻塞' : '非阻塞信息源'}</td>
+                  <td style="font-family:var(--font-mono);font-size:11.5px">${esc(c.lastDataDate || '—')}${c.staleDays ? ` (滞后${c.staleDays}天)` : ''}</td>
+                  <td class="num">${c.warningCount || 0}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      const rej = cov.rejectedSources || [];
+      const meta = (STORE && STORE.summary && STORE.summary.meta) || {};
+      bodyEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:var(--surface-alt);border:1px solid var(--border)">
+          <span style="font-size:12px"><strong>方法论版本：</strong><code>${esc(meta.methodologyVersion || 'v4')}</code> · 清单版本 <code>${esc(cov.registryVersion || '')}</code></span>
+          <button type="button" class="btn-outline" data-copy-citation="1" style="font-size:11.5px;padding:4px 9px">复制标准引用口径</button>
+        </div>
+        <div class="sub-label" style="margin-bottom:6px">经评估后主动拒绝的数据源（合规 / 口径防污染记录）</div>
+        ${rej.map(r => `
+          <div class="cov-item">
+            <div class="cov-item-head">
+              <span class="cov-item-title">${esc(r.name || '')}</span>
+              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)">${esc(r.category || '')} · 核查 ${esc(r.checkedDate || '')}</span>
+            </div>
+            <div class="cov-item-desc">${esc(r.reason || '')}</div>
+          </div>
+        `).join('')}
+      `;
+    }
+  }
+
   async function _fetchJsonStrict(url) {
     const res = await fetch(url, { credentials: 'same-origin' });
     const ct = String(res.headers.get('content-type') || '');
@@ -2806,23 +3475,27 @@
       STORE = window.__INLINE_DATA__;
       return;
     }
-    const [summary, lineA, lineB, lineC, landscape, sandbox] = await Promise.all([
+    const [summary, lineA, lineB, lineC, landscape, sandbox, coverage, transitions] = await Promise.all([
       _fetchJsonStrict('./data/summary.json'),
       _fetchJsonStrict('./data/line_a.json'),
       _fetchJsonStrict('./data/line_b.json'),
       _fetchJsonStrict('./data/line_c.json'),
       _fetchJsonStrict('./data/landscape.json'),
       _fetchJsonStrict('./data/sandbox.json'),
+      _fetchJsonStrict('./data/coverage.json').catch(() => ({})),
+      _fetchJsonStrict('./data/transitions.json').catch(() => ({})),
     ]);
-    STORE = { summary, lineA, lineB, lineC, landscape, sandbox };
+    STORE = { summary, lineA, lineB, lineC, landscape, sandbox, coverage, transitions };
   }
 
   async function boot() {
+    hydrateStateFromUrl();
     const initialHash = (window.location.hash || '').replace(/^#/, '');
     if (isFullModeTarget(initialHash)) {
       STATE.viewMode = 'full';
     }
     applyViewModeDom(STATE.viewMode);
+    syncControlsFromState();
     bindControls();
     try {
       await loadData();
