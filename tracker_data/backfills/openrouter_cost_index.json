@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T13:52:30Z",
+  "generated_at": "2026-12-15T19:25:48Z",
   "window": {
     "start": "2025-12-15",
     "end": "2026-12-07",
@@ -14,15 +14,15 @@
   "sources": {
     "openrouter": {
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "cached_at": 1797255198506,
-      "raw_sha256": "sha256:7179143eec0cd06f76d71ade524536c9e952720b24c880c1594caa925267b315",
+      "cached_at": 1797360005009,
+      "raw_sha256": "sha256:6841c1d305cbbea6e7ef82485881cfcda179e95bce9468e7111b792044f4802e",
       "upstream_complete_weeks": 52,
       "retained_complete_weeks": 52,
       "history_provenance": {
-        "retention_start": "2025-12-09",
-        "as_of_utc": "2026-12-14",
+        "retention_start": "2025-12-10",
+        "as_of_utc": "2026-12-15",
         "min_complete_weeks": 52,
-        "prior_complete_weeks_in_window": 51,
+        "prior_complete_weeks_in_window": 52,
         "upstream_complete_weeks": 52,
         "retained_complete_weeks": 52,
         "local_only_weeks": [],
@@ -37,8 +37,8 @@
     "openrouter_price_ledger": {
       "source": "openrouter_price_ledger",
       "path": "tracker_data/backfills/openrouter_price_ledger.json",
-      "sha256": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
-      "as_of": "2026-12-14"
+      "sha256": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
+      "as_of": "2026-12-15"
     },
     "litellm": {
       "repository": "https://github.com/BerriAI/litellm",
@@ -49,19 +49,19 @@
   "weeks": [
     {
       "date": "2025-12-15",
-      "total_tokens": 5840494630323.0,
-      "named_tokens": 2544897670255.0,
-      "named_coverage_pct": 43.57,
+      "total_tokens": 4978319026951.0,
+      "named_tokens": 2149293370449.0,
+      "named_coverage_pct": 43.17,
       "price_mapped_coverage_pct": 100.0,
-      "total_price_mapped_pct": 43.57,
-      "weighted_input_usd_per_1m": 1.031404,
-      "weighted_output_usd_per_1m": 5.349984,
+      "total_price_mapped_pct": 43.17,
+      "weighted_input_usd_per_1m": 1.037222,
+      "weighted_output_usd_per_1m": 5.375641,
       "model_rows": [
         {
           "model": "x-ai/grok-code-fast-1",
           "provider": "x-ai",
-          "tokens": 517261241082.0,
-          "share_pct": 8.8565,
+          "tokens": 441012230073.0,
+          "share_pct": 8.8587,
           "input_usd_per_1m": 0.2,
           "output_usd_per_1m": 1.5,
           "matched_price_key": "ledger:x-ai/grok-code-fast-1",
@@ -70,8 +70,8 @@
         {
           "model": "google/gemini-2.5-flash",
           "provider": "google",
-          "tokens": 438708651368.0,
-          "share_pct": 7.5115,
+          "tokens": 367364225531.0,
+          "share_pct": 7.3793,
           "input_usd_per_1m": 0.3,
           "output_usd_per_1m": 2.5,
           "matched_price_key": "ledger:google/gemini-2.5-flash",
@@ -80,76 +80,76 @@
         {
           "model": "anthropic/claude-4.5-sonnet-20250929",
           "provider": "anthropic",
-          "tokens": 416299356874.0,
-          "share_pct": 7.1278,
+          "tokens": 351361821438.0,
+          "share_pct": 7.0578,
           "input_usd_per_1m": 3.0,
           "output_usd_per_1m": 15.0,
           "matched_price_key": "ledger:anthropic/claude-sonnet-4.5",
           "price_source": "openrouter_price_ledger"
         },
         {
-          "model": "openai/gpt-oss-120b",
-          "provider": "openai",
-          "tokens": 220245506891.0,
-          "share_pct": 3.771,
-          "input_usd_per_1m": 0.039,
-          "output_usd_per_1m": 0.19,
-          "matched_price_key": "ledger:openai/gpt-oss-120b",
-          "price_source": "openrouter_price_ledger"
-        },
-        {
-          "model": "anthropic/claude-4.5-opus-20251124",
-          "provider": "anthropic",
-          "tokens": 209253116284.0,
-          "share_pct": 3.5828,
-          "input_usd_per_1m": 5.0,
-          "output_usd_per_1m": 25.0,
-          "matched_price_key": "ledger:anthropic/claude-opus-4.5",
-          "price_source": "openrouter_price_ledger"
-        },
-        {
           "model": "deepseek/deepseek-v3.2-20251201",
           "provider": "deepseek",
-          "tokens": 205450473114.0,
-          "share_pct": 3.5177,
+          "tokens": 181086486184.0,
+          "share_pct": 3.6375,
           "input_usd_per_1m": 0.24,
           "output_usd_per_1m": 0.38,
           "matched_price_key": "ledger:deepseek/deepseek-v3.2",
           "price_source": "openrouter_price_ledger"
         },
         {
-          "model": "google/gemini-2.0-flash-001",
-          "provider": "google",
-          "tokens": 184561836303.0,
-          "share_pct": 3.16,
-          "input_usd_per_1m": 0.1,
-          "output_usd_per_1m": 0.4,
-          "matched_price_key": "ledger:google/gemini-2.0-flash-001",
-          "price_source": "openrouter_price_ledger"
-        },
-        {
-          "model": "google/gemini-2.5-flash-lite",
-          "provider": "google",
-          "tokens": 182341260426.0,
-          "share_pct": 3.122,
-          "input_usd_per_1m": 0.1,
-          "output_usd_per_1m": 0.4,
-          "matched_price_key": "ledger:google/gemini-2.5-flash-lite",
+          "model": "anthropic/claude-4.5-opus-20251124",
+          "provider": "anthropic",
+          "tokens": 179273388409.0,
+          "share_pct": 3.6011,
+          "input_usd_per_1m": 5.0,
+          "output_usd_per_1m": 25.0,
+          "matched_price_key": "ledger:anthropic/claude-opus-4.5",
           "price_source": "openrouter_price_ledger"
         },
         {
           "model": "xiaomi/mimo-v2-flash-20251210:free",
           "provider": "xiaomi",
           "tokens": 170776227913.0,
-          "share_pct": 2.924,
+          "share_pct": 3.4304,
           "input_usd_per_1m": 0.0,
           "output_usd_per_1m": 0.0,
           "matched_price_key": "free_variant",
           "price_source": "openrouter_free"
+        },
+        {
+          "model": "google/gemini-2.5-flash-lite",
+          "provider": "google",
+          "tokens": 158410325066.0,
+          "share_pct": 3.182,
+          "input_usd_per_1m": 0.1,
+          "output_usd_per_1m": 0.4,
+          "matched_price_key": "ledger:google/gemini-2.5-flash-lite",
+          "price_source": "openrouter_price_ledger"
+        },
+        {
+          "model": "google/gemini-2.0-flash-001",
+          "provider": "google",
+          "tokens": 154567867380.0,
+          "share_pct": 3.1048,
+          "input_usd_per_1m": 0.1,
+          "output_usd_per_1m": 0.4,
+          "matched_price_key": "ledger:google/gemini-2.0-flash-001",
+          "price_source": "openrouter_price_ledger"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider": "openai",
+          "tokens": 145440798455.0,
+          "share_pct": 2.9215,
+          "input_usd_per_1m": 0.039,
+          "output_usd_per_1m": 0.19,
+          "matched_price_key": "ledger:openai/gpt-oss-120b",
+          "price_source": "openrouter_price_ledger"
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2025-12-21T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -258,7 +258,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2025-12-28T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -367,7 +367,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-01-04T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -476,7 +476,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-01-11T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -585,7 +585,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-01-18T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -694,7 +694,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-01-25T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -803,7 +803,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-02-01T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -912,7 +912,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-02-08T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1021,7 +1021,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-02-15T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1130,7 +1130,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-02-22T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1239,7 +1239,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-03-01T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1348,7 +1348,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-03-08T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1457,7 +1457,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-03-15T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1566,7 +1566,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-03-22T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1675,7 +1675,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-03-29T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1784,7 +1784,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-04-05T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -1893,7 +1893,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-04-12T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2002,7 +2002,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-04-19T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2111,7 +2111,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-04-26T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2220,7 +2220,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-05-03T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2329,7 +2329,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-05-10T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2438,7 +2438,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-05-17T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2547,7 +2547,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-05-24T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2656,7 +2656,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-05-31T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2765,7 +2765,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-06-07T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2874,7 +2874,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-06-14T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -2983,7 +2983,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-06-21T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3092,7 +3092,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-06-28T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3201,7 +3201,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-07-05T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3310,7 +3310,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-07-12T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3419,7 +3419,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-07-19T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3528,7 +3528,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-07-26T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3637,7 +3637,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-08-02T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3746,7 +3746,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-08-09T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3855,7 +3855,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-08-16T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -3964,7 +3964,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-08-23T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4073,7 +4073,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-08-30T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4182,7 +4182,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-09-06T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4291,7 +4291,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-09-13T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4400,7 +4400,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-09-20T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4509,7 +4509,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-09-27T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4618,7 +4618,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-10-04T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4727,7 +4727,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-10-11T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4836,7 +4836,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-10-18T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -4945,7 +4945,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-10-25T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5054,7 +5054,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-11-01T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5163,7 +5163,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-11-08T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5272,7 +5272,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-11-15T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5381,7 +5381,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-11-22T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5490,7 +5490,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-11-29T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5499,7 +5499,7 @@
     },
     {
       "date": "2026-11-30",
-      "total_tokens": 234735572086484.0,
+      "total_tokens": 234735572090659.0,
       "named_tokens": 152767441946800.0,
       "named_coverage_pct": 65.08,
       "price_mapped_coverage_pct": 100.0,
@@ -5599,7 +5599,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-12-06T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5708,7 +5708,7 @@
         }
       ],
       "price_snapshot": {
-        "sha": "sha256:ec58af6ea80716289154ebe5922477977682361de149ad1f11a1a13fd4894a80",
+        "sha": "sha256:2813e8d3eeb9a2281b61f0f0b4158912ca5a92fbb51d77eb750cc98b130995f7",
         "committed_at": "2026-12-13T23:59:59Z",
         "commit_url": "https://openrouter.ai/api/v1/models",
         "source": "openrouter_price_ledger",
@@ -5720,44 +5720,44 @@
     {
       "date": "2025-12-15",
       "provider": "x-ai",
-      "tokens": 517261241082.0,
-      "share_pct": 8.8565
+      "tokens": 441012230073.0,
+      "share_pct": 8.8587
     },
     {
       "date": "2025-12-15",
       "provider": "google",
-      "tokens": 805611748097.0,
-      "share_pct": 13.7936
+      "tokens": 680342417977.0,
+      "share_pct": 13.6661
     },
     {
       "date": "2025-12-15",
       "provider": "anthropic",
-      "tokens": 625552473158.0,
-      "share_pct": 10.7106
-    },
-    {
-      "date": "2025-12-15",
-      "provider": "openai",
-      "tokens": 220245506891.0,
-      "share_pct": 3.771
+      "tokens": 530635209847.0,
+      "share_pct": 10.6589
     },
     {
       "date": "2025-12-15",
       "provider": "deepseek",
-      "tokens": 205450473114.0,
-      "share_pct": 3.5177
+      "tokens": 181086486184.0,
+      "share_pct": 3.6375
     },
     {
       "date": "2025-12-15",
       "provider": "xiaomi",
       "tokens": 170776227913.0,
-      "share_pct": 2.924
+      "share_pct": 3.4304
+    },
+    {
+      "date": "2025-12-15",
+      "provider": "openai",
+      "tokens": 145440798455.0,
+      "share_pct": 2.9215
     },
     {
       "date": "2025-12-15",
       "provider": "Others",
-      "tokens": 3295596960068.0,
-      "share_pct": 56.4267
+      "tokens": 2829025656502.0,
+      "share_pct": 56.8269
     },
     {
       "date": "2025-12-22",
@@ -8006,7 +8006,7 @@
     {
       "date": "2026-11-30",
       "provider": "Others",
-      "tokens": 81968130139684.0,
+      "tokens": 81968130143859.0,
       "share_pct": 34.9193
     },
     {
