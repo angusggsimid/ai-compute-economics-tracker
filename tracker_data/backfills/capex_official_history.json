@@ -1,6 +1,6 @@
 {
-  "runAt": "2026-12-15T19:25:49Z",
-  "fetchedAt": "2026-12-15T19:25:49Z",
+  "runAt": "2026-12-16T11:40:48Z",
+  "fetchedAt": "2026-12-16T11:40:48Z",
   "fetchedCount": 5,
   "refreshStatus": "fresh",
   "publishable": true,
@@ -8,31 +8,41 @@
   "cacheCoverage": {
     "MSFT": {
       "latestDate": "2026-09-30",
-      "ageDays": 76,
+      "ageDays": 77,
       "current": true
     },
     "AMZN": {
       "latestDate": "2026-09-30",
-      "ageDays": 76,
+      "ageDays": 77,
       "current": true
     },
     "GOOGL": {
       "latestDate": "2026-09-30",
-      "ageDays": 76,
+      "ageDays": 77,
       "current": true
     },
     "META": {
       "latestDate": "2026-09-30",
-      "ageDays": 76,
+      "ageDays": 77,
       "current": true
     },
     "ORCL": {
-      "latestDate": "2026-08-31",
-      "ageDays": 106,
+      "latestDate": "2026-11-30",
+      "ageDays": 16,
       "current": true
     }
   },
   "rows": [
+    {
+      "date": "2026-11-30",
+      "company": "Oracle",
+      "metric": "capex actual",
+      "value": 30.825,
+      "unit": "USD_B",
+      "period": "FY2027 Q2",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
+      "fromCache": false
+    },
     {
       "date": "2026-10-29",
       "company": "Amazon",
@@ -2171,7 +2181,7 @@
       "capexUsdB": 12.033,
       "capexDerivedFromYtd": true,
       "revenueUsdB": 16.058,
-      "depreciationUsdB": 1.704,
+      "depreciationUsdB": 1.7,
       "depreciationXbrlTag": "Depreciation",
       "ocfUsdB": 2.066,
       "ocfDerivedFromYtd": true,
@@ -2182,8 +2192,8 @@
       "econFcfMarginPct": -62.77,
       "sourceUrl": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
       "capexToRevenuePct": 74.93,
-      "depreciationToRevenuePct": 10.61,
-      "capexToDepreciationRatio": 7.06
+      "depreciationToRevenuePct": 10.59,
+      "capexToDepreciationRatio": 7.08
     },
     {
       "ticker": "GOOGL",
@@ -2621,6 +2631,29 @@
       "capexToRevenuePct": 42.66,
       "depreciationToRevenuePct": 12.03,
       "capexToDepreciationRatio": 3.55
+    },
+    {
+      "ticker": "ORCL",
+      "company": "Oracle",
+      "periodEnd": "2026-11-30",
+      "fiscalPeriod": "FY2027 Q2",
+      "calendarQuarter": "26Q4",
+      "capexUsdB": 30.825,
+      "capexDerivedFromYtd": true,
+      "revenueUsdB": 22.089,
+      "depreciationUsdB": 4.2,
+      "depreciationXbrlTag": "Depreciation",
+      "ocfUsdB": 6.407,
+      "ocfDerivedFromYtd": true,
+      "finLeasePrincipalUsdB": null,
+      "fcfUsdB": -24.418,
+      "econFcfUsdB": -24.418,
+      "capexToOcfPct": 481.11,
+      "econFcfMarginPct": -110.54,
+      "sourceUrl": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
+      "capexToRevenuePct": 139.55,
+      "depreciationToRevenuePct": 19.01,
+      "capexToDepreciationRatio": 7.34
     }
   ],
   "ttmSummary": {
@@ -2715,25 +2748,25 @@
       },
       "ORCL": {
         "company": "Oracle",
-        "latestPeriodEnd": "2026-08-31",
+        "latestPeriodEnd": "2026-11-30",
         "quarters": [
-          "2025-11-30",
           "2026-02-28",
           "2026-05-31",
-          "2026-08-31"
+          "2026-08-31",
+          "2026-11-30"
         ],
-        "revenueUsdB": 71.777,
-        "ocfUsdB": 46.94,
-        "capexUsdB": 75.66,
-        "finLeasePrincipalUsdB": 0.2,
-        "depreciationUsdB": 9.428,
-        "fcfUsdB": -28.72,
-        "econFcfUsdB": -28.92,
-        "capexToOcfPct": 161.18,
-        "capexPlusFinLeaseToOcfPct": 161.61,
-        "econFcfMarginPct": -40.29,
-        "capexToRevenuePct": 105.41,
-        "depreciationToRevenuePct": 13.14
+        "revenueUsdB": 77.808,
+        "ocfUsdB": 51.281,
+        "capexUsdB": 94.452,
+        "finLeasePrincipalUsdB": 0.087,
+        "depreciationUsdB": 11.924,
+        "fcfUsdB": -43.171,
+        "econFcfUsdB": -43.258,
+        "capexToOcfPct": 184.19,
+        "capexPlusFinLeaseToOcfPct": 184.35,
+        "econFcfMarginPct": -55.6,
+        "capexToRevenuePct": 121.39,
+        "depreciationToRevenuePct": 15.32
       }
     },
     "big4ExOracle": {
@@ -2762,16 +2795,16 @@
         "MSFT",
         "ORCL"
       ],
-      "revenueUsdB": 1928.381,
-      "ocfUsdB": 723.756,
-      "capexUsdB": 691.015,
-      "finLeasePrincipalUsdB": 12.41,
-      "depreciationUsdB": 153.291,
-      "fcfUsdB": 32.741,
-      "econFcfUsdB": 20.331,
-      "capexToOcfPct": 95.48,
-      "capexPlusFinLeaseToOcfPct": 97.19,
-      "econFcfMarginPct": 1.05
+      "revenueUsdB": 1934.412,
+      "ocfUsdB": 728.097,
+      "capexUsdB": 709.807,
+      "finLeasePrincipalUsdB": 12.297,
+      "depreciationUsdB": 155.787,
+      "fcfUsdB": 18.29,
+      "econFcfUsdB": 5.993,
+      "capexToOcfPct": 97.49,
+      "capexPlusFinLeaseToOcfPct": 99.18,
+      "econFcfMarginPct": 0.31
     }
   },
   "leaseExposureByCompany": {
@@ -2872,20 +2905,20 @@
       "sourceUrl": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
       "excludedFromBig5Sum": true,
       "cadence": "quarterly",
-      "asOfPeriodEnd": "2026-08-31",
-      "finLeaseRouUsdB": 8.856,
-      "opLeaseRouUsdB": 33.967,
-      "totalLeaseRouUsdB": 42.823,
-      "finLeaseLiabilityUsdB": 9.185,
-      "finLeasePaymentsDueUsdB": 15.195,
-      "opLeasePaymentsDueUsdB": 48.05,
-      "totalLeasePaymentsDueUsdB": 63.245,
-      "purchaseObligationsUsdB": 34.15,
-      "latestQuarterNewFinLeaseRouUsdB": 1.539,
-      "ttmNewFinLeaseFlowComplete": false,
+      "asOfPeriodEnd": "2026-11-30",
+      "finLeaseRouUsdB": 10.09,
+      "opLeaseRouUsdB": 41.668,
+      "totalLeaseRouUsdB": 51.758,
+      "finLeaseLiabilityUsdB": 10.515,
+      "finLeasePaymentsDueUsdB": 15.919,
+      "opLeasePaymentsDueUsdB": 60.736,
+      "totalLeasePaymentsDueUsdB": 76.655,
+      "purchaseObligationsUsdB": 62.196,
+      "latestQuarterNewFinLeaseRouUsdB": 1.425,
+      "ttmNewFinLeaseFlowComplete": true,
       "headlineMetric": "未折现租赁总应付 / 资产负债表 ROU",
-      "headlineValueUsdB": 63.245,
-      "scopeNote": "10-Q/10-K 季度口径：资产负债表租赁 ROU $42.82B（融资 $8.86B + 经营 $33.97B），未折现租赁总应付 $63.24B，未入账采购承诺 $34.15B（新签融资租赁流量存在单季缺标，不拼凑伪 TTM）"
+      "headlineValueUsdB": 76.655,
+      "scopeNote": "10-Q/10-K 季度口径：资产负债表租赁 ROU $51.76B（融资 $10.09B + 经营 $41.67B），未折现租赁总应付 $76.66B，未入账采购承诺 $62.20B（新签融资租赁流量存在单季缺标，不拼凑伪 TTM）"
     }
   },
   "officialEvents": [
@@ -3324,37 +3357,37 @@
   "sources": {
     "MSFT": {
       "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
-      "fetchedAt": "2026-12-15T19:25:49Z",
-      "lastAttemptAt": "2026-12-15T19:25:49Z",
+      "fetchedAt": "2026-12-16T11:40:48Z",
+      "lastAttemptAt": "2026-12-16T11:40:48Z",
       "sha256": "sha256:3984de9d3a94c6845cb97dd84f5a2d628b196dec39e509f07c4ac9b00d84e4b2",
       "status": "fresh"
     },
     "AMZN": {
       "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
-      "fetchedAt": "2026-12-15T19:25:49Z",
-      "lastAttemptAt": "2026-12-15T19:25:49Z",
+      "fetchedAt": "2026-12-16T11:40:48Z",
+      "lastAttemptAt": "2026-12-16T11:40:48Z",
       "sha256": "sha256:eeeba365402721eddaa65a60a44563439121f63db91d48676d384d8fe1f4feba",
       "status": "fresh"
     },
     "GOOGL": {
       "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json",
-      "fetchedAt": "2026-12-15T19:25:49Z",
-      "lastAttemptAt": "2026-12-15T19:25:49Z",
+      "fetchedAt": "2026-12-16T11:40:48Z",
+      "lastAttemptAt": "2026-12-16T11:40:48Z",
       "sha256": "sha256:208020a8b9f4e36d2193b73fd8a908e5f8f5a49b1d140b65fa9092dc5bff7c8d",
       "status": "fresh"
     },
     "META": {
       "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001326801.json",
-      "fetchedAt": "2026-12-15T19:25:49Z",
-      "lastAttemptAt": "2026-12-15T19:25:49Z",
+      "fetchedAt": "2026-12-16T11:40:48Z",
+      "lastAttemptAt": "2026-12-16T11:40:48Z",
       "sha256": "sha256:bf3e14729040f61769bf8bd0961e990ee916030b8bae23265d5df37c2d87d808",
       "status": "fresh"
     },
     "ORCL": {
       "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
-      "fetchedAt": "2026-12-15T19:25:49Z",
-      "lastAttemptAt": "2026-12-15T19:25:49Z",
-      "sha256": "sha256:2c501cc1bd5a6dd08a1a7d7af63c302cbd8422b14c5e4f98287d58e8b7dc3c3f",
+      "fetchedAt": "2026-12-16T11:40:48Z",
+      "lastAttemptAt": "2026-12-16T11:40:48Z",
+      "sha256": "sha256:6b79bb63fd13bfd319ef186e8ac9c87caf69dfc20e687c8c57d31f491cc8d0b7",
       "status": "fresh"
     }
   },
