@@ -1,9 +1,9 @@
 {
-  "fetchedAt": "2026-12-18T05:05:13Z",
-  "refreshStatus": "fresh",
+  "fetchedAt": "2026-12-19T04:57:20Z",
+  "refreshStatus": "partial",
   "publishable": true,
   "blocking": false,
-  "lastDataDate": "2026-12-16",
+  "lastDataDate": "2026-12-17",
   "seriesMeta": {
     "BAMLH0A3HYC": {
       "label": "ICE BofA US CCC & Lower OAS",
@@ -3209,10 +3209,6 @@
     ],
     "BAMLH0A0HYM2": [
       [
-        "2023-12-18",
-        3.51
-      ],
-      [
         "2023-12-19",
         3.46
       ],
@@ -6351,6 +6347,10 @@
       [
         "2026-12-16",
         3.89
+      ],
+      [
+        "2026-12-17",
+        3.71
       ]
     ],
     "BAMLC0A0CM": [
@@ -15451,6 +15451,10 @@
       [
         "2026-12-16",
         4.9
+      ],
+      [
+        "2026-12-17",
+        4.99
       ]
     ],
     "PROFCONS": [
@@ -16306,7 +16310,28 @@
       ]
     ]
   },
-  "quality": [],
+  "quality": [
+    {
+      "source": "BAMLH0A3HYC",
+      "status": "failed",
+      "message": "Unexpected FRED CSV header"
+    },
+    {
+      "source": "BAMLC0A0CM",
+      "status": "failed",
+      "message": "Unexpected FRED CSV header"
+    },
+    {
+      "source": "PROFCONS",
+      "status": "failed",
+      "message": "Unexpected FRED CSV header"
+    },
+    {
+      "source": "PRPWRCONS",
+      "status": "failed",
+      "message": "Unexpected FRED CSV header"
+    }
+  ],
   "notes": [
     "FRED 公开 CSV 端点，零 API Key。用于追踪边际高杠杆借款人信用利差与美国土建现金落地。",
     "PROFCONS 为 US Census C30 Private Office（含数据中心的父口径），不含土地与 GPU 服务器设备。"
