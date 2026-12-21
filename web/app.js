@@ -412,7 +412,10 @@
     const b300AvailObj = b3Cards.find(x => x.gpu === 'B300');
     const b200Avail = b200AvailObj ? b200AvailObj.consensusPct : null;
     const b300Avail = b300AvailObj ? b300AvailObj.consensusPct : null;
-    const frontAvail = (b200Avail != null && b300Avail != null) ? (b200Avail + b300Avail) / 2 : (b200Avail ?? b300Avail);
+    const bStanceP2 = ((stB.pillars || []).find(p => p && p.id === 'P2') || {}).metrics || {};
+    const frontAvail = bStanceP2.frontierAvailMedianPct != null
+      ? Number(bStanceP2.frontierAvailMedianPct)
+      : ((b200Avail != null && b300Avail != null) ? (b200Avail + b300Avail) / 2 : (b200Avail ?? b300Avail));
     const b4 = lineB.b4b5Hyperscaler || {};
     const big4 = b4.big4ExOrclTtm || {};
     const big4SingleQ = _big4SingleQuarterFcfStats(b4.financials || []);
@@ -484,9 +487,9 @@
           { k: 'B200 挂牌 (近30天)', v: b200Card.median != null ? `$${Number(b200Card.median).toFixed(2)} (${fmtSigned(b200Card.change30dPct, 0)})` : '—', cls: '' },
           { k: 'B200 实成交(离峰)', v: b200Ornn ? `$${b200Ornn.latestUsd.toFixed(2)} (${fmtSigned(b200Ornn.fromPeakPct, 0)})` : '—', cls: b200Ornn && b200Ornn.fromPeakPct < -5 ? 'warn' : '' },
           { k: '开支 ÷ 经营现金流', v: big4.capexToOcfPct != null ? `${Number(big4.capexToOcfPct).toFixed(1)}%` : '—', cls: big4.capexToOcfPct >= 85 ? 'warn' : '' },
-          { k: '扣租赁自由现金流', v: big4.econFcfMarginPct != null ? `${fmtSigned(big4.econFcfMarginPct, 1)} (${big4SingleQ.negCount}家负)` : '—', cls: big4SingleQ.negCount >= 3 ? 'neg' : 'warn' },
+          { k: '近4季扣租赁 FCF 率', v: big4.econFcfMarginPct != null ? `${fmtSigned(big4.econFcfMarginPct, 1)} (Q3 ${big4SingleQ.negCount}家负)` : '—', cls: big4SingleQ.negCount >= 3 ? 'neg' : 'warn' },
         ],
-        watch: `▲ 转向：H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : '—'} · 前沿有卡率 ${frontAvail != null ? frontAvail.toFixed(0) + '%' : '—'} · 指引 ${guidUp}升/${guidDn}降`,
+        watch: `▲ 转向：H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : '—'} · 前沿有卡率 ${frontAvail != null ? frontAvail.toFixed(1) + '%' : '—'} · 指引 ${guidUp}升/${guidDn}降`,
         watchWarn: true,
       },
       {
@@ -1103,7 +1106,7 @@
         C.renderLineChart(a4Chart, {
           series: [
             { name: '电力/散热设备中位同比', color: '#1b5e3f', width: 2.3, points: qSer.filter(r => r.powerThermalMedianRevYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.powerThermalMedianRevYoyPct })) },
-            { name: 'GE Vernova 在手订单同比 ($196.7B)', color: '#16425b', width: 2.3, points: qSer.filter(r => r.gevRpoYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.gevRpoYoyPct, extra: r.gevRpoUsdB ? `($${r.gevRpoUsdB.toFixed(1)}B)` : '' })) },
+            { name: `GE Vernova 在手订单同比${gev.rpoUsdB != null ? ` ($${gev.rpoUsdB.toFixed(1)}B)` : ''}`, color: '#16425b', width: 2.3, points: qSer.filter(r => r.gevRpoYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.gevRpoYoyPct, extra: r.gevRpoUsdB ? `($${r.gevRpoUsdB.toFixed(1)}B)` : '' })) },
             { name: '晶圆设备中位同比 (含中国成熟制程)', color: '#b85d19', dashed: true, points: qSer.filter(r => r.wfeMedianRevYoyPct != null).map(r => ({ date: r.calendarQuarter, value: r.wfeMedianRevYoyPct })) },
           ],
           yTitle: '纵轴：营收 / 在手订单同比增速 (%)',
@@ -2392,11 +2395,23 @@
     const noteEl = document.getElementById('c3-note');
     if (!chartEl) return;
 
-    const namedShare = lw.othersSharePct != null ? (100 - lw.othersSharePct).toFixed(1) : '—';
+    const namedShareNum = lw.othersSharePct != null ? (100 - Number(lw.othersSharePct)) : null;
+    const namedShare = namedShareNum != null ? namedShareNum.toFixed(1) : '—';
+    const geoRows = c3.geoBarbell || [];
+    const cnGeo = geoRows.find(g => g.region === 'CN') || {};
+    const usGeo = geoRows.find(g => g.region === 'US') || {};
+    const cnNamedVol = cnGeo.volSharePct != null ? Number(cnGeo.volSharePct) : null;
+    const usNamedVol = usGeo.volSharePct != null ? Number(usGeo.volSharePct) : null;
+    const usNamedSpend = usGeo.spendSharePct != null ? Number(usGeo.spendSharePct) : null;
+    const cnSiteVol = (namedShareNum != null && cnNamedVol != null) ? ((cnNamedVol * namedShareNum) / 100).toFixed(1) : '—';
+    const usSiteVol = (namedShareNum != null && usNamedVol != null) ? ((usNamedVol * namedShareNum) / 100).toFixed(1) : '—';
+    const othersPctTxt = lw.othersSharePct != null ? `${Number(lw.othersSharePct).toFixed(1)}%` : '—';
     if (pillsEl) {
       pillsEl.innerHTML = [
         `<span class="chip up">Top-9 具名模型全匹配 (占全站 ${namedShare}%)</span>`,
-        `<span class="chip warn" title="全站含未列明 Others 28.7%；若仅看 Top-9 具名模型内部，中国占 92.2%、美国占 7.8% 但拿走 53.4% 消费">全站流量偏差：中国 65.8% · 美国 5.5% (美国占 Top-9 53%+ 消费)</span>`,
+        (cnNamedVol != null && usNamedVol != null && usNamedSpend != null)
+          ? `<span class="chip warn" title="全站含未列明 Others ${othersPctTxt}；若仅看 Top-9 具名模型内部，中国占 ${cnNamedVol.toFixed(1)}%、美国占 ${usNamedVol.toFixed(1)}% 但拿走 ${usNamedSpend.toFixed(1)}% 消费">全站流量偏差：中国 ${cnSiteVol}% · 美国 ${usSiteVol}% (美国占 Top-9 ${usNamedSpend.toFixed(0)}% 消费)</span>`
+          : '',
         lw.totalTokensT != null ? `<span class="chip accent">最新周 ${lw.totalTokensT.toFixed(1)}T</span>` : '',
       ].filter(Boolean).join('');
     }
@@ -2536,14 +2551,23 @@
       const tbody = document.querySelector('#c4a-rev-table tbody');
       if (tbody) {
         const rows = (rev.rows || []).slice(0, 20);
-        tbody.innerHTML = rows.length ? rows.map(r => `
+        tbody.innerHTML = rows.length ? rows.map(r => {
+          const outUnchanged = r.outputChangePct != null && Math.abs(Number(r.outputChangePct)) < 0.05;
+          const hasInChange = r.oldInput != null && r.newInput != null && Number(r.oldInput) > 0 && Math.abs(Number(r.newInput) - Number(r.oldInput)) > 1e-6;
+          const useInput = outUnchanged && hasInChange;
+          const oldP = useInput ? r.oldInput : r.oldOutput;
+          const newP = useInput ? r.newInput : r.newOutput;
+          const pct = useInput ? (((Number(r.newInput) / Number(r.oldInput)) - 1) * 100) : r.outputChangePct;
+          const prefixTag = useInput ? '<span style="color:var(--ink-3);font-size:10px;margin-right:3px">输入</span>' : '';
+          return `
           <tr>
             <td><strong>${esc(r.name || r.modelId)}</strong>${r.inTopActive ? ' <span class="badge trend">热榜</span>' : ''}</td>
-            <td class="num">${fmtPrice(r.oldOutput)} → <strong>${fmtPrice(r.newOutput)}</strong></td>
-            <td class="num ${signClass(r.outputChangePct)}"><strong>${fmtSigned(r.outputChangePct, 1)}</strong></td>
+            <td class="num">${prefixTag}${fmtPrice(oldP)} → <strong>${fmtPrice(newP)}</strong></td>
+            <td class="num ${signClass(pct)}"><strong>${fmtSigned(pct, 1)}</strong></td>
             <td>${esc(r.changeDate || '—')}</td>
           </tr>
-        `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:14px">近 90D 无裸模型显著调价</td></tr>';
+        `;
+        }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:14px">近 90D 无裸模型显著调价</td></tr>';
       }
     } else {
       const sel = document.getElementById('model-history-select');

@@ -3251,12 +3251,21 @@ def evaluate_line_c_stance(
     else:
         state, state_zh, tone = "TRANSITIONAL_MIXED", "过渡观察·信号分化", "watch"
 
-    summary_txt = (
-        f"近 90 天 B200 算力成交价涨 {b200_90:+.1f}%，显著快于美国三大闭源模型成交价（{us3_90:+.1f}%，比值 {scissors:.2f} 倍）；"
-        f"头部开源模型按需租卡外跑普遍亏损（B200 中位 {gm_b200_rent:+.1f}%），倒逼大厂自建 B300；近 90 天基础模型 API 调价 {hikes} 涨 / {cuts} 降，价格出现筑底迹象。"
-        if all(isinstance(v, (int, float)) for v in (b200_90, us3_90, scissors, gm_b200_rent))
-        else "需求与推理单位经济核心指标已更新。"
-    )
+    if all(isinstance(v, (int, float)) for v in (b200_90, us3_90, scissors, gm_b200_rent)):
+        b200_verb = "涨" if b200_90 >= 0 else "跌"
+        if isinstance(gm_b300_rent, (int, float)) and gm_b300_rent >= 0 and gm_b200_rent < 0:
+            rent_clause = f"存量 B200 按需租卡中位仍亏 {gm_b200_rent:+.1f}%（新代 B300 租卡中位已翻正至 {gm_b300_rent:+.1f}%），主流存量卡仍倒逼大厂自建或换代 B300"
+        elif gm_b200_rent < 0:
+            rent_clause = f"头部开源模型按需租卡外跑仍承压（B200 中位 {gm_b200_rent:+.1f}%），倒逼大厂自建 B300"
+        else:
+            rent_clause = f"头部开源模型按需租卡已翻正（B200 中位 {gm_b200_rent:+.1f}%）"
+        rev_clause = "价格出现筑底迹象" if net_rev >= 0 else "降价广度仍占主导"
+        summary_txt = (
+            f"近 90 天 B200 算力成交价{b200_verb} {b200_90:+.1f}%，对比美国三大闭源模型成交价（{us3_90:+.1f}%，比值 {scissors:.2f} 倍）；"
+            f"{rent_clause}；近 90 天基础模型 API 调价 {hikes} 涨 / {cuts} 降，{rev_clause}。"
+        )
+    else:
+        summary_txt = "需求与推理单位经济核心指标已更新。"
 
     pillars = [
         {

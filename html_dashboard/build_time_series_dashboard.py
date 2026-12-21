@@ -1452,7 +1452,7 @@ def _fresh_badge(snapshot: dict[str, Any]) -> str:
     )
     tone = "ok" if (ready_total == total and status.get("publishable") and not degraded_total) else "warn"
     latest_date = str((snapshot.get("meta") or {}).get("maxDate") or as_of or generated[:10])
-    ready_label = f"{ready_total}/{total} 源就绪" if tone != "ok" else f"数据截至 {latest_date}"
+    ready_label = f"数据截至 {latest_date} ({ready_total}/{total})" if tone != "ok" else f"数据截至 {latest_date}"
     detail_head = (
         f'<div class="fresh-row" style="font-size:11px;color:var(--ink-3)">'
         f'更新：{generated} UTC · {ready_total}/{total} 源就绪{" · " + price_html if price_html else ""}'

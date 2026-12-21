@@ -798,6 +798,9 @@ def build_fracture_cards(
     rent_gm = c2_prof.get("medianB200RentalGm60Pct")
     if rent_gm is None:
         rent_gm = (c2_prof.get("summary") or {}).get("medianB200RentalGm60Pct")
+    b300_rent_gm = c2_prof.get("medianB300RentalGm60Pct")
+    if b300_rent_gm is None:
+        b300_rent_gm = (c2_prof.get("summary") or {}).get("medianB300RentalGm60Pct")
     scissors = c1_win.get("scissorsRatioLatest")
     if scissors is None:
         scissors = c1_win.get("scissorsRatio")
@@ -809,6 +812,17 @@ def build_fracture_cards(
     else:
         f4_st, f4_lbl, f4_tone = "aligned", "利润传导均衡", "positive"
 
+    if isinstance(scissors, (int, float)) and isinstance(rent_gm, (int, float)):
+        b200_clause = f"存量 B200 租卡中位仍亏 {abs(rent_gm):.0f}%" if rent_gm < 0 else f"B200 租卡中位净赚 {rent_gm:.0f}%"
+        b300_clause = (
+            f"（新代 B300 已翻正至 {b300_rent_gm:+.0f}%）"
+            if isinstance(b300_rent_gm, (int, float)) and b300_rent_gm >= 0 and rent_gm < 0
+            else (f"（B300 租卡 {b300_rent_gm:+.0f}%）" if isinstance(b300_rent_gm, (int, float)) else "")
+        )
+        f4_story_alert = f"算力价相对 Token 价高出 {scissors:.2f} 倍，{b200_clause}{b300_clause}"
+    else:
+        f4_story_alert = "算力成本仍挤压应用推理毛利"
+
     cards.append({
         "id": "F4",
         "pair": "算力 × 应用",
@@ -818,9 +832,9 @@ def build_fracture_cards(
         "tone": f4_tone,
         "evidenceBadge": "推算",
         "readingA": f"90日算力/Token 剪刀差 {scissors:.2f}×" if isinstance(scissors, (int, float)) else "剪刀差 —",
-        "readingB": f"按需租卡推理毛利中位 {rent_gm:+.1f}%" if isinstance(rent_gm, (int, float)) else "租卡毛利 —",
-        "storyAlert": f"算力价相对 Token 价高出 {scissors:.2f} 倍，按需租卡做推理中位倒亏 {abs(rent_gm):.0f}%" if isinstance(scissors, (int, float)) and isinstance(rent_gm, (int, float)) else "算力成本仍挤压应用推理毛利",
-        "watchFor": "算力成交价坚挺而 Token 售价下行、按需租卡推理毛利深度为负 → 超额利润继续卡在硬件与自持云厂。",
+        "readingB": f"B200 租卡毛利 {rent_gm:+.1f}%" + (f" · B300 {b300_rent_gm:+.1f}%" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "租卡毛利 —",
+        "storyAlert": f4_story_alert,
+        "watchFor": "算力成交价坚挺而 Token 售价下行、存量 B200 租卡推理深度亏损 → 利润大头仍滞留硬件与自持云厂。",
         "seriesA": {"name": "B200 算力成交指数 (起点=100)", "points": _norm_spark(ocpi_pts)},
         "seriesB": {"name": "美系三厂 Token 均价 (起点=100)", "points": _norm_spark(otpi_pts)},
         "sandboxIds": ["line_b:ornn_b200", "line_c:us3_otpi", "line_c:openrouter_vol"],
@@ -909,7 +923,7 @@ def render_rss_feed(
         "  <channel>",
         "    <title>AI Compute Economics Monitor · 周期异动与周报</title>",
         f"    <link>{xml_escape(site_url)}/</link>",
-        "    <description>二级市场 AI 算力宏观与产业链周期监测器：仅在四时钟跃迁、边际信用体制切换及每周一汇总时发布，零噪音。</description>",
+        "    <description>二级市场 AI 算力宏观与产业链周期监测器：仅在核心主线状态跃迁、边际信用体制切换及每周一汇总时发布，零噪音。</description>",
         "    <language>zh-cn</language>",
         f"    <lastBuildDate>{_rfc822_date(as_of)}</lastBuildDate>",
         *items_xml,

@@ -154,8 +154,14 @@ def test_fracture_cards_rss_and_llms_txt_valid():
     cards = build_fracture_cards(line_a, line_b, line_c)
     assert [c["id"] for c in cards] == ["F1", "F2", "F3", "F4"]
     assert all(len(c["seriesA"]["points"]) >= 2 and len(c["seriesB"]["points"]) >= 2 for c in cards)
+    f4 = next(c for c in cards if c["id"] == "F4")
+    assert "B200" in f4["storyAlert"] and "B200" in f4["readingB"]
+    b300_gm = (line_c.get("c2Profitability") or {}).get("medianB300RentalGm60Pct")
+    if isinstance(b300_gm, (int, float)) and b300_gm >= 0:
+        assert "B300" in f4["storyAlert"]
 
     rss_xml = render_rss_feed(transitions, summary, line_b)
+    assert "四时钟" not in rss_xml
     root = ET.fromstring(rss_xml)
     assert root.tag == "rss"
     items = root.findall(".//item")

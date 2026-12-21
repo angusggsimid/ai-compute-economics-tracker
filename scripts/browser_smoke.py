@@ -247,6 +247,67 @@ def run_smoke(custom_url: str | None = None) -> int:
             pb_reset = page.locator("#story-scene-5 [data-seesaw-payback]").inner_text().strip()
             record("story_seesaw_preset_reset", pb_reset == pb_before, f"reset={pb_reset}")
 
+            # Semantic Consistency Guardrails (Story Mode — prevent data/copy/verdict contradictions)
+            sem_story = page.evaluate(
+                """() => {
+                    const data = window.__INLINE_DATA__ || {};
+                    const stC = ((data.lineC || {}).stance || {}).state || '';
+                    const rentB300 = ((data.lineC || {}).c2Profitability || {}).medianB300RentalGm60Pct;
+                    const b200Med = ((((data.lineB || {}).b1PricingDesk || {}).cards || {}).B200 || {}).median;
+                    const gauge3 = document.querySelector("[data-kill-id='app-flip']");
+                    const gauge3Pill = gauge3 ? (gauge3.querySelector('.ks-pill')?.innerText || '').trim() : '';
+                    const stage5Txt = (document.querySelector(".pipe-stage[data-stage='app']")?.innerText || '').trim();
+                    const s4Anchor = (document.querySelector('#story-scene-4 .story-anchor')?.innerText || '').trim();
+                    const s4LegendItems = Array.from(document.querySelectorAll("#story-scene-4 [data-story-chart='scene4-ledger'] .legend-item")).map(el => el.innerText.trim());
+                    const volSegSum = Array.from(document.querySelectorAll('#story-scene-4 .story-barbell-col:first-child .story-seg'))
+                        .reduce((acc, el) => acc + (parseFloat(el.style.width) || 0), 0);
+                    const seesawTicks = (document.querySelector('#story-scene-5 .seesaw-scale-ticks')?.innerText || '').trim();
+                    const f4Txt = (document.querySelector("[data-story-fractures-host]")?.innerText || '').trim();
+                    return { stC, rentB300, b200Med, gauge3Pill, stage5Txt, s4Anchor, s4LegendItems, volSegSum, seesawTicks, f4Txt };
+                }"""
+            )
+            if sem_story["stC"] == "VALUE_MIGRATION_TO_APP":
+                record("ssot_app_migration_gauge_matches_line_c", sem_story["gauge3Pill"] == "已切向应用", json.dumps(sem_story, ensure_ascii=False))
+            else:
+                record("ssot_app_migration_gauge_matches_line_c", sem_story["gauge3Pill"] != "已切向应用", json.dumps(sem_story, ensure_ascii=False))
+
+            if isinstance(sem_story["rentB300"], (int, float)) and sem_story["rentB300"] >= 0:
+                record(
+                    "ssot_scene4_rental_sign_consistent",
+                    ("租卡亏" not in sem_story["stage5Txt"]) and ("按需租卡却倒亏" not in sem_story["s4Anchor"]),
+                    f"rent={sem_story['rentB300']} stage5={sem_story['stage5Txt']} s4={sem_story['s4Anchor'][:80]}",
+                )
+            elif isinstance(sem_story["rentB300"], (int, float)):
+                record(
+                    "ssot_scene4_rental_sign_consistent",
+                    ("租卡赚" not in sem_story["stage5Txt"]) and ("已翻正至净赚" not in sem_story["s4Anchor"]),
+                    f"rent={sem_story['rentB300']} stage5={sem_story['stage5Txt']} s4={sem_story['s4Anchor'][:80]}",
+                )
+
+            record(
+                "ssot_scene4_ledger_two_legend_only",
+                len(sem_story["s4LegendItems"]) == 2 and all("翻正盈利" not in x for x in sem_story["s4LegendItems"]),
+                json.dumps(sem_story["s4LegendItems"], ensure_ascii=False),
+            )
+            record(
+                "ssot_scene4_dumbbell_sums_100pct",
+                99.5 <= sem_story["volSegSum"] <= 100.5,
+                f"volSegSum={sem_story['volSegSum']:.2f}",
+            )
+            if isinstance(sem_story["b200Med"], (int, float)):
+                expected_tick = f"${sem_story['b200Med']:.2f}"
+                expected_tick_rounded = f"${round(sem_story['b200Med'] * 10) / 10:.2f}"
+                record(
+                    "ssot_seesaw_scale_matches_live_b200",
+                    (expected_tick in sem_story["seesawTicks"]) or (expected_tick_rounded in sem_story["seesawTicks"]),
+                    f"expected={expected_tick}/{expected_tick_rounded} got={sem_story['seesawTicks']}",
+                )
+            record(
+                "ssot_f4_specifies_b200_gpu_generation",
+                "B200" in sem_story["f4Txt"],
+                sem_story["f4Txt"][-140:],
+            )
+
             # -----------------------------------------------------------------
             # 1B. Switch to Full Research Mode (完整研报) & run ALL 86+ checks
             # -----------------------------------------------------------------
@@ -533,6 +594,40 @@ def run_smoke(custom_url: str | None = None) -> int:
 
             post_nans = _count_svg_nans(page)
             record("http_zero_post_interaction_svg_nans", len(post_nans) == 0, json.dumps(post_nans))
+
+            # Semantic Consistency Guardrails (Full Mode — canonical avail & live C3 geo share)
+            sem_full = page.evaluate(
+                """() => {
+                    const data = window.__INLINE_DATA__ || {};
+                    const p2 = (((data.lineB || {}).stance || {}).pillars || []).find(p => p && p.id === 'P2') || {};
+                    const canonAvail = (p2.metrics || {}).frontierAvailMedianPct;
+                    const bCardTxt = (document.querySelector("#macro-brief .abc-proof-card[data-scroll-target='line-b']")?.innerText || '').trim();
+                    const c3PillsTxt = (document.querySelector('#c3-pills')?.innerText || '').trim();
+                    const geo = ((data.lineC || {}).c3SpendBarbell || {}).geoBarbell || [];
+                    const usSpend = (geo.find(g => g.region === 'US') || {}).spendSharePct;
+                    const c4aZeroRows = Array.from(document.querySelectorAll('#c4a-rev-table tbody tr'))
+                        .map(tr => tr.innerText.trim())
+                        .filter(t => t.includes('+0.0%') || t.includes('-0.0%'));
+                    return { canonAvail, bCardTxt, c3PillsTxt, usSpend, c4aZeroRows };
+                }"""
+            )
+            if isinstance(sem_full["canonAvail"], (int, float)):
+                record(
+                    "ssot_full_b_card_avail_matches_stance",
+                    f"{sem_full['canonAvail']:.1f}%" in sem_full["bCardTxt"],
+                    f"canon={sem_full['canonAvail']} bCard={sem_full['bCardTxt']}",
+                )
+            if isinstance(sem_full["usSpend"], (int, float)):
+                record(
+                    "ssot_full_c3_geo_pill_matches_live_data",
+                    f"{sem_full['usSpend']:.0f}% 消费" in sem_full["c3PillsTxt"],
+                    f"usSpend={sem_full['usSpend']} pills={sem_full['c3PillsTxt']}",
+                )
+            record(
+                "ssot_full_c4a_no_zero_pct_rows",
+                len(sem_full["c4aZeroRows"]) == 0,
+                json.dumps(sem_full["c4aZeroRows"], ensure_ascii=False),
+            )
             record("http_zero_console_errors", len(console_errors) == 0, "; ".join(console_errors[:5]))
             record("http_zero_page_errors", len(page_errors) == 0, "; ".join(page_errors[:5]))
 

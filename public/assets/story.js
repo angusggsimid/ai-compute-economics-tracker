@@ -93,12 +93,19 @@
     const mult = (startPt && endPt && Number(startPt.value) > 0)
       ? Number(endPt.value) / Number(startPt.value)
       : null;
+    let spanMonths = 11;
+    if (startPt && endPt && startPt.date && endPt.date) {
+      const days = Math.max(1, (new Date(endPt.date) - new Date(startPt.date)) / 86400000);
+      spanMonths = Math.max(1, Math.round(days / 30.4375));
+    }
+    const spanLabel = spanMonths >= 12 ? `近 ${spanMonths} 个月` : `过去 ${spanMonths} 个月`;
+    const spanShort = `${spanMonths}个月`;
 
     const c3 = lineC.c3SpendBarbell || {};
     const vol4wPct = num(c3.volume4wVsPrior4wPct, null);
     const cloudAi = (lineC.appRoiLedger && lineC.appRoiLedger.byCategory && lineC.appRoiLedger.byCategory.cloud_ai) || [];
 
-    return { vol, startPt, endPt, mult, vol4wPct, cloudAi };
+    return { vol, startPt, endPt, mult, spanMonths, spanLabel, spanShort, vol4wPct, cloudAi };
   }
 
   function extractSupply(store) {
@@ -273,6 +280,7 @@
     const c2 = lineC.c2Profitability || {};
     const c3 = lineC.c3SpendBarbell || {};
     const tiers = c3.priceTierBarbell || [];
+    const freeTier = tiers.find(t => t.tier === '免费') || { volSharePct: 0, spendSharePct: 0 };
     const cheapTier = tiers.find(t => t.tier === '<$1') || { volSharePct: 0, spendSharePct: 0 };
     const midTier = tiers.find(t => t.tier === '$1–5') || { volSharePct: 0, spendSharePct: 0 };
     const flagTier = tiers.find(t => t.tier === '>$5') || { volSharePct: 0, spendSharePct: 0 };
@@ -284,6 +292,7 @@
       b200RentalMedPct: num(c2.medianB200RentalGm60Pct, null),
       models: c2.models || [],
       costBenchmarks: c2.costBenchmarks || {},
+      freeTier,
       cheapTier,
       midTier,
       flagTier,
@@ -510,7 +519,7 @@
         figure: `${startT} → ${endT} (${multStr})`,
         figClass: 'pos',
         sub: `近4周 ${vol4wStr} · AWS/GCP/Azure 同步提速`,
-        tip: `【实测 · 周频流量】OpenRouter 公开路由周 Token 调用量（非美元支出）11 个月增长 ${multStr}；样本 <1 年，未做跨年季节性剔除。点击直达 Scene 1。`,
+        tip: `【实测 · 周频流量】OpenRouter 公开路由周 Token 调用量（非美元支出）${demand.spanLabel}增长 ${multStr}；样本 <1 年，未做跨年季节性剔除。点击直达 Scene 1。`,
       },
       {
         id: 'supply',
@@ -743,6 +752,7 @@
         ? `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(s4RentMao)}</span></strong>（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利，仍有 ${s4RentNegCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
         : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡全部盈利）` : ''}——<strong>按需租卡推理已跨过盈亏平衡线，价值开始向应用层传导。</strong>`)
       : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong>`;
+    const freeVol = num(app.freeTier && app.freeTier.volSharePct, 0);
     const cheapVol = num(app.cheapTier.volSharePct, 0);
     const midVol = num(app.midTier.volSharePct, 0);
     const flagVol = num(app.flagTier.volSharePct, 0);
@@ -763,7 +773,7 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>过去 11 个月公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong></span>
+            <span>${esc(demand.spanLabel)}公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong></span>
           </div>
           <div class="story-chart-box" data-story-chart="scene1-volume"></div>
           <div class="story-cloud-grid">
@@ -916,11 +926,13 @@
                 <span>Top-9 具名模型 = 100%</span>
               </div>
               <div class="story-stacked-bar" role="img" aria-label="调用量价格分档占比">
+                ${freeVol > 0 ? `<div class="story-seg free" style="width:${freeVol.toFixed(1)}%">${freeVol >= 10 ? `免费 ${freeVol.toFixed(0)}%` : ''}</div>` : ''}
                 <div class="story-seg cheap" style="width:${cheapVol.toFixed(1)}%">${cheapVol >= 12 ? `<$1 占 ${cheapVol.toFixed(0)}%` : ''}</div>
                 <div class="story-seg mid" style="width:${midVol.toFixed(1)}%"></div>
-                <div class="story-seg flagship" style="width:${flagVol.toFixed(1)}%">${flagVol >= 10 ? `>${flagVol.toFixed(0)}%` : ''}</div>
+                <div class="story-seg flagship" style="width:${flagVol.toFixed(1)}%">${flagVol >= 10 ? `>$5 ${flagVol.toFixed(0)}%` : ''}</div>
               </div>
               <div class="story-barbell-legend">
+                ${freeVol > 0 ? `<span><i class="dot" style="background:#c5bcab"></i>免费 ${freeVol.toFixed(1)}%</span>` : ''}
                 <span><i class="dot" style="background:var(--teal)"></i>&lt;$1 低价模型 <strong>${cheapVol.toFixed(1)}%</strong></span>
                 <span><i class="dot" style="background:#8c8476"></i>$1–5 中档 ${midVol.toFixed(1)}%</span>
                 <span><i class="dot" style="background:var(--claret)"></i>&gt;$5 旗舰 <strong>${flagVol.toFixed(1)}%</strong></span>
@@ -929,7 +941,7 @@
             <div class="story-barbell-col">
               <div class="story-barbell-hdr">
                 <span>消费额哑铃 · 真金白银谁拿走了？</span>
-                <span>高价旗舰拿走超六成</span>
+                <span>高价旗舰拿走 ${flagSpend.toFixed(0)}%</span>
               </div>
               <div class="story-stacked-bar" role="img" aria-label="消费额价格分档占比">
                 <div class="story-seg cheap" style="width:${cheapSpend.toFixed(1)}%">${cheapSpend >= 14 ? `<$1 ${cheapSpend.toFixed(0)}%` : ''}</div>
@@ -1005,7 +1017,7 @@
             fromValue: Number(demand.startPt.value),
             toDate: demand.endPt.date,
             toValue: Number(demand.endPt.value),
-            text: `11个月暴涨 ${Math.round(demand.mult)}× (${s1StartT}T → ${s1EndT}T)`,
+            text: `${demand.spanShort}暴涨 ${Math.round(demand.mult)}× (${s1StartT}T → ${s1EndT}T)`,
             color: '#1b5e3f',
           }]
         : [];
@@ -1275,7 +1287,7 @@
               <span class="seesaw-slider-val" data-seesaw-rent-val>$${defaultRent.toFixed(2)}/hr</span>
             </div>
             <input type="range" class="seesaw-range" data-seesaw-rent min="3.50" max="12.00" step="0.10" value="${defaultRent.toFixed(2)}" aria-label="B200 租金美元每小时">
-            <div class="seesaw-scale-ticks"><span>$3.50 (深度出清)</span><span>$8.60 (当前)</span><span>$12.00 (过热)</span></div>
+            <div class="seesaw-scale-ticks"><span>$3.50 (深度出清)</span><span>$${defaultRent.toFixed(2)} (当前)</span><span>$12.00 (过热)</span></div>
           </div>
 
           <div class="seesaw-slider-group">
