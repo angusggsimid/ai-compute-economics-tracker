@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -109,17 +109,33 @@ def parse_fred_csv(raw_csv: str, keep_from: str) -> list[list[Any]]:
     return out
 
 
+USER_AGENT = "Mozilla/5.0 (compatible; AIComputeEconomicsTracker/1.0)"
+MAX_ATTEMPTS = 2
+
+
 def fetch_series(series_id: str) -> list[list[Any]]:
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-    proc = subprocess.run(
-        ["curl", "-sS", "--http1.1", "--max-time", "25", url],
-        capture_output=True,
-        text=True,
-        timeout=35,
-    )
-    if proc.returncode:
-        raise RuntimeError(f"curl exit {proc.returncode}: {proc.stderr[:200]}")
-    return parse_fred_csv(proc.stdout, SERIES[series_id]["keep_from"])
+    last_err: Exception | None = None
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            proc = subprocess.run(
+                [
+                    "curl", "-fsSL", "--http1.1", "--max-time", "15",
+                    "-A", USER_AGENT,
+                    url,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=22,
+            )
+            if proc.returncode:
+                raise RuntimeError(f"curl exit {proc.returncode}: {proc.stderr.strip()[:200]}")
+            return parse_fred_csv(proc.stdout, SERIES[series_id]["keep_from"])
+        except Exception as exc:
+            last_err = exc
+            if attempt < MAX_ATTEMPTS:
+                time.sleep(1.5 * attempt)
+    raise RuntimeError(f"{series_id} failed after {MAX_ATTEMPTS} attempts: {last_err}")
 
 
 def _load_existing() -> dict[str, Any]:
@@ -139,18 +155,17 @@ def main() -> int:
     datasets: dict[str, list[list[Any]]] = {}
     quality: list[dict[str, str]] = []
     fresh_count = 0
-    with ThreadPoolExecutor(max_workers=len(SERIES)) as pool:
-        futs = {pool.submit(fetch_series, sid): sid for sid in SERIES}
-        results: dict[str, tuple[list[list[Any]] | None, str | None]] = {}
-        for fut in as_completed(futs):
-            sid = futs[fut]
-            try:
-                rows = fut.result()
-                if not rows:
-                    raise ValueError(f"{sid} returned 0 valid rows")
-                results[sid] = (rows, None)
-            except Exception as exc:
-                results[sid] = (None, str(exc))
+    results: dict[str, tuple[list[list[Any]] | None, str | None]] = {}
+    for idx, sid in enumerate(SERIES):
+        if idx > 0:
+            time.sleep(0.6)
+        try:
+            rows = fetch_series(sid)
+            if not rows:
+                raise ValueError(f"{sid} returned 0 valid rows")
+            results[sid] = (rows, None)
+        except Exception as exc:
+            results[sid] = (None, str(exc))
 
     for sid in SERIES:
         rows, err = results.get(sid, (None, "missing result"))

@@ -126,10 +126,17 @@ def test_line_a4_sec_supply_chain_mu_actual_period_days_and_gev_rpo_no_wfe_rpo()
     assert inv["digestionRedCount"] == 0
     assert "AVGO" not in inv["dioChartTickers"], "AVGO mixed software/hardware must be excluded from DIO chart"
 
-    # MU Q4 is a 14-week (98-day) fiscal quarter; exact actualPeriodDays must be used for DIO
+    # MU uses a 52/53-week fiscal calendar (13-week 91-day quarters + periodic 14-week 98-day Q4);
+    # exact actualPeriodDays must be used for DIO on both historical 14-week quarters and rolling latest
     mu_raw = next(c for c in sec_raw["inventoryTab"]["companies"] if c["ticker"] == "MU")
-    assert mu_raw["latest"]["actualPeriodDays"] == 98
-    expected_dio = round(mu_raw["latest"]["invUsdB"] / mu_raw["latest"]["cogsUsdB"] * 98, 1)
+    mu_q4_14w = next(q for q in mu_raw["quarters"] if q["periodEnd"] == "2026-09-03")
+    assert mu_q4_14w["actualPeriodDays"] == 98
+    expected_q4_dio = round(mu_q4_14w["invUsdB"] / mu_q4_14w["cogsUsdB"] * 98, 1)
+    assert mu_q4_14w["dioDays"] == pytest.approx(expected_q4_dio, abs=0.2)
+
+    latest_days = mu_raw["latest"]["actualPeriodDays"]
+    assert 88 <= latest_days <= 100, f"Unexpected MU latest quarter length: {latest_days}"
+    expected_dio = round(mu_raw["latest"]["invUsdB"] / mu_raw["latest"]["cogsUsdB"] * latest_days, 1)
     assert mu_raw["latest"]["dioDays"] == pytest.approx(expected_dio, abs=0.2)
 
     # Equipment tab: GEV GAAP RPO present, WFE has no fabricated RPO

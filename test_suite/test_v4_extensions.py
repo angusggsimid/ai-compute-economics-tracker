@@ -32,6 +32,41 @@ def test_parse_fred_csv_drops_blanks_and_respects_cutoff():
     assert rows == [["2021-01-05", 8.45], ["2026-12-10", 13.81]]
 
 
+def test_fred_cost_anchors_rejects_html_and_preserves_cache(tmp_path, monkeypatch):
+    import pytest
+    from scripts import backfill_fred_cost_anchors as fca
+
+    with pytest.raises(ValueError, match="Unexpected FRED CSV"):
+        fca.parse_fred_csv("<html><head><title>Access Denied</title></head><body>403</body></html>", "2020-01-01")
+    with pytest.raises(ValueError, match="Unexpected FRED CSV header"):
+        fca.parse_fred_csv("<html>\n<head><title>Access Denied</title></head>\n<body>403</body>\n</html>", "2020-01-01")
+
+    cache_file = tmp_path / "fred_cost_anchors.json"
+    cache_file.write_text(
+        json.dumps(
+            {
+                "datasets": {
+                    "CPIAUCSL": [["2026-10-01", 321.5]],
+                    "APU000072610": [["2026-10-01", 0.19]],
+                    "APU000072620": [["2026-10-01", 1.55]],
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(fca, "OUTPUT_PATH", cache_file)
+    monkeypatch.setattr(fca, "fetch_series", lambda sid: (_ for _ in ()).throw(RuntimeError("HTTP 403")))
+    monkeypatch.setattr(fca.time, "sleep", lambda _: None)
+
+    assert fca.main() == 0
+    saved = json.loads(cache_file.read_text(encoding="utf-8"))
+    assert saved["refreshStatus"] == "failed_using_last_good"
+    assert saved["datasets"]["CPIAUCSL"] == [["2026-10-01", 321.5]]
+    assert saved["datasets"]["APU000072610"] == [["2026-10-01", 0.19]]
+    assert saved["datasets"]["APU000072620"] == [["2026-10-01", 1.55]]
+    assert len(saved["quality"]) == 3
+
+
 def test_credit_regime_thresholds_deterministic():
     assert _credit_regime_at(210.0, 80.0, 90.0)[0] == "tightening"
     assert _credit_regime_at(160.0, 40.0, 70.0)[0] == "watch"
