@@ -1,6 +1,6 @@
 {
-  "fetchedAt": "2026-12-18T05:04:20Z",
-  "refreshStatus": "fresh",
+  "fetchedAt": "2026-12-21T05:18:15Z",
+  "refreshStatus": "failed_using_last_good",
   "publishable": true,
   "seriesMeta": {
     "CPIAUCSL": {
@@ -1011,7 +1011,23 @@
       ]
     ]
   },
-  "quality": [],
+  "quality": [
+    {
+      "source": "CPIAUCSL",
+      "status": "failed",
+      "message": "CPIAUCSL failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15001 milliseconds with 0 bytes received"
+    },
+    {
+      "source": "APU000072610",
+      "status": "failed",
+      "message": "APU000072610 failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
+    },
+    {
+      "source": "APU000072620",
+      "status": "failed",
+      "message": "APU000072620 failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
+    }
+  ],
   "blocking": false,
   "notes": [
     "FRED 公开 CSV 端点，无需 API key。用于名义->实际换算与电力 OPEX 锚。"
