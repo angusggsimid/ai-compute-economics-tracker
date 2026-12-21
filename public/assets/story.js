@@ -419,18 +419,20 @@
   function buildAppProfitMiniSvg(app) {
     const own = num(app.ownedMedPct, 43.2);
     const rent = num(app.rentalMedPct, -50.6);
-    const zeroX = 68;
-    const maxAbs = 70;
-    const ownW = Math.min(54, Math.max(4, (Math.abs(own) / maxAbs) * 52));
-    const rentW = Math.min(54, Math.max(4, (Math.abs(rent) / maxAbs) * 52));
+    const zeroX = 56;
+    const maxAbs = Math.max(90, Math.abs(own), Math.abs(rent));
+    const ownW = Math.min(50, Math.max(4, (Math.abs(own) / maxAbs) * 50));
+    const rentW = Math.min(50, Math.max(4, (Math.abs(rent) / maxAbs) * 50));
+    const ownLblX = own >= 0 ? Math.min(114, zeroX + ownW + 3) : Math.max(2, zeroX - ownW - 21);
+    const rentLblX = rent >= 0 ? Math.min(114, zeroX + rentW + 3) : Math.max(2, zeroX - rentW - 21);
     return `
       <svg viewBox="0 0 136 40" role="img" aria-label="每1美元Token收入盈亏">
         <line x1="${zeroX}" y1="3" x2="${zeroX}" y2="37" stroke="#1c1a17" stroke-width="1.2"/>
-        <rect x="${own >= 0 ? zeroX : zeroX - ownW}" y="6" width="${ownW.toFixed(1)}" height="11" fill="${own >= 0 ? '#1b5e3f' : '#9e2a2b'}"/>
-        <text x="${own >= 0 ? (zeroX + ownW + 3).toFixed(1) : 6}" y="14.5" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#1b5e3f">自建</text>
+        <rect x="${(own >= 0 ? zeroX : zeroX - ownW).toFixed(1)}" y="6" width="${ownW.toFixed(1)}" height="11" fill="#1b5e3f"/>
+        <text x="${ownLblX.toFixed(1)}" y="14.5" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#1b5e3f">自建</text>
 
-        <rect x="${rent >= 0 ? zeroX : (zeroX - rentW).toFixed(1)}" y="22" width="${rentW.toFixed(1)}" height="11" fill="${rent >= 0 ? '#1b5e3f' : '#9e2a2b'}"/>
-        <text x="${rent < 0 ? Math.max(2, zeroX - rentW - 22).toFixed(1) : (zeroX + rentW + 3).toFixed(1)}" y="30.5" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#9e2a2b">租卡</text>
+        <rect x="${(rent >= 0 ? zeroX : zeroX - rentW).toFixed(1)}" y="22" width="${rentW.toFixed(1)}" height="11" fill="#b85d19"/>
+        <text x="${rentLblX.toFixed(1)}" y="30.5" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="${rent < 0 ? '#9e2a2b' : '#b85d19'}">租卡</text>
       </svg>`;
   }
 
@@ -483,6 +485,18 @@
 
     const ownMao = fmtMao(app.ownedMedPct);
     const rentMao = fmtMao(app.rentalMedPct);
+    const ownIsPos = app.ownedMedPct == null || Number(app.ownedMedPct) >= 0;
+    const rentIsPos = app.rentalMedPct != null && Number(app.rentalMedPct) >= 0;
+    const heroRentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
+    const heroRentPosCnt = heroRentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
+    const heroRentTotCnt = heroRentModels.length;
+    const allRentPos = heroRentTotCnt > 0 && heroRentPosCnt === heroRentTotCnt;
+    const appStageTag = rentIsPos ? (allRentPos ? '推算 · 翻正' : '推算 · 分化') : '推算 · 受挤';
+    const appStageTone = rentIsPos ? (allRentPos ? 'positive' : 'watch') : 'danger';
+    const appStageFigCls = rentIsPos ? (allRentPos ? 'pos' : 'warn') : 'neg';
+    const appStageSub = rentIsPos
+      ? (heroRentTotCnt ? `每卖 $1 Token 盈亏 · ${heroRentPosCnt}/${heroRentTotCnt} 款头部模型租卡盈利` : '每卖 $1 Token 盈亏 · 租卡中位已翻正')
+      : '每卖 $1 Token 盈亏 · 利润仍卡在算力泵站';
 
     const stages = [
       {
@@ -542,12 +556,12 @@
         sceneId: 'story-scene-4',
         sectionId: 'line-c',
         title: '⑤ 应用层发电站',
-        tag: '推算 · 受挤',
-        tone: 'danger',
+        tag: appStageTag,
+        tone: appStageTone,
         svg: buildAppProfitMiniSvg(app),
-        figure: `自建赚${ownMao} / 租卡亏${rentMao}`,
-        figClass: 'neg',
-        sub: `每卖 $1 Token 盈亏 · 利润仍卡在算力泵站`,
+        figure: `自建${ownIsPos ? '赚' : '亏'}${ownMao} / 租卡${rentIsPos ? '赚' : '亏'}${rentMao}`,
+        figClass: appStageFigCls,
+        sub: appStageSub,
         tip: `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与 HGX B300 60% 利用率假设：自建毛利中位 ${fmtSigned(app.ownedMedPct, 1)}，按需租卡中位 ${fmtSigned(app.rentalMedPct, 1)}（不含未公开私营应用收入）。`,
       },
     ];
@@ -718,9 +732,17 @@
     // Prepare Scene 4 strings (100% live from store)
     const s4OwnMao = fmtMao(app.ownedMedPct);
     const s4RentMao = fmtMao(app.rentalMedPct);
+    const s4OwnIsPos = app.ownedMedPct == null || Number(app.ownedMedPct) >= 0;
+    const s4RentIsPos = app.rentalMedPct != null && Number(app.rentalMedPct) >= 0;
     const s4RentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
     const s4RentPosCnt = s4RentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
     const s4RentTotCnt = s4RentModels.length;
+    const s4RentNegCnt = Math.max(0, s4RentTotCnt - s4RentPosCnt);
+    const s4AnchorHtml = s4RentIsPos
+      ? (s4RentNegCnt > 0
+        ? `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(s4RentMao)}</span></strong>（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利，仍有 ${s4RentNegCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
+        : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡全部盈利）` : ''}——<strong>按需租卡推理已跨过盈亏平衡线，价值开始向应用层传导。</strong>`)
+      : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong>`;
     const cheapVol = num(app.cheapTier.volSharePct, 0);
     const midVol = num(app.midTier.volSharePct, 0);
     const flagVol = num(app.flagTier.volSharePct, 0);
@@ -884,7 +906,7 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>每卖 1 美元 Token，<strong>买卡自建平均赚 <span class="num-hi pos">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong></span>
+            <span>${s4AnchorHtml}</span>
           </div>
           <div class="story-chart-box ledger" data-story-chart="scene4-ledger"></div>
           <div class="story-barbell-strip">

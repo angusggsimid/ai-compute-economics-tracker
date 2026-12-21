@@ -1881,20 +1881,16 @@
     if (container.style.height !== 'auto') container.style.height = 'auto';
 
     const ownedColor = '#1b5e3f';
-    const rentalLossColor = '#9e2a2b';
-    const rentalGainColor = '#155e63';
-    const hasPositiveRental = rows.some(r => r.rentalPct != null && Number.isFinite(Number(r.rentalPct)) && Number(r.rentalPct) > 0);
+    const rentalColor = '#b85d19';
+    const lossTextColor = '#9e2a2b';
     const legendItems = [
-      { label: (cfg && cfg.ownedLabel) || '买卡自建（每卖 $1 盈亏）', color: ownedColor, box: true },
-      { label: (cfg && cfg.rentalLabel) || '按需租卡（每卖 $1 亏损）', color: rentalLossColor, box: true },
+      { label: (cfg && cfg.ownedLabel) || '买卡自建（上条 · 3年折旧）', color: ownedColor, box: true },
+      { label: (cfg && cfg.rentalLabel) || '按需租卡（下条 · 云挂牌价）', color: rentalColor, box: true },
     ];
-    if (hasPositiveRental) {
-      legendItems.push({ label: '按需租卡（翻正盈利）', color: rentalGainColor, box: true });
-    }
     renderChartMeta(container, {
-      yTitle: (cfg && cfg.yTitle) || '横轴：每卖 $1 Token 的净盈亏 ($)',
+      yTitle: (cfg && cfg.yTitle) || '横轴：每卖 $1 Token 的净盈亏 ($ · $0 左亏右赚)',
       ratioFormula: (cfg && cfg.ratioFormula) || '口径：(API 含缓存收入 − 推理算力成本) ÷ API 收入',
-      meta: (cfg && cfg.meta) || { kind: '推算', freq: '周榜实测吞吐' },
+      meta: (cfg && cfg.meta) || { kind: '推算', freq: '周榜实测吞吐 · 自动追踪 Top-9' },
     }, []);
     renderLegend(container, legendItems);
 
@@ -1980,7 +1976,7 @@
       const leftHead = leftSpace >= 102 ? '◀ 每卖 $1 倒亏' : (leftSpace >= 50 ? '◀ 倒亏' : '◀ 亏');
       svg.appendChild(elSvg('text', {
         x: (xZero - 16).toFixed(1), y: 16, 'text-anchor': 'end',
-        fill: rentalLossColor, 'font-size': 10, 'font-weight': 700, 'font-family': 'var(--font-sans)',
+        fill: lossTextColor, 'font-size': 10, 'font-weight': 700, 'font-family': 'var(--font-sans)',
       }, leftHead));
     }
 
@@ -2034,10 +2030,9 @@
       const isCappedLow = pct < domMin;
       const isCappedHigh = pct > domMax;
       const xVal = xOf(pct);
-      const barColor = isOwned
-        ? ownedColor
-        : (pct >= 0 ? rentalGainColor : rentalLossColor);
-      const barOpacity = isOwned ? (pct < 0 ? 0.68 : 0.90) : 0.90;
+      const barColor = isOwned ? ownedColor : rentalColor;
+      const valTextColor = pct < 0 ? lossTextColor : barColor;
+      const barOpacity = isOwned ? (pct < 0 ? 0.72 : 0.92) : 0.90;
 
       const xLeft = Math.min(xZero, xVal);
       const bw = Math.max(2, Math.abs(xVal - xZero));
@@ -2120,7 +2115,7 @@
         if (xVal + 5 + vW <= trackRight) {
           svg.appendChild(elSvg('text', {
             x: (xVal + 5).toFixed(1), y: (barY + barH - 2.3).toFixed(1),
-            'text-anchor': 'start', fill: barColor,
+            'text-anchor': 'start', fill: valTextColor,
             'font-size': vFont, 'font-weight': 700, 'font-family': 'var(--font-mono)',
           }, valTxt));
         } else if (bw >= vW + 8) {
@@ -2134,7 +2129,7 @@
         if (xVal - 5 - vW >= trackLeft) {
           svg.appendChild(elSvg('text', {
             x: (xVal - 5).toFixed(1), y: (barY + barH - 2.3).toFixed(1),
-            'text-anchor': 'end', fill: barColor,
+            'text-anchor': 'end', fill: valTextColor,
             'font-size': vFont, 'font-weight': 700, 'font-family': 'var(--font-mono)',
           }, valTxt));
         } else if (bw >= vW + 8) {
@@ -2216,7 +2211,7 @@
         const rValid = row.rentalPct != null && Number.isFinite(Number(row.rentalPct));
         let html = `<div class="tt-date">${esc(row.label)}${row.sub ? ' · ' + esc(row.sub) : ''}</div>`;
         html += `<div class="tt-row"><span style="color:#6ee7b7">买卡自建</span><span class="tt-val">${esc(fmtTipPhrase('owned', row.ownedPct, row.ownedDollar))}</span></div>`;
-        html += `<div class="tt-row"><span style="color:#fca5a5">按需租卡</span><span class="tt-val">${esc(fmtTipPhrase('rental', row.rentalPct, row.rentalDollar))}</span></div>`;
+        html += `<div class="tt-row"><span style="color:#fbbf24">按需租卡</span><span class="tt-val">${esc(fmtTipPhrase('rental', row.rentalPct, row.rentalDollar))}</span></div>`;
         if (oValid && rValid) {
           const gap = Number(row.ownedPct) - Number(row.rentalPct);
           html += `<div class="tt-row" style="border-top:1px solid #444;margin-top:4px;padding-top:3px"><span>自建 vs 租卡价差</span><span class="tt-val">${gap >= 0 ? '+' : ''}${gap.toFixed(1)}pp</span></div>`;
