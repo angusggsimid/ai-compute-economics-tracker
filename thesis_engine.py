@@ -1001,7 +1001,7 @@ def generate_executive_summary(clocks: List[Dict[str, Any]], facts: Optional[Dic
         stance, level = "供给价格处于短线预警，尚未长窗口确认", "watch"
         narrative = f"30 日条件已触发，方向是 {supply_dir or '未标注'}{div_note}。90 日跨来源确认还没成立。"
     else:
-        stance, level = "四时钟没有给出单一方向", "neutral"
+        stance, level = "各周期信号尚未共振出单一方向", "neutral"
         narrative = f"价格、容量、用量、资本开支没有同时指向一边{div_note}。读细分代际，不要读一个总判断。"
 
     panels = sp_metrics.get("frontierPanels") or {}
