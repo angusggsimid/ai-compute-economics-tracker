@@ -631,7 +631,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("http_zero_console_errors", len(console_errors) == 0, "; ".join(console_errors[:5]))
             record("http_zero_page_errors", len(page_errors) == 0, "; ".join(page_errors[:5]))
 
-            # M4 URL Deep-Link Hydration Check
+            # M4 URL Deep-Link Hydration Check + Bilingual Language Toggle Check
             dpage = ctx.new_page()
             sep = "&" if "?" in url else "?"
             deep_url = f"{url}{sep}mode=full&b1=B200&b6t=construction&c4b=eco_proxy"
@@ -643,6 +643,46 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and _visible_chart_has_svg(dpage, "#b6-construction-chart")
                 and dpage.locator("#c4b-events-grid .eco-proxy-banner").count() == 1,
             )
+
+            # Bilingual EN/ZH toggle check (Story Mode EN: single-row topbar, zero CJK leaks, lossless restore to ZH)
+            en_url = f"{url}{sep}mode=story&lang=en"
+            dpage.goto(en_url, wait_until="networkidle", timeout=30000)
+            dpage.wait_for_selector("#story-briefing [data-story-chart='scene4-ledger'] svg", timeout=15000)
+            en_story_check = dpage.evaluate(
+                """() => {
+                    const langAttr = document.documentElement.lang;
+                    const topbarH = document.querySelector('.topbar')?.getBoundingClientRect().height || 999;
+                    const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
+                    const leaks = [];
+                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+                    let n;
+                    while ((n = walker.nextNode())) {
+                        const el = n.parentElement;
+                        if (!el || el.closest('script, style, #lang-toggle, .fresh-list')) continue;
+                        const st = window.getComputedStyle(el);
+                        if (st.display === 'none' || st.visibility === 'hidden') continue;
+                        if (el.offsetParent === null && !el.closest('svg')) continue;
+                        const txt = (n.nodeValue || '').trim();
+                        if (/[\\u4e00-\\u9fff]/.test(txt)) leaks.push(txt.slice(0, 80));
+                    }
+                    return { langAttr, topbarH, overflow, leaks };
+                }"""
+            )
+            record(
+                "lang_en_story_zero_cjk_and_single_row_topbar",
+                en_story_check["langAttr"] == "en"
+                and en_story_check["topbarH"] <= 64
+                and (not en_story_check["overflow"])
+                and len(en_story_check["leaks"]) == 0,
+                json.dumps(en_story_check, ensure_ascii=False),
+            )
+            # Toggle back to Simplified Chinese via UI button
+            dpage.click("#lang-toggle button[data-lang='zh']")
+            dpage.wait_for_timeout(200)
+            zh_restored = dpage.evaluate(
+                "() => document.documentElement.lang === 'zh-CN' && document.querySelector('#view-mode-toggle button[data-view-mode=\"story\"]').innerText.includes('故事简报')"
+            )
+            record("lang_toggle_restores_zh_losslessly", bool(zh_restored))
             dpage.close()
 
             ctx.close()

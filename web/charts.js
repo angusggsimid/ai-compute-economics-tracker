@@ -130,7 +130,8 @@
   function showTooltip(evt, html) {
     const tt = getTooltip();
     if (!tt) return;
-    tt.innerHTML = html;
+    const I18N = global.MonitorI18n;
+    tt.innerHTML = (I18N && I18N.getLang() === 'en') ? I18N.translateHtml(html) : html;
     tt.hidden = false;
     const pad = 14;
     const w = tt.offsetWidth || 220;

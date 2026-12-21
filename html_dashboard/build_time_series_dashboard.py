@@ -1994,6 +1994,7 @@ def build_html(
     if inline_assets:
         css = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
         story_css = (WEB_DIR / "story.css").read_text(encoding="utf-8")
+        i18n_js = (WEB_DIR / "i18n.js").read_text(encoding="utf-8")
         charts_js = (WEB_DIR / "charts.js").read_text(encoding="utf-8")
         story_js = (WEB_DIR / "story.js").read_text(encoding="utf-8")
         app_js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
@@ -2002,6 +2003,7 @@ def build_html(
         styles_tag = f"<style>\n{css}\n</style>\n<style>\n{story_css}\n</style>"
         data_tag = f"<script>window.__INLINE_DATA__={inline_json};</script>"
         scripts_tag = (
+            f"<script>\n{i18n_js}\n</script>\n"
             f"<script>\n{charts_js}\n</script>\n"
             f"<script>\n{story_js}\n</script>\n"
             f"<script>\n{app_js}\n</script>"
@@ -2023,6 +2025,7 @@ def build_html(
             else ""
         )
         scripts_tag = (
+            f'<script src="assets/i18n.js?v={_ver("i18n.js")}"></script>\n'
             f'<script src="assets/charts.js?v={_ver("charts.js")}"></script>\n'
             f'<script src="assets/story.js?v={_ver("story.js")}"></script>\n'
             f'<script src="assets/app.js?v={_ver("app.js")}"></script>'
@@ -2150,7 +2153,7 @@ def write_public_site(
     assets_dir = public_dir / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
     asset_files: list[str] = []
-    for fname in ("styles.css", "story.css", "charts.js", "story.js", "app.js"):
+    for fname in ("styles.css", "story.css", "i18n.js", "charts.js", "story.js", "app.js"):
         dst = assets_dir / fname
         shutil.copy2(WEB_DIR / fname, dst)
         asset_files.append(str(dst))

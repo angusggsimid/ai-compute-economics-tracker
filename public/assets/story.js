@@ -51,6 +51,8 @@
   function fmtMao(pct) {
     const n = num(pct, null);
     if (n == null) return '—';
+    const isEn = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
+    if (isEn) return `$${(Math.abs(n) / 100).toFixed(2)}`;
     const fen = Math.round(Math.abs(n));
     const mao = Math.floor(fen / 10);
     const rem = fen % 10;
@@ -386,8 +388,8 @@
         <rect x="6" y="${tankY}" width="44" height="${tankH}" fill="#f7e6e6" stroke="#1c1a17" stroke-width="1.1"/>
         <rect x="6.5" y="${waterY.toFixed(1)}" width="43" height="${waterH.toFixed(1)}" fill="#16425b"/>
         <line x1="6" y1="${waterY.toFixed(1)}" x2="50" y2="${waterY.toFixed(1)}" stroke="#9e2a2b" stroke-width="1" stroke-dasharray="2 1"/>
-        <text x="28" y="18" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#9e2a2b">烧${Math.round(burnPct)}%</text>
-        <text x="28" y="29" text-anchor="middle" font-size="7.5" font-family="var(--font-mono)" fill="#5b554a">余${leftPct.toFixed(0)}%</text>
+        <text x="28" y="18" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#9e2a2b">${(global.MonitorI18n && global.MonitorI18n.getLang() === 'en') ? `${Math.round(burnPct)}%` : `烧${Math.round(burnPct)}%`}</text>
+        <text x="28" y="29" text-anchor="middle" font-size="7.5" font-family="var(--font-mono)" fill="#5b554a">${(global.MonitorI18n && global.MonitorI18n.getLang() === 'en') ? `${leftPct.toFixed(0)}%` : `余${leftPct.toFixed(0)}%`}</text>
         <line x1="62" y1="${zeroY}" x2="130" y2="${zeroY}" stroke="#1c1a17" stroke-width="1" stroke-dasharray="2 2"/>
         ${barsHtml}
         <text x="131" y="${zeroY + 2.5}" font-size="7.5" font-family="var(--font-mono)" fill="#9e2a2b">0</text>
@@ -482,11 +484,18 @@
     const pipeGwStr = supply.pipelineAddedGw != null ? `${supply.pipelineAddedGw.toFixed(1)} GW` : '—';
     const nucStr = supply.nuclearUnits != null ? `≈${supply.nuclearUnits}座核电机组` : '';
 
+    const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
     const burnPer100 = cash.capexToOcfPct != null ? Math.round(cash.capexToOcfPct) : null;
-    const burnText = burnPer100 != null ? `每赚100块烧${burnPer100}块` : '—';
+    const burnText = burnPer100 != null
+      ? (en ? `$${burnPer100} spent / $100 OCF` : `每赚100块烧${burnPer100}块`)
+      : '—';
     const b6Reg = (store && store.lineB && store.lineB.b6Credit && store.lineB.b6Credit.regime) || {};
-    const creditSubHint = b6Reg.code === 'tightening' ? ' · 边际融资收紧' : (b6Reg.code === 'watch' ? ' · 信用分化预警' : '');
-    const negSummary = `${cash.negCos.length}/${cash.totalCos} 家单季破零${creditSubHint}`;
+    const creditSubHint = en
+      ? (b6Reg.code === 'tightening' ? ' · Credit Tight' : (b6Reg.code === 'watch' ? ' · Credit Watch' : ''))
+      : (b6Reg.code === 'tightening' ? ' · 边际融资收紧' : (b6Reg.code === 'watch' ? ' · 信用分化预警' : ''));
+    const negSummary = en
+      ? `${cash.negCos.length}/${cash.totalCos} FCF<0${creditSubHint}`
+      : `${cash.negCos.length}/${cash.totalCos} 家单季破零${creditSubHint}`;
 
     const h100Rel = rent.h100ShadowPct != null ? `${Math.round(rent.h100ShadowPct)}%` : '—';
     const b200Drop = rent.ornnDropPct != null ? fmtSigned(rent.ornnDropPct, 1) : '—';
@@ -500,75 +509,83 @@
     const heroRentPosCnt = heroRentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
     const heroRentTotCnt = heroRentModels.length;
     const allRentPos = heroRentTotCnt > 0 && heroRentPosCnt === heroRentTotCnt;
-    const appStageTag = rentIsPos ? (allRentPos ? '推算 · 翻正' : '推算 · 分化') : '推算 · 受挤';
+    const appStageTag = en
+      ? (rentIsPos ? (allRentPos ? 'Positive' : 'Bifurcating') : 'Squeezed')
+      : (rentIsPos ? (allRentPos ? '推算 · 翻正' : '推算 · 分化') : '推算 · 受挤');
     const appStageTone = rentIsPos ? (allRentPos ? 'positive' : 'watch') : 'danger';
     const appStageFigCls = rentIsPos ? (allRentPos ? 'pos' : 'warn') : 'neg';
-    const appStageSub = rentIsPos
-      ? (heroRentTotCnt ? `每卖 $1 Token 盈亏 · ${heroRentPosCnt}/${heroRentTotCnt} 款头部模型租卡盈利` : '每卖 $1 Token 盈亏 · 租卡中位已翻正')
-      : '每卖 $1 Token 盈亏 · 利润仍卡在算力泵站';
+    const appStageSub = en
+      ? (rentIsPos
+        ? (heroRentTotCnt ? `Per $1 rev · ${heroRentPosCnt}/${heroRentTotCnt} models profitable` : 'Per $1 rev · Rental median positive')
+        : 'Per $1 rev · Margins trapped in infra')
+      : (rentIsPos
+        ? (heroRentTotCnt ? `每卖 $1 Token 盈亏 · ${heroRentPosCnt}/${heroRentTotCnt} 款头部模型租卡盈利` : '每卖 $1 Token 盈亏 · 租卡中位已翻正')
+        : '每卖 $1 Token 盈亏 · 利润仍卡在算力泵站');
 
     const stages = [
       {
         id: 'demand',
         sceneId: 'story-scene-1',
         sectionId: 'line-c',
-        title: '① 需求发动机',
-        tag: '实测 · 加速',
+        title: en ? '① Demand' : '① 需求发动机',
+        tag: en ? 'Accel.' : '实测 · 加速',
         tone: 'positive',
         svg: buildDemandSparkSvg(demand.vol),
         figure: `${startT} → ${endT} (${multStr})`,
         figClass: 'pos',
-        sub: `近4周 ${vol4wStr} · AWS/GCP/Azure 同步提速`,
+        sub: en ? `4W ${vol4wStr} · AWS/GCP/Azure rising` : `近4周 ${vol4wStr} · AWS/GCP/Azure 同步提速`,
         tip: `【实测 · 周频流量】OpenRouter 公开路由周 Token 调用量（非美元支出）${demand.spanLabel}增长 ${multStr}；样本 <1 年，未做跨年季节性剔除。点击直达 Scene 1。`,
       },
       {
         id: 'supply',
         sceneId: 'story-scene-2',
         sectionId: 'line-a',
-        title: '② 芯片耗电 vs 园区并网',
-        tag: '推算 · 追赶',
+        title: en ? '② Power' : '② 芯片耗电 vs 园区并网',
+        tag: en ? 'Catching Up' : '推算 · 追赶',
         tone: 'tight',
         svg: buildSupplyPipeSvg(supply),
-        figure: `台系近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}`,
+        figure: en ? `Taiwan 3M QoQ ${fmtSigned(supply.twSeq3m3m, 1)}` : `台系近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}`,
         figClass: 'teal',
-        sub: `耗电/并网 ${peakMismatch}→${curMismatch} · ${pipeGwStr} 待并网 ${nucStr}`,
+        sub: en ? `Power/Grid ${peakMismatch}→${curMismatch} · ${pipeGwStr} pipeline` : `耗电/并网 ${peakMismatch}→${curMismatch} · ${pipeGwStr} 待并网 ${nucStr}`,
         tip: `【推算 · 单季 GW 流量】分子 = 芯片 TDP×1.35 系统耗电（26Q2 4.35 GW），分母 = 101 座前沿园区当季新增并网 IT 供电（3.83 GW，不含托管 Colo 与旧机房改造）。台系 15 股近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}、单月环比 ${fmtSigned(supply.twMom, 1)}（3年样本）。`,
       },
       {
         id: 'cash',
         sceneId: 'story-scene-2',
         sectionId: 'line-b',
-        title: '③ 巨头现金水库',
-        tag: '实测 · 告急',
+        title: en ? '③ Cash Flow' : '③ 巨头现金水库',
+        tag: en ? 'Strained' : '实测 · 告急',
         tone: 'danger',
         svg: buildCashTankSvg(cash),
         figure: burnText,
         figClass: 'neg',
-        sub: `${cash.latestQ || '最新季'}：${negSummary}`,
+        sub: `${cash.latestQ || (en ? 'Latest' : '最新季')}${en ? ': ' : '：'}${negSummary}`,
         tip: `【实测 · SEC 财报流量】水箱为四大云厂近 4 季 TTM 资本开支 ÷ 经营现金流（${fmt(cash.capexToOcfPct, 1, '', '%')}）；右侧四柱为 ${cash.latestQ} 单季扣租赁自由现金流率（Amazon/Alphabet/Meta 3家转负，仅 Microsoft 为正）。`,
       },
       {
         id: 'rent',
         sceneId: 'story-scene-3',
         sectionId: 'line-b',
-        title: '④ 算力租金阀门',
-        tag: '实测 · 松动',
+        title: en ? '④ GPU Rent' : '④ 算力租金阀门',
+        tag: en ? 'Softening' : '实测 · 松动',
         tone: 'watch',
         svg: buildRentGaugeSvg(rent),
         figure: `H100 ${h100Rel} · B200 ${b200Drop}`,
         figClass: 'warn',
-        sub: `H100 已泄压 · B200 实成交离峰而挂牌 ${b200List}`,
+        sub: en ? `H100 soft · B200 deals down, list ${b200List}` : `H100 已泄压 · B200 实成交离峰而挂牌 ${b200List}`,
         tip: `【实测 · 日频单价】上代 H100 Ornn 大单实成交较挂牌贴水 ${h100Rel}；当代 B200 Ornn 实成交已离峰回落 ${b200Drop}（单源指标，样本 <1 年），但公开挂牌价仍涨 ${b200List}。`,
       },
       {
         id: 'app',
         sceneId: 'story-scene-4',
         sectionId: 'line-c',
-        title: '⑤ 应用层发电站',
+        title: en ? '⑤ App Margin' : '⑤ 应用层发电站',
         tag: appStageTag,
         tone: appStageTone,
         svg: buildAppProfitMiniSvg(app),
-        figure: `自建${ownIsPos ? '赚' : '亏'}${ownMao} / 租卡${rentIsPos ? '赚' : '亏'}${rentMao}`,
+        figure: en
+          ? `Own ${ownIsPos ? '' : '-'}${ownMao} / Rent ${rentIsPos ? '' : '-'}${rentMao}`
+          : `自建${ownIsPos ? '赚' : '亏'}${ownMao} / 租卡${rentIsPos ? '赚' : '亏'}${rentMao}`,
         figClass: appStageFigCls,
         sub: appStageSub,
         tip: `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与 HGX B300 60% 利用率假设：自建毛利中位 ${fmtSigned(app.ownedMedPct, 1)}，按需租卡中位 ${fmtSigned(app.rentalMedPct, 1)}（不含未公开私营应用收入）。`,
@@ -738,6 +755,7 @@
     const s3H100Shadow = rent.h100ShadowPct != null ? fmtSigned(rent.h100ShadowPct, 1) : '—';
     const s3H100Spot = rent.h100SpotDisc != null ? fmtSigned(rent.h100SpotDisc, 1) : '—';
 
+    const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
     // Prepare Scene 4 strings (100% live from store)
     const s4OwnMao = fmtMao(app.ownedMedPct);
     const s4RentMao = fmtMao(app.rentalMedPct);
@@ -747,11 +765,44 @@
     const s4RentPosCnt = s4RentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
     const s4RentTotCnt = s4RentModels.length;
     const s4RentNegCnt = Math.max(0, s4RentTotCnt - s4RentPosCnt);
-    const s4AnchorHtml = s4RentIsPos
-      ? (s4RentNegCnt > 0
-        ? `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(s4RentMao)}</span></strong>（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利，仍有 ${s4RentNegCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
-        : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡全部盈利）` : ''}——<strong>按需租卡推理已跨过盈亏平衡线，价值开始向应用层传导。</strong>`)
-      : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong>`;
+    const s4AnchorHtml = en
+      ? (s4RentIsPos
+        ? (s4RentNegCnt > 0
+          ? `Per $1 of token revenue, <strong>owned B300 GPUs ${s4OwnIsPos ? 'earn' : 'lose'} a median <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong> while <strong>on-demand rental has turned positive at <span class="num-hi warn">${esc(s4RentMao)}</span></strong> (${s4RentPosCnt}/${s4RentTotCnt} top models profitable; ${s4RentNegCnt} low-cost models still negative) — <strong>shifting from broad losses to bifurcation, with owned infrastructure keeping a wide cost moat.</strong>`
+          : `Per $1 of token revenue, <strong>owned B300 GPUs ${s4OwnIsPos ? 'earn' : 'lose'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? ` (${s4RentPosCnt}/${s4RentTotCnt} top models profitable)` : ''} — <strong>rental inference has crossed breakeven.</strong>`)
+        : `Per $1 of token revenue, <strong>owned B300 GPUs ${s4OwnIsPos ? 'earn' : 'lose'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? ` (only ${s4RentPosCnt}/${s4RentTotCnt} top models profitable)` : ''} — <strong>excess margins remain trapped in compute infrastructure.</strong>`)
+      : (s4RentIsPos
+        ? (s4RentNegCnt > 0
+          ? `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(s4RentMao)}</span></strong>（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利，仍有 ${s4RentNegCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
+          : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡全部盈利）` : ''}——<strong>按需租卡推理已跨过盈亏平衡线，价值开始向应用层传导。</strong>`)
+        : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong>`);
+    const s1AnchorHtml = en
+      ? `Over the past ${demand.spanMonths} months, public-router <abbr class="term" data-tip="Traffic proxy: weekly input+output tokens routed via OpenRouter (Trillion Tokens), measuring physical compute usage rather than USD spend.">token volume</abbr> jumped <span class="num-hi pos">${esc(s1Mult)}×</span> (<span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span> over the last 4W) alongside accelerating Big-4 cloud growth — <strong>real end-user compute demand, not idle capacity.</strong>`
+      : `${esc(demand.spanLabel)}公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong>`;
+    const s1NoteHtml = en
+      ? `<strong>Methodology:</strong> OpenRouter weekly volume (${esc(s1StartT)}T → ${esc(s1EndT)}T) is a public-router traffic proxy (&lt;1Y sample, unadjusted for seasonality; excludes private direct cloud APIs).`
+      : `<strong>口径提示：</strong>OpenRouter 周调用量（${esc(s1StartT)}T → ${esc(s1EndT)}T）为公开路由流量代理，样本 &lt;1 年且未做跨年季节性剔除；不含云厂私有直连 API 调用。`;
+    const s2LeftAnchorHtml = en
+      ? `<span class="num-hi">${esc(s2PipeGw)} GW</span> of frontier campus power (≈ <strong>${esc(s2Nuc)} nuclear reactors</strong>) is slated over the next 18 months — ${esc(s2LatQ)} <abbr class="term" data-tip="Numerator = chip TDP×1.35 system draw (1.20–1.65× band); denominator = Epoch 101 frontier campus IT grid additions, excl. colo & retrofits.">chip power ÷ grid additions</abbr> compressed from ${esc(s2PeakQ)} peak ${esc(s2PeakRatio)}× to <span class="num-hi pos">${esc(s2LatRatio)}×</span>.`
+      : `未来 18 个月前沿园区待并网 <span class="num-hi">${esc(s2PipeGw)} GW</span>（≈ <strong>${esc(s2Nuc)} 座大型核电机组</strong>），电力供给正在追上芯片出货——${esc(s2LatQ)} <abbr class="term" data-tip="分子 = 芯片 TDP×1.35 系统耗电（敏感带 1.20–1.65×）；分母 = Epoch 101 座前沿园区当季新增并网 IT 供电，不含托管 Colo 与旧机房改造">芯片耗电 ÷ 园区并网</abbr>已从 ${esc(s2PeakQ)} 峰值 ${esc(s2PeakRatio)}× 压至 <span class="num-hi pos">${esc(s2LatRatio)}×</span>。`;
+    const s2LeftFootHtml = en
+      ? `<strong>Scope & Counter-Signals:</strong> Both sides in quarterly GW flow (${esc(s2OpGw)} GW operational across 101 frontier campuses, excl. colo/retrofits); Taiwan 3M QoQ <strong>${esc(fmtSigned(supply.twSeq3m3m, 1))}</strong> (1M ${esc(fmtSigned(supply.twMom, 1))}, ${supply.twYears}Y sample) and GEV power RPO ${esc(fmtSigned(supply.gevRpoYoy, 1))}, though all 3 foundry/test firms saw Q3 GM dips — verify next earnings.`
+      : `<strong>口径与正反并列：</strong>两侧均为单季 GW 流量（101 座前沿园区已建成 ${esc(s2OpGw)} GW，不含托管 Colo 与旧机房改造）；台系近 3 月环比 <strong>${esc(fmtSigned(supply.twSeq3m3m, 1))}</strong>（单月 ${esc(fmtSigned(supply.twMom, 1))}，${supply.twYears} 年样本）、电力设备 GEV 订单 ${esc(fmtSigned(supply.gevRpoYoy, 1))}，但晶圆/测试 3 家 Q3 毛利齐降待下季法说会核实。`;
+    const s2RightAnchorHtml = en
+      ? `Big-4 hyperscalers spent <strong><span class="num-hi neg">$${esc(s2BurnPer100)}</span> of every $100 in TTM operating cash flow</strong> on chips and data centers; in ${esc(cash.latestQ || '26Q3')}, ${esc(s2NegNames)} (<span class="num-hi neg">${cash.negCos.length}/${cash.totalCos}</span>) posted negative single-quarter FCF, leaving only Microsoft positive at ${esc(s2MsftFcf)}.`
+      : `四大云厂近一年<strong>每赚 100 块经营现金，就有 <span class="num-hi neg">${esc(s2BurnPer100)} 块</span>砸向芯片与机房</strong>；${esc(cash.latestQ || '26Q3')} 单季 ${esc(s2NegNames)} 共 <span class="num-hi neg">${cash.negCos.length}/${cash.totalCos} 家</span>自由现金流转负，仅微软维持 ${esc(s2MsftFcf)}。`;
+    const s2RightFootHtml = en
+      ? `<strong>Methodology:</strong> The tank tracks TTM CAPEX ÷ OCF; the chart uses <strong>single-quarter parity ex-lease FCF margin</strong> (no Q-vs-TTM mismatch) — capital discipline is tightening ahead of power.`
+      : `<strong>口径提示：</strong>水箱为近 4 季滚动（TTM）资本开支 ÷ 经营现金流；下图全部采用<strong>单季同频扣租赁自由现金流率</strong>（避免单季与 TTM 错配），资金约束正早于电力成为扩产硬刹车。`;
+    const s3AnchorHtml = en
+      ? `Legacy H100 has already softened (real deals <span class="num-hi warn">${esc(s3H100Shadow)}</span> below list); flagship B200 large-deal pricing also pulled back from its ${esc(s3PeakDate)} peak of $${esc(s3PeakVal)} to <strong>$${esc(s3CurOrnn)}</strong> (<span class="num-hi neg">${esc(s3OrnnDrop)}</span>), even as public list prices rose (${esc(s3Tier1Chg)}) — <strong>softening shows up in real deals before list prices.</strong>`
+      : `旧卡 H100 早已泄压（大单实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>）；新旗舰 B200 真实大单成交也已从 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落至 <strong>$${esc(s3CurOrnn)}</strong>（<span class="num-hi neg">${esc(s3OrnnDrop)}</span>），而公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）——<strong>价格松动正由实成交层率先显露。</strong>`;
+    const s3NoteHtml = en
+      ? `<strong>Single-Source Caveat:</strong> Large-deal pricing currently relies solely on Ornn (&lt;1Y sample); pullbacks may reflect either marginal softening or mix shifts — monitor whether Tier-1 list prices confirm.`
+      : `<strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。`;
+    const s4NoteHtml = en
+      ? `<strong>Scope & Disclosure Boundary:</strong> Modeled on top open models (HGX B300 · <abbr class="term" data-tip="60% steady-state billable utilization accounting for peak/off-peak troughs; 36-month straight-line hardware depreciation.">60% util assumption</abbr>): owned median ${esc(fmtSigned(app.ownedMedPct, 1))}, on-demand rental median ${esc(fmtSigned(app.rentalMedPct, 1))}. OpenRouter reflects public API routing only; private AI-native apps and unsegmented enterprise SaaS revenues are not disclosed in filings.`
+      : `<strong>口径与披露边界：</strong>按头部开源模型（HGX B300 · <abbr class="term" data-tip="[假设] 60% 稳态有效计费利用率，反映商业推理集群含波峰谷的平均开机水平；36 个月硬件直线折旧">60% 利用率假设</abbr>）测算，自建中位 ${esc(fmtSigned(app.ownedMedPct, 1))}、按需租卡中位 ${esc(fmtSigned(app.rentalMedPct, 1))}。OpenRouter 仅反映公开 API 调用流量；大量私营 AI 原生应用与企业级 SaaS 收入在公开财报中未单列，「租卡推理亏损」衡量的是独立 API 路由的边际算力挤压，不等同于所有应用层产品无商业价值。`;
     const freeVol = num(app.freeTier && app.freeTier.volSharePct, 0);
     const cheapVol = num(app.cheapTier.volSharePct, 0);
     const midVol = num(app.midTier.volSharePct, 0);
@@ -773,7 +824,7 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>${esc(demand.spanLabel)}公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong></span>
+            <span>${s1AnchorHtml}</span>
           </div>
           <div class="story-chart-box" data-story-chart="scene1-volume"></div>
           <div class="story-cloud-grid">
@@ -786,7 +837,7 @@
             `).join('')}
           </div>
           <div class="story-method-note">
-            <strong>口径提示：</strong>OpenRouter 周调用量（${esc(s1StartT)}T → ${esc(s1EndT)}T）为公开路由流量代理，样本 &lt;1 年且未做跨年季节性剔除；不含云厂私有直连 API 调用。
+            ${s1NoteHtml}
           </div>
         </article>
 
@@ -807,11 +858,11 @@
               </div>
               <div class="story-anchor">
                 <span class="story-anchor-tag">白话翻译</span>
-                <span>未来 18 个月前沿园区待并网 <span class="num-hi">${esc(s2PipeGw)} GW</span>（≈ <strong>${esc(s2Nuc)} 座大型核电机组</strong>），电力供给正在追上芯片出货——${esc(s2LatQ)} <abbr class="term" data-tip="分子 = 芯片 TDP×1.35 系统耗电（敏感带 1.20–1.65×）；分母 = Epoch 101 座前沿园区当季新增并网 IT 供电，不含托管 Colo 与旧机房改造">芯片耗电 ÷ 园区并网</abbr>已从 ${esc(s2PeakQ)} 峰值 ${esc(s2PeakRatio)}× 压至 <span class="num-hi pos">${esc(s2LatRatio)}×</span>。</span>
+                <span>${s2LeftAnchorHtml}</span>
               </div>
               <div class="story-chart-box" data-story-chart="scene2-power"></div>
               <div class="story-col-foot">
-                <span><strong>口径与正反并列：</strong>两侧均为单季 GW 流量（101 座前沿园区已建成 ${esc(s2OpGw)} GW，不含托管 Colo 与旧机房改造）；台系近 3 月环比 <strong>${esc(fmtSigned(supply.twSeq3m3m, 1))}</strong>（单月 ${esc(fmtSigned(supply.twMom, 1))}，${supply.twYears} 年样本）、电力设备 GEV 订单 ${esc(fmtSigned(supply.gevRpoYoy, 1))}，但晶圆/测试 3 家 Q3 毛利齐降待下季法说会核实。</span>
+                <span>${s2LeftFootHtml}</span>
                 <button type="button" class="story-link-inline" data-deep="section-a5">查看 A5 原表 →</button>
               </div>
             </div>
@@ -819,15 +870,15 @@
             <div class="story-contrast-col right-col">
               <div class="story-col-head">
                 <h3 class="story-col-title">右翼 · 巨头单季自由现金流先跌入水下 <span class="ev-badge ev-measured">实测</span></h3>
-                <span class="stance-state-pill tone-danger">TTM 烧掉 ${esc(s2BurnPer100)} / 100 块</span>
+                <span class="stance-state-pill tone-danger">${en ? `TTM $${esc(s2BurnPer100)} / $100 OCF` : `TTM 烧掉 ${esc(s2BurnPer100)} / 100 块`}</span>
               </div>
               <div class="story-anchor">
                 <span class="story-anchor-tag">白话翻译</span>
-                <span>四大云厂近一年<strong>每赚 100 块经营现金，就有 <span class="num-hi neg">${esc(s2BurnPer100)} 块</span>砸向芯片与机房</strong>；${esc(cash.latestQ || '26Q3')} 单季 ${esc(s2NegNames)} 共 <span class="num-hi neg">${cash.negCos.length}/${cash.totalCos} 家</span>自由现金流转负，仅微软维持 ${esc(s2MsftFcf)}。</span>
+                <span>${s2RightAnchorHtml}</span>
               </div>
               <div class="story-chart-box" data-story-chart="scene2-fcf"></div>
               <div class="story-col-foot">
-                <span><strong>口径提示：</strong>水箱为近 4 季滚动（TTM）资本开支 ÷ 经营现金流；下图全部采用<strong>单季同频扣租赁自由现金流率</strong>（避免单季与 TTM 错配），资金约束正早于电力成为扩产硬刹车。</span>
+                <span>${s2RightFootHtml}</span>
                 <button type="button" class="story-link-inline" data-deep="section-b4">查看 B4/B5 SEC 原表 →</button>
               </div>
             </div>
@@ -848,10 +899,17 @@
             const peerPlain = crwv && crwv.totalDebtB != null
               ? `，靠借钱买卡的算力云（如 ${peerName} 负债 $${Number(crwv.totalDebtB).toFixed(1)}B${crwv.capexToOcfX != null ? `、烧钱是造血 ${Number(crwv.capexToOcfX).toFixed(1)} 倍` : ''}）再融资窗口正在收紧`
               : '';
-            const headLbl = reg.code === 'tightening' ? '边际融资亮红灯（信用收紧）' : `边际融资温度计（${reg.label}）`;
+            const headLbl = en
+              ? (reg.code === 'tightening' ? 'Marginal Credit Alert (Tightening)' : `Marginal Credit Gauge (${reg.code === 'watch' ? 'Watch' : 'Benign'})`)
+              : (reg.code === 'tightening' ? '边际融资亮红灯（信用收紧）' : `边际融资温度计（${reg.label}）`);
+            const creditBody = en
+              ? (ccc.latestPct != null
+                ? `Distressed credit spreads ${Number(ccc.delta90dBps || 0) >= 0 ? 'widened +' : 'moved '}${d90PctPts != null ? Math.abs(Number(d90PctPts)).toFixed(1) : '—'} pp over 90D (CCC OAS ${Number(ccc.latestPct).toFixed(1)}%)${crwv && crwv.totalDebtB != null ? `, tightening refinancing for debt-funded Neoclouds (e.g., ${peerName} $${Number(crwv.totalDebtB).toFixed(1)}B debt${crwv.capexToOcfX != null ? `, CAPEX ${Number(crwv.capexToOcfX).toFixed(1)}× OCF` : ''})` : ''}.`
+                : 'Marginal credit spreads widening.')
+              : `${cccPlain}${peerPlain}。`;
             return `
               <div class="story-credit-foot tone-${esc(tone)}">
-                <span><strong>${esc(headLbl)}：</strong>${esc(cccPlain)}${esc(peerPlain)}。</span>
+                <span><strong>${esc(headLbl)}${en ? ': ' : '：'}</strong>${esc(creditBody)}</span>
                 <button type="button" class="story-link-inline" data-deep="section-b6">查看 B6 信用与算力云债务 →</button>
               </div>
             `;
@@ -869,7 +927,7 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>旧卡 H100 早已泄压（大单实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>）；新旗舰 B200 真实大单成交也已从 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落至 <strong>$${esc(s3CurOrnn)}</strong>（<span class="num-hi neg">${esc(s3OrnnDrop)}</span>），而公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）——<strong>价格松动正由实成交层率先显露。</strong></span>
+            <span>${s3AnchorHtml}</span>
           </div>
           <div class="story-rent-split">
             <div class="story-chart-box tall" data-story-chart="scene3-b200"></div>
@@ -901,7 +959,7 @@
             </aside>
           </div>
           <div class="story-method-note">
-            <strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。
+            ${s3NoteHtml}
           </div>
         </article>
 
@@ -956,7 +1014,7 @@
             </div>
           </div>
           <div class="story-method-note">
-            <strong>口径与披露边界：</strong>按头部开源模型（HGX B300 · <abbr class="term" data-tip="[假设] 60% 稳态有效计费利用率，反映商业推理集群含波峰谷的平均开机水平；36 个月硬件直线折旧">60% 利用率假设</abbr>）测算，自建中位 ${esc(fmtSigned(app.ownedMedPct, 1))}、按需租卡中位 ${esc(fmtSigned(app.rentalMedPct, 1))}。OpenRouter 仅反映公开 API 调用流量；大量私营 AI 原生应用与企业级 SaaS 收入在公开财报中未单列，「租卡推理亏损」衡量的是独立 API 路由的边际算力挤压，不等同于所有应用层产品无商业价值。
+            ${s4NoteHtml}
           </div>
         </article>
 
@@ -974,12 +1032,16 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">亲手推演</span>
-            <span>当算力租金继续回落，利润什么时候从<strong>「卖铲子的算力云」</strong>切向<strong>「用算力的模型与应用」</strong>？拖动下方滑块或点击情景，用真实 B200 成本与 InferenceX 实测吞吐亲手找出拐点。</span>
+            <span>${en
+              ? 'As compute rents soften, when do profits shift from <strong>GPU landlords</strong> to <strong>model &amp; app builders</strong>? Drag the sliders or pick a scenario using live B200 costs and InferenceX throughput to find the inflection point.'
+              : '当算力租金继续回落，利润什么时候从<strong>「卖铲子的算力云」</strong>切向<strong>「用算力的模型与应用」</strong>？拖动下方滑块或点击情景，用真实 B200 成本与 InferenceX 实测吞吐亲手找出拐点。'}</span>
           </div>
           <div data-story-seesaw-host></div>
           <div class="story-full-cta">
             <div class="story-full-cta-text">
-              <strong>想核对每一笔原始数据？</strong>「完整研报」模式提供全部 18 张分析卡片、台系 15 股 4 环节明细、17 列可复算 CSV 报价底稿、129 条 SEC 原文溯源与跨主线自定义沙盘。
+              ${en
+                ? '<strong>Want to audit every primary record?</strong> Full Research Mode provides all 18 analytical cards, Taiwan 15-stock 4-link breakdown, 17-column reproducible CSV receipts, SEC filing citations, and the cross-line sandbox.'
+                : '<strong>想核对每一笔原始数据？</strong>「完整研报」模式提供全部 18 张分析卡片、台系 15 股 4 环节明细、17 列可复算 CSV 报价底稿、129 条 SEC 原文溯源与跨主线自定义沙盘。'}
             </div>
             <button type="button" class="story-full-cta-btn" data-deep="full">进入「完整研报」全量模式 →</button>
           </div>
@@ -1313,7 +1375,7 @@
               <text x="132" y="58" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="#1c1a17" data-seesaw-svg-left>—</text>
               <!-- Right Pan: App Layer -->
               <rect x="380" y="34" width="136" height="28" rx="2" fill="#fbf9f4" stroke="#155e63" stroke-width="1.8" data-seesaw-right-box/>
-              <text x="448" y="46" text-anchor="middle" font-size="10" font-family="var(--font-sans)" font-weight="700" fill="#155e63">应用层 · 租卡中位毛利</text>
+              <text x="448" y="46" text-anchor="middle" font-size="9.6" font-family="var(--font-sans)" font-weight="700" fill="#155e63">应用层 · B200 租卡毛利</text>
               <text x="448" y="58" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="#1c1a17" data-seesaw-svg-right>—</text>
               <!-- Center pivot pin -->
               <circle cx="290" cy="66" r="5" fill="#8b2635" stroke="#fbf9f4" stroke-width="1.5"/>
@@ -1344,7 +1406,7 @@
 
           <div class="seesaw-pan pan-app" data-seesaw-pan-right>
             <div class="seesaw-pan-hdr">
-              <span class="seesaw-pan-title">右盘 · 头部开源模型租卡毛利</span>
+              <span class="seesaw-pan-title" data-seesaw-right-title>右盘 · B200 租卡毛利 (${defaultUtil}% 利用率)</span>
               <span class="seesaw-pan-sub" data-seesaw-pos-count>—</span>
             </div>
             <div class="seesaw-big-num" data-seesaw-margin>—</div>
@@ -1354,11 +1416,9 @@
 
         <div class="seesaw-breakeven-bar" data-seesaw-breakeven>—</div>
         <div class="story-caveat" style="margin-top:8px">
-          <strong>显式模型假设与取值理由（C5）：</strong>
-          <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(capexUsd / 1000).toFixed(0)}k</strong>（按 8 卡 HGX B200 服务器/网络/液冷均摊）；
-          运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong>（含电力/托管/运维固定成本）；
-          经济红线 <strong>${redlineMonths.toFixed(0)} 个月</strong>（对应旗舰 GPU 约 3 年代际换代与残值衰减周期）；
-          基准利用率 <strong>70%</strong>（专业算力云稳态计费区间，不含 10%–14% 债务利息）。
+          ${Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en')
+            ? `<strong>Explicit Model Assumptions (C5):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(capexUsd / 1000).toFixed(0)}k</strong> (8-GPU HGX B200 server/network/cooling amortized); fixed opex <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> (power/colo/ops); economic redline <strong>${redlineMonths.toFixed(0)} mo</strong> (3-year flagship depreciation); base utilization <strong>70%</strong> (steady-state Neocloud billable range, excl. 10%–14% debt interest).`
+            : `<strong>显式模型假设与取值理由（C5）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(capexUsd / 1000).toFixed(0)}k</strong>（按 8 卡 HGX B200 服务器/网络/液冷均摊）；运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong>（含电力/托管/运维固定成本）；经济红线 <strong>${redlineMonths.toFixed(0)} 个月</strong>（对应旗舰 GPU 约 3 年代际换代与残值衰减周期）；基准利用率 <strong>70%</strong>（专业算力云稳态计费区间，不含 10%–14% 债务利息）。`}
         </div>
       </div>`;
 
@@ -1463,12 +1523,19 @@
       // 3. Exact Break-Even B200 Rent Threshold at current utilization
       const medRev100 = medianOf(simModels.map(m => m.rev100));
       if (medRev100 != null) {
+        const isEn = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
         const beRent = medRev100 * util;
         const beNetHr = beRent * util - fixedOpexUsdHr;
         const bePayback = beNetHr > 0.01 ? (capexUsd / (beNetHr * 730)) : Infinity;
-        const bePbStr = Number.isFinite(bePayback) ? `${bePayback.toFixed(1)} 个月` : '无法回本';
-        const omNote = omittedCount > 0 ? `（注：基于 ${simModels.length} 款具备 ${simHwUsed} 实测吞吐的头部开源模型）` : '';
-        breakevenEl.innerHTML = `<strong>盈亏拐点测算：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 B200 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利正式翻正；届时算力云单卡回本将拉长至 <strong>${bePbStr}</strong>。${esc(omNote)}`;
+        const bePbStr = Number.isFinite(bePayback)
+          ? (isEn ? `${bePayback.toFixed(1)} mo` : `${bePayback.toFixed(1)} 个月`)
+          : (isEn ? 'no payback' : '无法回本');
+        const omNote = omittedCount > 0
+          ? (isEn ? ` (Based on ${simModels.length} top open models with ${simHwUsed} benchmarks)` : `（注：基于 ${simModels.length} 款具备 ${simHwUsed} 实测吞吐的头部开源模型）`)
+          : '';
+        breakevenEl.innerHTML = isEn
+          ? `<strong>Breakeven Inflection:</strong> At <strong>${utilPct}%</strong> utilization, top open-model B200 median rental margin turns positive below <strong>$${beRent.toFixed(2)}/h</strong>; Neocloud payback stretches to <strong>${bePbStr}</strong>.${esc(omNote)}`
+          : `<strong>盈亏拐点测算：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 B200 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利正式翻正；届时算力云单卡回本将拉长至 <strong>${bePbStr}</strong>。${esc(omNote)}`;
       }
 
       // 4. Seesaw Tilt Angle & Regime Stamp
@@ -1497,9 +1564,16 @@
         regimeText = '算力云占优：基础设施赚取超额租金，应用层租卡推理普遍承压';
       }
 
+      const rightTitleEl = container.querySelector('[data-seesaw-right-title]');
+      if (rightTitleEl) {
+        rightTitleEl.textContent = `右盘 · B200 租卡毛利 (${utilPct}% 利用率)`;
+      }
       regimeEl.textContent = regimeText;
       regimeEl.className = `seesaw-regime ${regimeCls}`;
       beamEl.setAttribute('transform', `rotate(${tiltDeg} 290 66)`);
+      if (global.MonitorI18n && global.MonitorI18n.getLang() === 'en') {
+        global.MonitorI18n.applyDom(container);
+      }
     }
 
     rentInput.addEventListener('input', update);

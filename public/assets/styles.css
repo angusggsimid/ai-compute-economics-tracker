@@ -183,6 +183,30 @@ code {
   color: var(--surface);
   font-weight: 700;
 }
+.lang-switcher {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.lang-switcher button {
+  padding: 3.5px 6.5px !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lang-switcher button.active {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+}
+body.lang-en .topbar-inner { gap: 8px; flex-wrap: nowrap; }
+body.lang-en .brand-title { font-size: 15px; }
+body.lang-en .brand-sub { font-size: 10.5px; }
+body.lang-en .nav-links { gap: 8px; }
+body.lang-en .nav-links a { font-size: 11.5px; padding: 3px 1px; }
+body.lang-en .topbar-controls { gap: 4px; }
+body.lang-en .topbar-controls .seg-group button { padding: 3px 6px; font-size: 11px; }
+body.lang-en .topbar-controls .fresh-badge { padding: 3px 7px; font-size: 11px; }
+body.lang-en .topbar-share-btn { padding: 3px 6px !important; font-size: 11px !important; }
 
 /* Dual Reading Mode Visibility */
 body.mode-story #line-a,

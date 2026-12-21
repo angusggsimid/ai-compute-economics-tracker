@@ -851,9 +851,11 @@
           ? `<span class="badge watch">${esc(ep.month.slice(5))}月早报 ${fmtSigned(ep.yoyPct, 1)}</span>`
           : (s.officialVerifiedCount > 0 ? '<span class="badge confirmed">MOPS核验</span>' : '<span class="badge observing">完整月</span>');
         const gmQoq = s.gmQoqBp != null ? ` (${fmtSigned(s.gmQoqBp, 0, 'bp')})` : '';
+        const isEn = Boolean(I18N && I18N.getLang() === 'en');
+        const stockLabel = isEn ? (s.name || s.nameZh) : (s.nameZh || s.name);
         return `
           <tr class="${isRef ? 'row-muted' : ''}">
-            <td><code>${esc(s.stockId)}</code> <strong>${esc(s.nameZh)}</strong>${isRef ? ' <span class="badge observing">仅参考·不入指数</span>' : ''}</td>
+            <td><code>${esc(s.stockId)}</code> <strong>${esc(stockLabel)}</strong>${isRef ? ' <span class="badge observing">仅参考·不入指数</span>' : ''}</td>
             <td class="hide-sm">${esc(isRef ? '非成分参考' : `${s.linkId} · ${s.role}`)}</td>
             <td class="num">${fmt(s.completeRevenueNtdBn, 1)}</td>
             <td class="num ${signClass(s.completeYoy3mAvgPct)}"><strong>${fmtSigned(s.completeYoy3mAvgPct, 1)}</strong></td>
@@ -1079,7 +1081,7 @@
               </tbody>
             </table>
           </div>
-          <div class="note-muted">注：美光 (MU) 最新季按实际 98 天折算存货周转天数；博通 (AVGO*) 含 VMware 软件成本结构，仅列示表格不绘入周转天数折线图。</div>
+          <div class="note-muted">注：美光 (MU) 按 52/53 周财年实际天数（最新季 ${((inv.companies || []).find(c => c.ticker === 'MU')?.latest?.actualPeriodDays) || 91} 天）折算存货周转天数；博通 (AVGO*) 含 VMware 软件成本结构，仅列示表格不绘入周转天数折线图。</div>
         `;
       }
     } else {
@@ -2913,7 +2915,29 @@
     }
   }
 
-  window.MonitorApp = { setViewMode };
+  const I18N = window.MonitorI18n || null;
+  function applyI18n(root) {
+    if (I18N && typeof I18N.applyDom === 'function') {
+      I18N.applyDom(root || document.body);
+    }
+  }
+  function setLang(lang) {
+    if (!I18N) return;
+    const next = I18N.setLang(lang);
+    STATE.lang = next;
+    const toggle = document.getElementById('lang-toggle');
+    if (toggle) {
+      toggle.querySelectorAll('button[data-lang]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-lang') === next);
+      });
+    }
+    syncStateToUrl();
+    renderAll();
+    const drawer = document.getElementById('coverage-drawer');
+    if (drawer && !drawer.hidden) renderCoverageDrawer();
+  }
+
+  window.MonitorApp = { setViewMode, setLang };
 
   function renderAll() {
     if (!STORE) return;
@@ -2927,6 +2951,7 @@
       renderSandbox();
     }
     if (typeof syncNavSpy === 'function') syncNavSpy();
+    applyI18n(document.body);
   }
 
   function bindSeg(id, attr, onSelect) {
@@ -2937,6 +2962,9 @@
       if (!btn) return;
       el.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
       onSelect(btn.getAttribute(attr));
+      if (I18N && I18N.getLang() === 'en' && id !== 'lang-toggle') {
+        applyI18n(document.body);
+      }
     });
   }
 
@@ -2944,6 +2972,11 @@
     // Editorial Reading Mode Switcher (Story Briefing vs Full Research)
     bindSeg('view-mode-toggle', 'data-view-mode', v => {
       setViewMode(v, { scrollTop: v === 'story' });
+    });
+
+    // Bilingual Language Switcher (Simplified Chinese <-> English)
+    bindSeg('lang-toggle', 'data-lang', v => {
+      setLang(v);
     });
 
     // Topbar navigation links (Story nav scrolls scenes; Full nav auto-switches to Full Research)
@@ -3228,7 +3261,7 @@
   function showToast(msg) {
     const el = document.getElementById('copy-toast');
     if (!el) return;
-    el.textContent = msg;
+    el.textContent = (I18N && I18N.getLang() === 'en') ? I18N.tr(msg) : msg;
     el.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 1800);
@@ -3265,10 +3298,20 @@
     const meta = (STORE && STORE.summary && STORE.summary.meta) || {};
     const asOf = meta.maxDate || meta.landscapeAsOf || 'latest';
     const methVer = meta.methodologyVersion || 'v4';
-    const modeLabel = STATE.viewMode === 'full' ? '完整研报' : '故事简报';
+    const isEn = Boolean(I18N && I18N.getLang() === 'en');
+    const modeLabel = isEn
+      ? (STATE.viewMode === 'full' ? 'Full Research' : 'Story Brief')
+      : (STATE.viewMode === 'full' ? '完整研报' : '故事简报');
     const url = window.location.protocol === 'file:'
-      ? 'https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/'
+      ? 'https://trackerv2-git-main-angusggsimids-projects.vercel.app/'
       : window.location.href;
+    if (isEn) {
+      return [
+        `AI Compute Economics Monitor (${modeLabel} · Method ${methVer} · As of ${asOf})`,
+        `Source: ${url}`,
+        'Boundary: 100% free public primary data; do NOT sum off-balance leases across companies, mix single-quarter vs. TTM ratios, or equate SDK downloads with paid app revenue. Research reference only.',
+      ].join('\n');
+    }
     return [
       `AI Compute Economics Monitor (${modeLabel} · 方法论 ${methVer} · 数据截至 ${asOf})`,
       `来源链接：${url}`,
@@ -3285,6 +3328,14 @@
     }
     const mode = params.get('mode');
     if (mode === 'story' || mode === 'full') STATE.viewMode = mode;
+    const lang = (params.get('lang') || '').toLowerCase();
+    if (lang === 'en' || lang === 'zh') {
+      STATE.lang = lang;
+      if (I18N) I18N.setLang(lang);
+    } else if (I18N) {
+      STATE.lang = I18N.getLang();
+      I18N.setLang(STATE.lang);
+    }
     const w = params.get('w');
     if (['90', '180', '365', '0'].includes(w)) STATE.windowDays = Number(w);
     const b1 = params.get('b1');
@@ -3335,6 +3386,7 @@
       });
     };
     syncSeg('window-presets', 'data-days', STATE.windowDays);
+    syncSeg('lang-toggle', 'data-lang', STATE.lang || (I18N ? I18N.getLang() : 'zh'));
     syncSeg('b1-mode-tabs', 'data-mode', STATE.b1Mode);
     syncSeg('b1-view-tabs', 'data-view', STATE.b1View);
     syncSeg('b4b-metric-tabs', 'data-metric', STATE.b4bMetric);
@@ -3355,6 +3407,8 @@
     try {
       const p = new URLSearchParams();
       if (STATE.viewMode !== DEFAULT_STATE_SNAPSHOT.viewMode) p.set('mode', STATE.viewMode);
+      const curLang = STATE.lang || (I18N ? I18N.getLang() : 'zh');
+      if (curLang === 'en') p.set('lang', 'en');
       if (STATE.windowDays !== DEFAULT_STATE_SNAPSHOT.windowDays) p.set('w', String(STATE.windowDays));
       if (STATE.b1Gpu !== DEFAULT_STATE_SNAPSHOT.b1Gpu) p.set('b1', STATE.b1Gpu);
       if (STATE.b1View !== DEFAULT_STATE_SNAPSHOT.b1View) p.set('b1v', STATE.b1View);
@@ -3483,6 +3537,7 @@
         `).join('')}
       `;
     }
+    applyI18n(document.getElementById('coverage-drawer'));
   }
 
   async function _fetchJsonStrict(url) {
