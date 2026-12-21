@@ -148,8 +148,8 @@
     'HEALTHY_TIGHT_EXPANSION': '判定规则：算力租金与有卡率偏紧、回本 <28 个月，且四大云厂开支/经营现金流 <85% 无指引下调。',
     'CAPEX_COOLING': '判定规则：四大云厂资本开支指引净下调或单季开支环比转负，算力租金同步承压。',
     'INFRA_SQUEEZE_FLOOR_FORMING': '判定规则：90天算力实成交涨幅仍大幅快于 Token 成交价（剪刀差 >1.15x）且租卡外跑普遍亏损，但近90天基础模型调价净广度转正、用量持续扩张。',
-    'VALUE_MIGRATION_TO_APP': '判定规则：B200 算力成交价转跌且头部开源模型自建推理毛利 ≥60%，算力稀缺租金正式向模型/应用层转移。',
-    'TOKEN_DEFLATION_SQUEEZE': '判定规则：Token 价格持续下跌、调价净广度为负且推理毛利承压。',
+    'VALUE_MIGRATION_TO_APP': '判定规则：90天 B200 算力实成交转跌（≤−5%）、美系三大闭源 Token 成交价止跌企稳（≥−5%）且 4 周调用量不萎缩，算力稀缺租金正式向模型与应用层转移。',
+    'TOKEN_DEFLATION_SQUEEZE': '判定规则：美系三大闭源 Token 90天成交价大跌（≤−10%），且叠加算力/Token 剪刀差 ≥1.10×、租卡推理毛利承压或 API 净降价，利润大头仍滞留硬件与算力层。',
   };
 
   function stanceRuleTip(stance) {
@@ -429,9 +429,11 @@
     });
 
     const c1_90 = (lineC.c1Scissors && lineC.c1Scissors.windows && lineC.c1Scissors.windows['90D']) || {};
+    const c1Sciss = c1_90.scissorsRatioLatest;
     const c1_6m = (lineC.c1Scissors && lineC.c1Scissors.windows && lineC.c1Scissors.windows['6M*']) || c1_90;
     const c2 = lineC.c2Profitability || {};
     const c2B300Own = c2.medianB300OwnedGm60Pct;
+    const c2B300Rent = c2.medianB300RentalGm60Pct;
     const c2Models = c2.models || [];
     const c2B300RentList = c2Models.filter(m => m.hardware && m.hardware.b300 && m.hardware.b300.rental && m.hardware.b300.rental.gm60Pct != null);
     const c2B300RentProf = c2B300RentList.filter(m => m.hardware.b300.rental.gm60Pct > 0).length;
@@ -508,7 +510,8 @@
     const hwKillTriggered = (tw3m != null && tw3m < 20) || redCnt > 0;
     const capexKillNear = (big4.capexToOcfPct != null && big4.capexToOcfPct >= 85) && (guidDn > 0 || big4SingleQ.negCount >= 3);
     const capexKillTriggered = (big4.capexToOcfPct != null && big4.capexToOcfPct >= 100) && guidDn > guidUp;
-    const appFlipTriggered = (b200Ornn && b200Ornn.delta30dPct != null && b200Ornn.delta30dPct <= -10) && (c2B300Own != null && c2B300Own >= 60);
+    const appFlipTriggered = String(stC.state || '').toUpperCase() === 'VALUE_MIGRATION_TO_APP';
+    const appFlipNear = !appFlipTriggered && ((b200Ornn && b200Ornn.delta30dPct != null && b200Ornn.delta30dPct <= -10) || (c2B300Rent != null && c2B300Rent >= 0));
 
     const kills = [
       {
@@ -525,9 +528,9 @@
       },
       {
         name: '切向应用层拐点',
-        rule: 'B200 实成交持续回落 且 自建毛利 ≥60%',
-        now: `现 B200近30天 ${b200Ornn ? fmtSigned(b200Ornn.delta30dPct, 1) : '—'} · 毛利 ${c2B300Own != null ? fmtSigned(c2B300Own, 0) : '—'}`,
-        cls: appFlipTriggered ? 'triggered' : '',
+        rule: '90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5%',
+        now: `现 90D 剪刀差 ${c1Sciss != null ? Number(c1Sciss).toFixed(2) + '×' : '—'} · B300 租卡 ${c2B300Rent != null ? fmtSigned(c2B300Rent, 0) : '—'}`,
+        cls: appFlipTriggered ? 'triggered' : (appFlipNear ? 'near' : ''),
       },
     ];
 

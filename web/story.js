@@ -1733,7 +1733,14 @@
       : (creditWatch ? '信用分化预警' : `指引 ${guidUp}升/${guidDn}降`);
     const capexStatus = `${negCnt}/${totalCos}家单季转负 · ${capexRightHint}`;
 
-    // ── (c) 价值切向应用: B200 实成交持续回落 且 租卡推理毛利翻正 / 自建≥60% ──
+    // ── (c) 价值切向应用: 严格对齐后端主线 C 状态机 (VALUE_MIGRATION_TO_APP) 单一事实源 ──
+    const lineCStance = (store.lineC && store.lineC.stance) || {};
+    const lineCState = String(lineCStance.state || '').toUpperCase();
+    const c1w90 = (store.lineC && store.lineC.c1Scissors && store.lineC.c1Scissors.windows && store.lineC.c1Scissors.windows['90D']) || {};
+    const b200_90 = num(c1w90.b200OcpiDeltaPct, null);
+    const us3_90 = num(c1w90.us3GeoMeanDeltaPct, null);
+    const scissors90 = num(c1w90.scissorsRatioLatest, null);
+
     const b200Ornn = _computeOrnn30d(store, 'B200');
     const b200D30 = b200Ornn ? b200Ornn.delta30dPct : null;
     const ownedGm = app.ownedMedPct;
@@ -1741,11 +1748,13 @@
     const rentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
     const rentPosCnt = rentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
     const rentTotCnt = rentModels.length;
-    const b200Dropping = b200D30 != null && b200D30 <= -10;
-    const marginReady = (rentalGm != null && rentalGm >= 0) || (ownedGm != null && ownedGm >= 60);
-    const appFlipped = b200Dropping && marginReady;
 
-    // Horizontal gauge maps rental inference gross margin on [-80%, +40%] vs 0% breakeven threshold
+    // Official flip ONLY when backend Line C confirms VALUE_MIGRATION_TO_APP (90D B200 <= -5% & 90D US3 Token >= -5% & Vol >= 0%)
+    const appFlipped = lineCState === 'VALUE_MIGRATION_TO_APP';
+    // Early/local softening: 30D B200 dip or B300 rental margin turning positive while 90D scissors/Token still squeezed
+    const appPartial = !appFlipped && ((b200D30 != null && b200D30 <= -10) || (rentalGm != null && rentalGm >= 0));
+
+    // Horizontal gauge maps B300 rental inference gross margin on [-80%, +40%] vs 0% breakeven threshold
     const appMin = -80;
     const appMax = 40;
     const appSpan = appMax - appMin;
@@ -1754,12 +1763,21 @@
     const appPosPct = appHasVal ? _clamp(((rentalGm - appMin) / appSpan) * 100, 3, 97) : appTickPct;
     const appFillLeft = appHasVal ? (rentalGm >= 0 ? appTickPct : appPosPct) : appTickPct;
     const appFillWidth = appHasVal ? Math.max(1.5, Math.abs(appPosPct - appTickPct)) : 0;
-    const appTone = appFlipped ? 'positive' : 'pending';
-    const appFillTone = appFlipped ? 'positive' : (rentalGm != null && rentalGm >= 0 ? 'calm' : 'pending');
-    const appCls = appFlipped ? 'triggered' : '';
-    const appPill = appFlipped ? '已切向应用' : '尚未切换';
+    const appTone = appFlipped ? 'positive' : (appPartial ? 'warn' : 'pending');
+    const appFillTone = appFlipped ? 'positive' : (appPartial ? 'warn' : 'pending');
+    const appCls = appFlipped ? 'triggered' : (appPartial ? 'near' : '');
+    const appPill = appFlipped ? '已切向应用' : (appPartial ? '局部松动' : '尚未切换');
     const ownedTag = ownedGm != null ? `${fmtSigned(ownedGm, 1)}${ownedGm >= 60 ? '' : ' (<60%)'}` : '—';
-    const appStatus = `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`;
+    const appStatus = appFlipped
+      ? `90D 剪刀差收敛 · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
+      : (appPartial
+        ? `90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}（Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}）未止跌`
+        : `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`);
+    const appTipVerdict = appFlipped
+      ? '主线 C 已确认价值向应用层迁移。'
+      : (appPartial
+        ? '仅现局部松动（B300 租卡翻正 / B200 短线回调），但 90D 主窗口算力剪刀差未收敛、Token 仍在杀价，利润大头尚未正式切向应用层。'
+        : '利润尚未切向应用层。');
 
     const meters = [
       {
@@ -1818,7 +1836,7 @@
         fillTone: appFillTone,
         cls: appCls,
         readout: rentalGm != null ? fmtSigned(rentalGm, 1) : '—',
-        unit: '租卡推理毛利',
+        unit: 'B300 租卡毛利',
         zoneKind: 'positive',
         zoneLeft: appTickPct,
         zoneWidth: Math.max(0, 100 - appTickPct),
@@ -1831,8 +1849,8 @@
         axisThresh: '翻正线 0%',
         axisMax: '+40%',
         status: appStatus,
-        target: 'section-c2',
-        tip: `触发规则：B200 大单实成交持续回落（近 30 天 ≤−10%）且 租卡推理中位毛利翻正（≥0%）或自建毛利 ≥60%。当前 B200 近 30 天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}，租卡毛利 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（仅 ${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}，利润尚未切向应用层。点击查看 C2 推理毛利矩阵。`,
+        target: 'section-c1',
+        tip: `正式切换口径（与主线 C 一致）：90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5% 且 用量不萎缩。当前 90D B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}、美系 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}（剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}）；局部信号：B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}、B300 租卡 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}。${appTipVerdict} 点击查看 C1 价值迁移剪刀差。`,
       },
     ];
 
