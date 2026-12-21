@@ -1,6 +1,6 @@
 # Single Source of Truth for Coverage, Provenance & Rejected Sources Ledger
 # Merged with tracker_data/deploy_refresh_status.json at build time -> public/data/coverage.json
-version: "2026-12-12.1"
+version: "2026-12-21.5"
 
 indicators:
   - id: a1_taiwan_supply
@@ -154,7 +154,8 @@ indicators:
     sources: [openrouter_usage, openrouter_active_prices]
     whatItShows: 聚合路由层周度 Token 消耗量、Top-9 具名模型 100% 价格匹配的支出上下限走廊及高价/低价模型哑铃结构。
     blindSpots:
-      - 仅覆盖 OpenRouter 公开聚合路由，不含巨头内部自用（如 Search/Copilot）及企业直连 OpenAI/Anthropic API 流量。
+      - 仅覆盖 OpenRouter 公开聚合路由，不含巨头内部自用（如 Search/Copilot）及企业直连 OpenAI/Anthropic API 流量（不等同于 Ramp 企业全口径）。
+      - OpenRouter 公开榜仅提供周频汇总，无法直接观测工作日 vs 周末日频 Agentic 削峰填谷季节性。
       - 样本不足完整 2 年，未做跨年季节性剔除。
 
   - id: c4a_price_revisions
@@ -180,6 +181,153 @@ indicators:
       - 大量未上市垂直 AI 应用收入存在公开测量盲区，严禁跨类别加总。
       - C4c 高频生态代理包含 CI/测试与免费调用，严禁等同于付费美元收入。
 
+  # ── v5 Track A: Dual-Horizon Capital Cycle, Grid/Starts Momentum, Bullwhip & D&A Cliff ──
+  - id: v5_d1_dual_horizon
+    line: Macro
+    code: D1
+    title: 双期限资本周期罗盘（0–2Q 短期执行 vs 3–8Q 长期资本周期）
+    status: full
+    frequency: 日频/季频确定性合成
+    sources: [taiwan_supply_chain, neocloud_provider_prices, gpu_availability_multisource, openrouter_usage, credit_financing, sec_capex]
+    whatItShows: 将短期现货/交付紧度与远期现金流、折旧悬崖、信用与土建二阶导分离计分，识别“短紧长虚 · 久期错配”体制。
+    blindSpots:
+      - 为只读合成层，不改动原有四时钟状态机转移规则。
+      - 各项信号采用确定性离散三档（+1/0/-1），不替代公司级盈利预测。
+      - 本监测器仅度量基本面与融资周期，不反映市场估值是否已提前消化风险。
+
+  - id: v5_d2_grid_starts_momentum
+    line: A
+    code: D2
+    title: 园区并网排期漂移与美土建支出二阶导
+    status: partial
+    frequency: 月频土建（FRED）/ 变更触发式园区快照 Diff
+    sources: [credit_financing, epoch_supply]
+    whatItShows: US Census PROFCONS/PRPWRCONS 单月环比、3M/3M 二阶导加速度与连续减速月数，以及 Epoch 101 园区固定日历季目标电力漂移。
+    blindSpots:
+      - Epoch 不可变快照归档不足 90 天时显式标 isWarmup=true，不将短窗漂移冒充 90D 全窗。
+      - FRED PROFCONS 仍为含数据中心的私人办公父口径，不含土地与服务器硬件。
+
+  - id: v5_d3_equipment_bullwhip
+    line: A
+    code: D3
+    title: 上游扩产设备牛鞭效应拆分（WFE / 先进封装测试 / 电力散热）
+    status: full
+    frequency: 季频（SEC 10-Q/10-K）
+    sources: [sec_supply_chain]
+    whatItShows: 拆分存量出货组（NVDA/MU/SMCI/AMD，剔除 AVGO）与三类增量扩产设备子桶营收同比及 GEV/POWL 双 GAAP RPO。
+    blindSpots:
+      - 刻意排除海外 20-F/半年报设备商（ASML/BESI/ASMPT/Advantest）以保障 US-GAAP 季度对齐。
+      - 单个设备子桶有效样本不足 2 家时返回 null，不强行伪造中位数。
+
+  - id: v5_d4_depreciation_vintage
+    line: B
+    code: D4
+    title: Big-5 未来 8 季折旧悬崖 & 4 代 GPU 蚕食矩阵
+    status: proxy
+    frequency: 季频财报队列 / 日频 InferenceX 推理经济性
+    sources: [sec_capex, throughput_benchmarks, neocloud_provider_prices, openrouter_active_prices]
+    whatItShows: 基于真实季度 CAPEX 队列与 2 季转固滞后测算 3Y–6Y 折旧敏感度，并对比 B300/B200/H200/H100 在前沿 MoE 推理上的代际蚕食与保本租金。
+    blindSpots:
+      - 3Y/4Y 为经济折旧敏感度，非 US GAAP（ASC 250-10-45-17）历史追溯重述。
+      - 4 代矩阵衡量 FP4/FP8 前沿推理经济性，不代表 H100/H200 在训练与微调场景残值为零。
+
+  # ── v5 Track B: Market Differentiation & Token Deflation Attribution ──
+  - id: v5_m1_deflation_waterfall
+    line: C
+    code: M1
+    title: OpenRouter 52W Token 三因子通缩归因瀑布（链式精确 Bennet）
+    status: full
+    frequency: 周频实测挂牌分解 / 最新周缓存参量桥（推算）
+    sources: [openrouter_usage, openrouter_active_prices, reference_indices]
+    whatItShows: 精确无残差拆解挂牌均价变动为闭源同款官降、开源托管竞价、存续份额迁移与新一代换代，右侧虚线隔离缓存参量桥与 Ornn OTPI 实成交楔。
+    blindSpots:
+      - OpenRouter 公开 API 不披露历史真实缓存命中率，缓存折价桥严格标注 proxy 参量敏感度。
+      - OpenRouter 公开榜仅提供周频汇总，无法直接观测工作日 vs 周末日频 Agentic 削峰填谷季节性。
+      - 2026-07-20..09-28 共 11 周存在 Top-9 截断（othersTruncation=true），禁止输出畸变粗粒度组间分解。
+
+  - id: v5_m2_role_flips
+    line: B
+    code: M2
+    title: 算力寡头与主权 AI 角色翻转台账（Role-Flip Ledger）
+    status: manual
+    frequency: 事件驱动（季报 / 官方公告强校验）
+    sources: [sec_capex, epoch_supply]
+    whatItShows: 追踪巨头、前沿实验室与主权 AI 在净买入、效率转向、转租卖家与主权托底间的角色跃迁，并关联 Epoch 园区已投产 IT 电力占比。
+    blindSpots:
+      - 依赖公开披露与核实报道（VERIFIED_TIER1_PRESS 独立标灰/琥珀），私下转租协议存在披露滞后。
+      - 跨实体园区/租赁容量存在 Colo 重叠，严禁跨行加总（sumForbidden=true）。
+
+  - id: v5_m3_fixed_pool
+    line: C
+    code: M3
+    title: 峰谷固定算力池毛利与 COGS/R&D 重分类幻觉视角
+    status: proxy
+    frequency: 日频（复用 InferenceX 实测吞吐与自建成本）
+    sources: [throughput_benchmarks, openrouter_active_prices]
+    whatItShows: 对比弹性按需毛利与 8h@80%+16h@15%（u_eff=36.67%）固定自建池全额分摊毛利，以及 80% 夜间闲卡转 R&D 导致的毛利虚增幅度（pp）。
+    blindSpots:
+      - 仅适用于自建或长期锁定固定算力池（owned），不适用于弹性按需租卡（rental）。
+      - 峰谷时长与闲时转研发吸收率为参量假设（含日内 8h/16h 与 Agentic 24×7 削峰填谷对照），非特定实验室审计利润表；因公开路由为周频汇总，无法直接实测工作日 vs 周末日频季节性。
+
+  - id: v5_m4_vc_funding_tide
+    line: C
+    code: M4
+    title: 一级市场 AI VC 融资潮汐参照（非收入循环需求代理）
+    status: manual
+    frequency: 季频（PitchBook-NVCA 公开报告摘要）
+    sources: [sec_capex]
+    whatItShows: 跟踪美国/全球 VC 季度总融资额、AI 占比及相对 OpenRouter 年化支出的量级参照，监测融资补贴循环需求风险。
+    blindSpots:
+      - 一级市场融资绝非终端付费收入或 ARR，与商业化变现严格隔离展示。
+      - OpenRouter 仅为公开聚合路由子集，量级比值仅作参照不可推演全行业转化率。
+
+  # ── v5 Track C: Scarcity Rent Transfer & Earnings Falsification ──
+  - id: v5_s1_scarcity_transfer
+    line: Cross
+    code: S1
+    title: 五组上下游「投入-产出稀缺溢价转移矩阵」（P1–P5）
+    status: partial
+    frequency: 季频 GAAP 毛利 / 日频租金与 Token 价差
+    sources: [sec_supply_chain, taiwan_supply_chain, epoch_supply, neocloud_provider_prices, reference_indices, throughput_benchmarks]
+    whatItShows: 跨芯片、HBM、电力散热、裸机云与 Token 应用五层对比上游稀缺毛利与下游买单方承压度，判定稀缺税是否退潮并向下转移。
+    blindSpots:
+      - 严守零股价、零 PE、零交易建议边界，仅度量基本面 GAAP 毛利与实测价差。
+      - P4/P5 含部分实成交与推算推理毛利，各行已显式标注证据级别。
+
+  - id: v5_s2_memory_spread
+    line: A
+    code: S2
+    title: 存储芯片 Spot vs Contract 价差三层审计
+    status: partial
+    frequency: 季频 SEC 实测（MU）+ 人工核验季度现货合约快照
+    sources: [sec_supply_chain]
+    whatItShows: 结合 Micron GAAP 毛利/DIO 与公开核验的 NAND/DRAM 现货-合约背离快照，捕捉存储稀缺税退潮前兆。
+    blindSpots:
+      - 不接入付费/反爬 DRAMeXchange 或 TrendForce 日频报价表，不伪造连续日频现货折线。
+
+  - id: v5_s3_physical_friction
+    line: A
+    code: S3
+    title: 物理建设与电网并网摩擦台账
+    status: manual
+    frequency: 不定期官方监管/电网公告 + Epoch 管线自动摘要
+    sources: [epoch_supply, credit_financing]
+    whatItShows: 并置 Epoch 18M 待建/已投产管线、电力土建 3M 环比与 ERCOT/PJM 等官方并网审核、审批阻滞事件。
+    blindSpots:
+      - 并网队列含大量重复与投机性申请，严禁将各事件参考 MW 跨行加总（sumForbidden=true）。
+
+  - id: v5_s4_earnings_falsification
+    line: Cross
+    code: S4
+    title: 财报季 8 项确定性证伪计分板（Q1–Q8）
+    status: full
+    frequency: 季频财报与日频信用自动重算
+    sources: [sec_capex, sec_supply_chain, credit_financing]
+    whatItShows: 每季度零主观自动核查 Big-4 指引、扣租赁 FCF、云 RPO、折旧年限、寡头角色、芯片/HBM 毛利、电力 RPO 与 Neocloud 信用 8 条硬判据。
+    blindSpots:
+      - 任一上游输入暂缺时自动优雅降级为 pending，不臆造结论；仅作基本面证伪清单，不构成证券评级。
+      - 本监测器仅度量基本面与融资周期，不反映市场估值是否已提前消化风险。
+
 rejectedSources:
   - name: US Census C30 Standalone Data Center Excel (census.gov/construction/c30/xlsx)
     checkedDate: "2026-12-12"
@@ -201,3 +349,31 @@ rejectedSources:
     checkedDate: "2026-11-04"
     category: 算力定价
     reason: 严禁将历史覆写价页伪装为连续时间序列；长周期基线仅采用带不可变版本记录的 AWS Price List / SkyPilot Git / gpuhunt 冻结快照。
+  - name: Cleanview 商业数据中心队列平台
+    checkedDate: "2026-12-21"
+    category: 电网与园区
+    reason: 商业付费订阅无免费公开 API，自动化抓取违背服务条款；改用 Epoch 不可变快照固定季 Diff 与 FRED Census 土建二阶导。
+  - name: ERCOT / PJM 非结构化 PDF 自动化爬虫（及 LBNL 年度发电队列日采）
+    checkedDate: "2026-12-21"
+    category: 电网队列
+    reason: 缺乏稳定结构化 CSV 端点且 LBNL 仅年更偏发电侧；改由 manual_official_events.yml 的 physical_friction_events 收录官方公告并强校验溯源。
+  - name: 海外 20-F / 半年报设备商（ASML / BESI / ASMPT / Advantest）
+    checkedDate: "2026-12-21"
+    category: 上游设备
+    reason: 非 US-GAAP 季报口径，会破坏季度日历对齐与 COGS/GP 勾稽护栏；改用纯美股 10-Q/10-K 标的 ONTO / TER / POWL。
+  - name: DRAMeXchange / TrendForce 付费与反爬日频价表
+    checkedDate: "2026-12-21"
+    category: 存储价差
+    reason: 页面经 JS 动态渲染且存在反爬限制，完整合约价与历史序列为商业付费订阅；改用 SEC EDGAR（MU GAAP 毛利/DIO）+ 人工核验季度现货-合约快照。
+  - name: PitchBook API / CB Insights / Crunchbase Pro 付费接口
+    checkedDate: "2026-12-21"
+    category: 一级融资
+    reason: 商业付费墙与严格反爬限制，无法在零密钥免费 CI 中合规调用；改用 PitchBook-NVCA 官方公开季报摘要与公开新闻稿人工核验入库。
+  - name: Ramp AI Index / Enterprise Spend 专有企业卡支出面板
+    checkedDate: "2026-12-21"
+    category: 下游需求
+    reason: 专有商业卡交易数据无免费原始 API；改用 OpenRouter 周频 Volume×Price 隐含支出动量并显式标注「公开 API 代理，不等同于 Ramp 企业全口径」。
+  - name: Silicon Data 专有 1y1y GPU 远期曲线（商业订阅接口）
+    checkedDate: "2026-12-21"
+    category: 算力期限结构
+    reason: 商业机构专有远期曲线付费接口；改用免费公开 SemiAnalysis 1Y 合约历史与 Neocloud 1Y/3Y 预留报价（n≥3 门禁）做期限结构交叉核验。

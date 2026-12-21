@@ -7,7 +7,7 @@
 
 **线上地址**
 - EdgeOne（公开）：https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool
-- Vercel（私密）：https://trackerv2-git-main-angusggsimids-projects.vercel.app
+- Vercel（公开 · HTTP 200 免登录）：https://trackerv2-git-main-angusggsimids-projects.vercel.app
 
 ---
 

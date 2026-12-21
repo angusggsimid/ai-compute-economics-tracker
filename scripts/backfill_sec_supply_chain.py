@@ -156,6 +156,16 @@ COMPANIES: List[Dict[str, Any]] = [
         "segment": "power_thermal",
         "rpoMode": "none",
     },
+    {
+        "ticker": "POWL",
+        "cik": "0000080420",
+        "name": "Powell Industries",
+        "role": "Switchgear & Substation Power",
+        "tab": "equipment",
+        "segment": "power_thermal",
+        "rpoMode": "actionable",
+        "rpoNote": "定制中高压开关柜 GAAP RPO（含工业/石化业务，与 GEV 构成双 RPO 交叉验证）",
+    },
     # Tab 2: Equipment Forward Orders — WFE Semiconductor Equipment (NEVER compute GAAP RPO!)
     {
         "ticker": "AMAT",
@@ -183,6 +193,27 @@ COMPANIES: List[Dict[str, Any]] = [
         "tab": "equipment",
         "segment": "wfe",
         "rpoMode": "never",
+    },
+    # Tab 2 / Bullwhip: Advanced Packaging & High-End Test Equipment (NEVER compute GAAP RPO!)
+    {
+        "ticker": "ONTO",
+        "cik": "0000704532",
+        "name": "Onto Innovation",
+        "role": "Adv. Packaging Inspection",
+        "tab": "equipment",
+        "segment": "adv_pkg_test",
+        "rpoMode": "never",
+        "caveat": "CoWoS/HBM 先进封装光学检测；不计算GAAP RPO",
+    },
+    {
+        "ticker": "TER",
+        "cik": "0000097210",
+        "name": "Teradyne",
+        "role": "GPU / HBM ATE Testing",
+        "tab": "equipment",
+        "segment": "adv_pkg_test",
+        "rpoMode": "never",
+        "caveat": "含部分机器人业务，仅看中位趋势；不计算GAAP RPO",
     },
 ]
 
@@ -658,10 +689,13 @@ def _write_json_atomic(path: Path, payload: Dict[str, Any]) -> None:
 def _build_equipment_quarterly_series(
     power_companies: List[Dict[str, Any]],
     wfe_companies: List[Dict[str, Any]],
+    adv_pkg_companies: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     by_q_power: Dict[str, List[float]] = defaultdict(list)
     by_q_wfe: Dict[str, List[float]] = defaultdict(list)
+    by_q_adv: Dict[str, List[float]] = defaultdict(list)
     by_q_gev_rpo: Dict[str, Dict[str, Any]] = {}
+    by_q_powl_rpo: Dict[str, Dict[str, Any]] = {}
 
     for comp in power_companies:
         for q in comp.get("quarters") or []:
@@ -670,19 +704,29 @@ def _build_equipment_quarterly_series(
         if comp["ticker"] == "GEV":
             for r in comp.get("rpoHistory") or []:
                 by_q_gev_rpo[r["calendarQuarter"]] = r
+        elif comp["ticker"] == "POWL":
+            for r in comp.get("rpoHistory") or []:
+                by_q_powl_rpo[r["calendarQuarter"]] = r
 
     for comp in wfe_companies:
         for q in comp.get("quarters") or []:
             if q.get("revYoyPct") is not None:
                 by_q_wfe[q["calendarQuarter"]].append(q["revYoyPct"])
 
-    all_qs = sorted(set(by_q_power) | set(by_q_wfe) | set(by_q_gev_rpo))
+    for comp in (adv_pkg_companies or []):
+        for q in comp.get("quarters") or []:
+            if q.get("revYoyPct") is not None:
+                by_q_adv[q["calendarQuarter"]].append(q["revYoyPct"])
+
+    all_qs = sorted(set(by_q_power) | set(by_q_wfe) | set(by_q_adv) | set(by_q_gev_rpo) | set(by_q_powl_rpo))
     series: List[Dict[str, Any]] = []
     for cq in all_qs:
         p_vals = by_q_power.get(cq, [])
         w_vals = by_q_wfe.get(cq, [])
+        a_vals = by_q_adv.get(cq, [])
         gev_rpo = by_q_gev_rpo.get(cq)
-        if len(p_vals) < 2 and len(w_vals) < 2 and gev_rpo is None:
+        powl_rpo = by_q_powl_rpo.get(cq)
+        if len(p_vals) < 2 and len(w_vals) < 2 and len(a_vals) < 2 and gev_rpo is None and powl_rpo is None:
             continue
         series.append({
             "calendarQuarter": cq,
@@ -690,8 +734,12 @@ def _build_equipment_quarterly_series(
             "powerThermalReporting": len(p_vals),
             "wfeMedianRevYoyPct": round(statistics.median(w_vals), 1) if len(w_vals) >= 2 else None,
             "wfeReporting": len(w_vals),
+            "advPkgTestMedianRevYoyPct": round(statistics.median(a_vals), 1) if len(a_vals) >= 2 else None,
+            "advPkgTestReporting": len(a_vals),
             "gevRpoUsdB": gev_rpo["rpoUsdB"] if gev_rpo else None,
             "gevRpoYoyPct": gev_rpo["rpoYoyPct"] if gev_rpo else None,
+            "powlRpoUsdB": powl_rpo["rpoUsdB"] if powl_rpo else None,
+            "powlRpoYoyPct": powl_rpo["rpoYoyPct"] if powl_rpo else None,
         })
     return series
 
@@ -749,6 +797,7 @@ def refresh(
     equip_companies = [c for c in ordered_companies if c["tab"] == "equipment"]
     power_companies = [c for c in equip_companies if c.get("segment") == "power_thermal"]
     wfe_companies = [c for c in equip_companies if c.get("segment") == "wfe"]
+    adv_pkg_companies = [c for c in equip_companies if c.get("segment") == "adv_pkg_test"]
 
     primary_inv = [c for c in inv_companies if c.get("tier") == "primary"]
     digestion_red_count = sum(1 for c in primary_inv if c.get("diagnosticTag") == "消化红灯")
@@ -770,16 +819,18 @@ def refresh(
         ]
 
     rpo_reference: Dict[str, Any] = {}
-    for tk in ("MU", "AVGO", "GEV"):
+    for tk in ("MU", "AVGO", "GEV", "POWL"):
         comp = results_by_ticker.get(tk)
         if comp and comp.get("rpoLatest"):
             rpo_reference[tk] = comp["rpoLatest"]
 
-    equip_series = _build_equipment_quarterly_series(power_companies, wfe_companies)
+    equip_series = _build_equipment_quarterly_series(power_companies, wfe_companies, adv_pkg_companies)
     latest_equip = equip_series[-1] if equip_series else None
 
     gev_comp = results_by_ticker.get("GEV") or {}
     gev_rpo_latest = gev_comp.get("rpoLatest") or {}
+    powl_comp = results_by_ticker.get("POWL") or {}
+    powl_rpo_latest = powl_comp.get("rpoLatest") or {}
     power_latest_yoy_vals = [
         c["latest"]["revYoyPct"]
         for c in power_companies
@@ -788,6 +839,11 @@ def refresh(
     wfe_latest_yoy_vals = [
         c["latest"]["revYoyPct"]
         for c in wfe_companies
+        if c.get("latest") and c["latest"].get("revYoyPct") is not None
+    ]
+    adv_pkg_latest_yoy_vals = [
+        c["latest"]["revYoyPct"]
+        for c in adv_pkg_companies
         if c.get("latest") and c["latest"].get("revYoyPct") is not None
     ]
 
@@ -806,6 +862,7 @@ def refresh(
         "fetchedAt": run_at,
         "refreshStatus": refresh_status,
         "publishable": len(ordered_companies) > 0,
+        "blocking": False,
         "lastDataDate": last_data_date,
         "attribution": "SEC EDGAR XBRL CompanyFacts API (10-Q / 10-K filings, official US-GAAP).",
         "summary": {
@@ -814,11 +871,16 @@ def refresh(
             "digestionRedCount": digestion_red_count,
             "gevRpoUsdB": gev_rpo_latest.get("rpoUsdB"),
             "gevRpoYoyPct": gev_rpo_latest.get("rpoYoyPct"),
+            "powlRpoUsdB": powl_rpo_latest.get("rpoUsdB"),
+            "powlRpoYoyPct": powl_rpo_latest.get("rpoYoyPct"),
             "powerThermalLatestMedianRevYoyPct": (
                 round(statistics.median(power_latest_yoy_vals), 1) if power_latest_yoy_vals else None
             ),
             "wfeLatestMedianRevYoyPct": (
                 round(statistics.median(wfe_latest_yoy_vals), 1) if wfe_latest_yoy_vals else None
+            ),
+            "advPkgTestLatestMedianRevYoyPct": (
+                round(statistics.median(adv_pkg_latest_yoy_vals), 1) if len(adv_pkg_latest_yoy_vals) >= 2 else None
             ),
             "latestEquipmentCalendarQuarter": latest_equip["calendarQuarter"] if latest_equip else None,
         },
@@ -832,8 +894,10 @@ def refresh(
         "equipmentTab": {
             "powerThermal": power_companies,
             "wfe": wfe_companies,
-            "wfeCaveat": "含中国成熟制程扰动；WFE不计算GAAP RPO",
+            "advPkgTest": adv_pkg_companies,
+            "wfeCaveat": "含中国成熟制程扰动；WFE与先进封装测试设备不计算GAAP RPO",
             "gevRpoLatest": gev_rpo_latest or None,
+            "powlRpoLatest": powl_rpo_latest or None,
             "quarterlySeries": equip_series,
         },
         "companies": ordered_companies,
@@ -846,11 +910,14 @@ def refresh(
         "output": str(output),
         "refreshStatus": payload["refreshStatus"],
         "publishable": payload["publishable"],
+        "blocking": False,
         "lastDataDate": last_data_date,
         "companiesLoaded": len(ordered_companies),
         "digestionRedCount": digestion_red_count,
         "gevRpoUsdB": gev_rpo_latest.get("rpoUsdB"),
         "gevRpoYoyPct": gev_rpo_latest.get("rpoYoyPct"),
+        "powlRpoUsdB": powl_rpo_latest.get("rpoUsdB"),
+        "powlRpoYoyPct": powl_rpo_latest.get("rpoYoyPct"),
         "failedSources": errors,
     }
 

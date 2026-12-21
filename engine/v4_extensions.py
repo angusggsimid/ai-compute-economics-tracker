@@ -189,13 +189,21 @@ def _summarize_construction(rows: list[list[Any]], label: str, sid: str) -> dict
         prev3 = sum(p["valueUsdB"] for p in pts[-6:-3])
         if prev3 > 0:
             seq3m_pct = round((cur3 / prev3 - 1.0) * 100.0, 1)
+    from engine.v5_capital_cycle import compute_census_second_derivative
+
+    d2a = compute_census_second_derivative(rows, series_id=sid, label_zh=label)
     return {
         "seriesId": sid,
         "label": label,
         "latestMonth": latest["date"] if latest else None,
         "latestUsdB": latest["valueUsdB"] if latest else None,
+        "momPct": d2a.get("momPct"),
         "yoyPct": yoy_pct,
         "seq3m3mPct": seq3m_pct,
+        "accel3m3mPp": d2a.get("accel3m3mPp"),
+        "peakAccel3m3mPp": d2a.get("peakAccel3m3mPp"),
+        "peakAccelMonth": d2a.get("peakAccelMonth"),
+        "decelStreakMonths": d2a.get("decelStreakMonths", 0),
         "points": pts[-72:],  # 6 years of monthly SAAR
         "sourceUrl": f"https://fred.stlouisfed.org/series/{sid}",
     }
@@ -434,11 +442,12 @@ def build_coverage_payload(
     full_cnt = sum(1 for i in indicators if i.get("status") == "full")
     partial_cnt = sum(1 for i in indicators if i.get("status") == "partial")
     proxy_cnt = sum(1 for i in indicators if i.get("status") == "proxy")
+    manual_cnt = sum(1 for i in indicators if i.get("status") == "manual")
     healthy_collectors = sum(1 for c in collectors if c["healthy"])
 
     return {
-        "schemaVersion": 4,
-        "registryVersion": registry.get("version") or "2026-12-12.1",
+        "schemaVersion": 5,
+        "registryVersion": registry.get("version") or "2026-12-21.5",
         "generatedAt": deploy_status.get("generatedAt"),
         "publishable": deploy_status.get("publishable", True),
         "summary": {
@@ -446,6 +455,7 @@ def build_coverage_payload(
             "fullCount": full_cnt,
             "partialCount": partial_cnt,
             "proxyCount": proxy_cnt,
+            "manualCount": manual_cnt,
             "rejectedCount": len(rejected),
             "totalCollectors": len(collectors),
             "healthyCollectors": healthy_collectors,
@@ -590,7 +600,7 @@ def build_transitions_ledger(
     first_day = files[0].stem if files else None
     last_day = files[-1].stem if files else None
     return {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "historyWindowStart": first_day,
         "historyWindowEnd": last_day,
         "snapshotsAudited": len(files),
@@ -958,8 +968,9 @@ def render_llms_txt(
         f"> Generated at: {meta.get('generatedAt', 'unknown')}",
         f"> Data as of: {meta.get('maxDate', meta.get('landscapeAsOf', 'unknown'))}",
         f"> Methodology version: {meta.get('methodologyVersion', 'v4')}",
-        f"> Coverage: {cov_sum.get('totalIndicators', 15)} indicators ({cov_sum.get('fullCount', 0)} full, "
-        f"{cov_sum.get('partialCount', 0)} partial, {cov_sum.get('proxyCount', 0)} proxy) | "
+        f"> Coverage: {cov_sum.get('totalIndicators', 27)} indicators ({cov_sum.get('fullCount', 0)} full, "
+        f"{cov_sum.get('partialCount', 0)} partial, {cov_sum.get('proxyCount', 0)} proxy, "
+        f"{cov_sum.get('manualCount', 0)} manual) | "
         f"{cov_sum.get('healthyCollectors', 0)}/{cov_sum.get('totalCollectors', 0)} collectors healthy",
         "",
         "## Current Thesis State Snapshot",
@@ -984,6 +995,9 @@ def render_llms_txt(
         "4. NEVER equate C4c developer SDK downloads (npm/PyPI) or OpenRouter token volume with paid USD application revenue or GAAP ARR.",
         "5. NEVER splice the frozen 2023-2026 historical GPU anchor (`2023-01..2026-06`) into the live self-collected daily neocloud index (`2026-07+`) as one continuous methodology.",
         "6. NEVER extrapolate A5 101-frontier-campus power ratios to total grid/colocation power supply.",
+        "7. NEVER treat 3Y/4Y Big-5 economic D&A cliff sensitivity curves as retrospective US GAAP restatements (ASC 250-10-45-17 is strictly prospective).",
+        "8. NEVER equate FP4/FP8 frontier MoE inference stranding on H100/H200 with zero residual value in training/fine-tuning workloads.",
+        "9. NEVER present the M1 parametric caching bridge (`proxy`) as observed historical OpenRouter cache hit rates, and NEVER sum MW/GW across M2 role-flip or S3 physical-friction entries (`sumForbidden: true`).",
         "",
         "## Quick Programmatic Access",
         "```python",

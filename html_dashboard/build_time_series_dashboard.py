@@ -22,6 +22,11 @@ from week_quality import drop_partial_first_week
 from engine.canonical_metrics import (
     FISCAL_TO_CAL,
     _resolve_bare_pricing_slug,
+    build_line_a_v5_extensions,
+    build_line_b_v5_extensions,
+    build_line_c_v5_extensions,
+    build_sandbox_v5_extensions,
+    build_summary_dual_horizon,
     capex_quarterly_and_guidance,
     epoch_quarterly_shipments,
     evaluate_line_a_stance,
@@ -1008,6 +1013,9 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
         "inventoryTab": sec_sc_raw.get("inventoryTab") or {},
         "equipmentTab": sec_sc_raw.get("equipmentTab") or {},
     } if sec_sc_raw else {}
+    line_a_v5 = build_line_a_v5_extensions(credit_raw, ep_dc_raw, sec_sc_raw)
+    if sec_sc_payload:
+        sec_sc_payload["bullwhipTab"] = line_a_v5["bullwhipTab"]
     mismatch_payload = silicon_to_power_mismatch(ep_shipments, ep_dc_payload) if (ep_shipments and ep_dc_payload) else {}
     line_a_stance = evaluate_line_a_stance(tw_payload, ep_shipments, ep_dc_payload, sec_sc_payload, mismatch_payload)
 
@@ -1016,6 +1024,9 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     snapshot["datasets"]["epochDataCenters"] = ep_dc_payload
     snapshot["datasets"]["secSupplyChain"] = sec_sc_payload
     snapshot["datasets"]["siliconPowerMismatch"] = mismatch_payload
+    snapshot["datasets"]["gridStartsMomentum"] = line_a_v5["gridStartsMomentum"]
+    snapshot["datasets"]["a3PhysicalFriction"] = line_a_v5["a3PhysicalFriction"]
+    snapshot["datasets"]["a4MemorySpreadAudit"] = line_a_v5["a4MemorySpreadAudit"]
     snapshot["datasets"]["lineAStance"] = line_a_stance
     snapshot["datasets"]["fredPower"] = fred_power_summary(fr_raw) if fr_raw else {}
 
@@ -1054,13 +1065,39 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
         active_prices.get("activeModels") or [],
         capex_raw,
     )
-    line_c_stance = evaluate_line_c_stance(c1_scissors, c2_prof, c3_barbell, c4_rev_roi)
+    line_c_v5 = build_line_c_v5_extensions(openrouter_raw, ledger_raw, reference_raw, c3_barbell)
+    line_c_stance = evaluate_line_c_stance(
+        c1_scissors,
+        c2_prof,
+        c3_barbell,
+        c4_rev_roi,
+        deflation_waterfall=line_c_v5["c3DeflationWaterfall"],
+    )
+
+    # ── Line B v5 extensions (needs c2_prof for 4-vintage cannibalization) ────
+    as_of_iso = str(snapshot["meta"].get("landscapeAsOf") or snapshot["meta"].get("maxDate") or "")[:10] or None
+    line_b_v5 = build_line_b_v5_extensions(
+        capex_raw,
+        b1_desk,
+        b2_basis,
+        c2_prof,
+        ix_raw,
+        ledger_raw,
+        ep_dc_raw,
+        as_of_date=as_of_iso,
+    )
+    snapshot["datasets"]["depreciationCliff"] = line_b_v5["depreciationCliff"]
+    snapshot["datasets"]["vintageCannibalization"] = line_b_v5["vintageCannibalization"]
+    snapshot["datasets"]["b5RoleFlips"] = line_b_v5["b5RoleFlips"]
 
     snapshot["datasets"]["c1Scissors"] = c1_scissors
     snapshot["datasets"]["c2Profitability"] = c2_prof
     snapshot["datasets"]["c3SpendBarbell"] = c3_barbell
+    snapshot["datasets"]["c3DeflationWaterfall"] = line_c_v5["c3DeflationWaterfall"]
+    snapshot["datasets"]["impliedSpendMomentum"] = line_c_v5["impliedSpendMomentum"]
     snapshot["datasets"]["c4RevisionsRoi"] = c4_rev_roi
     snapshot["datasets"]["c4cEcosystem"] = line_c4c_ecosystem_proxies(eco_raw)
+    snapshot["datasets"]["c4dVcFundingTide"] = line_c_v5["c4dVcFundingTide"]
     snapshot["datasets"]["lineCStance"] = line_c_stance
     snapshot["datasets"]["coverage"] = build_coverage_payload(root=ROOT)
     snapshot["datasets"]["transitions"] = build_transitions_ledger(credit_analysis=b6_credit)
@@ -1092,6 +1129,53 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
             "clocks": clocks_by_key,
             "whatChanged": thesis_raw.get("whatChanged") or {},
         }
+
+    # ── Cross-line v5 synthesis: Sandbox (S1 + S4) & Summary (D1 Dual-Horizon) ──
+    line_a_bundle = {
+        "taiwanSupplyChain": tw_payload,
+        "secSupplyChain": sec_sc_payload,
+        "siliconPowerMismatch": mismatch_payload,
+        "gridStartsMomentum": line_a_v5["gridStartsMomentum"],
+        "a3PhysicalFriction": line_a_v5["a3PhysicalFriction"],
+        "a4MemorySpreadAudit": line_a_v5["a4MemorySpreadAudit"],
+    }
+    line_b_bundle = {
+        "b1PricingDesk": b1_desk,
+        "b2Basis": b2_basis,
+        "b3Availability": b3_avail,
+        "b4b5Hyperscaler": b4_b5,
+        "b6Credit": b6_credit,
+        "depreciationCliff": line_b_v5["depreciationCliff"],
+        "vintageCannibalization": line_b_v5["vintageCannibalization"],
+        "b5RoleFlips": line_b_v5["b5RoleFlips"],
+    }
+    line_c_bundle = {
+        "stance": line_c_stance,
+        "c1Scissors": c1_scissors,
+        "c2Profitability": c2_prof,
+        "c3SpendBarbell": c3_barbell,
+        "c3DeflationWaterfall": line_c_v5["c3DeflationWaterfall"],
+        "impliedSpendMomentum": line_c_v5["impliedSpendMomentum"],
+        "c4dVcFundingTide": line_c_v5["c4dVcFundingTide"],
+    }
+    sandbox_v5 = build_sandbox_v5_extensions(
+        sec_supply_chain_raw=sec_sc_raw,
+        taiwan_supply_raw=tw_payload,
+        line_a=line_a_bundle,
+        line_b=line_b_bundle,
+        line_c=line_c_bundle,
+        capex_raw=capex_raw,
+        as_of_date=as_of_iso,
+    )
+    snapshot["datasets"]["scarcityTransferMatrix"] = sandbox_v5["scarcityTransferMatrix"]
+    snapshot["datasets"]["earningsFalsificationScorecard"] = sandbox_v5["earningsFalsificationScorecard"]
+    snapshot["meta"]["dualHorizon"] = build_summary_dual_horizon(
+        line_a=line_a_bundle,
+        line_b=line_b_bundle,
+        line_c=line_c_bundle,
+        summary={"thesis": snapshot["meta"].get("thesis") or {}},
+        neocloud_rows=neocloud_rows,
+    )
     return snapshot
 
 
@@ -1267,7 +1351,7 @@ SOURCE_IMPACT = {
     "gpufinder_market": "供给端保底：实例数加权可用率 + 月度历史（snapshot 轨道已停用）",
     "grabgpu_market": "独立标签页：2026-11-20 起报价-在库价差（不混入可用率）",
     "gpu_availability_multisource": "Line B3 两支柱正交可用率（Shadeform + United Compute + RunPod 状态）",
-    "sec_supply_chain": "Line A4 产业链库存 DIO & 电力/WFE 设备订单能见度（SEC EDGAR 11 家）",
+    "sec_supply_chain": "Line A4 产业链库存 DIO & 电力/WFE/封测设备牛鞭前瞻（SEC EDGAR 14 家）",
 }
 
 
@@ -1866,9 +1950,42 @@ def build_slices(
             "unit": "%",
             "points": [{"date": r["date"], "value": r["value"]} for r in ccc_series if r.get("value") is not None],
         })
+    big5_cliff = (((ds.get("depreciationCliff") or {}).get("groups") or {}).get("big5") or {})
+    big5_obs = [
+        {"date": r["quarter"], "value": r["daUsdB"]}
+        for r in (big5_cliff.get("observedQuarters") or [])
+        if r.get("quarter") and r.get("daUsdB") is not None
+    ]
+    big5_proj_5y = [
+        {"date": r["quarter"], "value": r["daUsdB"]}
+        for r in ((((big5_cliff.get("paths") or {}).get("guidance_plateau") or {}).get("byLifeYears") or {}).get("5") or {}).get("quarters") or []
+        if r.get("quarter") and r.get("daUsdB") is not None
+    ]
+    if big5_obs or big5_proj_5y:
+        sandbox_series.append({
+            "id": "line_b:big5_da_cliff_5y",
+            "label": "Big-5 季度折旧 5Y 轨迹 ($B/Q)",
+            "shortLabel": "Big-5折旧5Y",
+            "unit": "$B/Q",
+            "points": big5_obs + big5_proj_5y,
+        })
+    profcons_series = ((((ds.get("gridStartsMomentum") or {}).get("censusMomentum") or {}).get("office") or {}).get("series") or [])
+    profcons_pts = [
+        {"date": r["month"], "value": r["seq3m3mPct"]}
+        for r in profcons_series
+        if r.get("month") and r.get("seq3m3mPct") is not None
+    ]
+    if profcons_pts:
+        sandbox_series.append({
+            "id": "line_a:profcons_3m3m",
+            "label": "美办公/IDC土建 3M/3M (%)",
+            "shortLabel": "美IDC土建环比",
+            "unit": "%",
+            "points": profcons_pts,
+        })
 
     summary_slice = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "meta": {
             "generatedAt": meta.get("generatedAt"),
             "minDate": meta.get("minDate"),
@@ -1881,12 +1998,13 @@ def build_slices(
             "lineStances": meta.get("lineStances") or {},
         },
         "executiveSummary": meta.get("executiveSummary") or {},
+        "dualHorizon": meta.get("dualHorizon") or {},
         "thesis": meta.get("thesis") or {},
         "events": snapshot.get("events") or [],
         "sources": snapshot.get("sources") or {},
     }
     meta_slice = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "generatedAt": meta.get("generatedAt"),
         "minDate": meta.get("minDate"),
         "maxDate": meta.get("maxDate"),
@@ -1896,23 +2014,29 @@ def build_slices(
         "lineStances": meta.get("lineStances") or {},
     }
     line_a_slice = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "stance": ds.get("lineAStance") or {},
         "taiwanSupplyChain": ds.get("taiwanSupplyChain") or {},
         "epochShipments": ds.get("epochShipments") or {},
         "epochDataCenters": ds.get("epochDataCenters") or {},
         "secSupplyChain": ds.get("secSupplyChain") or {},
         "siliconPowerMismatch": ds.get("siliconPowerMismatch") or {},
+        "gridStartsMomentum": ds.get("gridStartsMomentum") or {},
+        "a3PhysicalFriction": ds.get("a3PhysicalFriction") or {},
+        "a4MemorySpreadAudit": ds.get("a4MemorySpreadAudit") or {},
         "fredPower": ds.get("fredPower") or {},
     }
     line_b_slice = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "stance": ds.get("lineBStance") or {},
         "b1PricingDesk": ds.get("b1PricingDesk") or {},
         "b2Basis": ds.get("b2Basis") or {},
         "b3Availability": ds.get("b3Availability") or {},
         "b4b5Hyperscaler": ds.get("b4b5Hyperscaler") or {},
         "b6Credit": ds.get("b6Credit") or {},
+        "depreciationCliff": ds.get("depreciationCliff") or {},
+        "vintageCannibalization": ds.get("vintageCannibalization") or {},
+        "b5RoleFlips": ds.get("b5RoleFlips") or {},
         "frozenGpuHistory": ds.get("frozenGpuHistory") or {},
         # Backward-compatible keys
         "gpuPrice": ds.get("gpuPrice") or [],
@@ -1935,15 +2059,18 @@ def build_slices(
     }
     c4_bundle = ds.get("c4RevisionsRoi") or {}
     line_c_slice = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "stance": ds.get("lineCStance") or {},
         "c1Scissors": ds.get("c1Scissors") or {},
         "c2Profitability": ds.get("c2Profitability") or {},
         "c3SpendBarbell": ds.get("c3SpendBarbell") or {},
+        "c3DeflationWaterfall": ds.get("c3DeflationWaterfall") or {},
+        "impliedSpendMomentum": ds.get("impliedSpendMomentum") or {},
         "activePriceRevisions": c4_bundle.get("activePriceRevisions") or {},
         "appRoiLedger": c4_bundle.get("appRoiLedger") or {},
         "macroPaybackBridge": c4_bundle.get("macroPaybackBridge") or {},
         "c4cEcosystem": ds.get("c4cEcosystem") or {},
+        "c4dVcFundingTide": ds.get("c4dVcFundingTide") or {},
         # Backward-compatible keys
         "inferenceMargin": ds.get("inferenceMargin") or {},
         "ornnOtpi": otpi_clean,
@@ -1965,8 +2092,11 @@ def build_slices(
     }
     fracture_cards = build_fracture_cards(line_a_slice, line_b_slice, line_c_slice)
     sandbox_slice = {
+        "schemaVersion": 5,
         "series": sandbox_series,
         "fractureCards": fracture_cards,
+        "scarcityTransferMatrix": ds.get("scarcityTransferMatrix") or {},
+        "earningsFalsificationScorecard": ds.get("earningsFalsificationScorecard") or {},
     }
     coverage_slice = ds.get("coverage") or build_coverage_payload(root=ROOT)
     transitions_slice = ds.get("transitions") or build_transitions_ledger(credit_analysis=line_b_slice.get("b6Credit"))
@@ -2097,7 +2227,7 @@ def write_public_data(
     written: dict[str, str] = {}
     for name, payload in payloads.items():
         path = target / name
-        path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
         written[name] = str(path)
 
     index_dir = target / "price-index"
@@ -2107,7 +2237,7 @@ def write_public_data(
         slice_payload = dict(base_index)
         slice_payload["cards"] = {card_id: card_payload}
         path = index_dir / f"{index_slug(card_id)}.json"
-        path.write_text(json.dumps(slice_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        path.write_text(json.dumps(slice_payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
         written[f"price-index/{path.name}"] = str(path)
     expected_index_files = {f"{index_slug(card_id)}.json" for card_id in index_payload["cards"]}
     for stale in index_dir.glob("*.json"):
@@ -2118,26 +2248,26 @@ def write_public_data(
     receipts_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = receipts_dir / "index.json"
     receipt_path.write_text(
-        json.dumps(build_receipt_index(full), ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps(build_receipt_index(full), ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8"
     )
     written["receipts/index.json"] = str(receipt_path)
 
     manifest = public_manifest(full, str(snapshot.get("meta", {}).get("generatedAt") or ""))
-    manifest["schemaVersion"] = 4
+    manifest["schemaVersion"] = 5
     manifest["files"].extend([
-        {"path": "summary.json", "description": "30-second macro stance, 7D What Changed, four clocks, and freshness metadata."},
+        {"path": "summary.json", "description": "30-second macro stance, v5 Dual-Horizon Compass + Forward Curve Counter-Check, 7D What Changed, four clocks, and freshness metadata."},
         {"path": "meta.json", "description": "Lightweight top-level metadata, date bounds, and Line A/B/C deterministic stance summary."},
-        {"path": "line_a.json", "description": "Line A: Tier 0 Cycle Stance, Taiwan 15-stock 4-link supply chain, Epoch H100e/TDP shipments, 101 Frontier AI Data Centers, SEC DIO/Equipment orders, and Silicon-to-Power Mismatch."},
-        {"path": "line_b.json", "description": "Line B: Tier 0 Stance, Tier-1 5-card Pricing Desk + Payback + Spot, Cross-Layer Basis + H100 1Y Term Structure, Orthogonal 2-pillar Availability + GrabGPU Gap + Gated Orderbook, Big-4 ex-ORCL CAPEX/Cash Flow/Scorecard."},
-        {"path": "line_c.json", "description": "Line C: Tier 0 Stance, Value Migration Scissors & 7D Calendar Ornn OTPI, Dynamic OpenRouter Top-9 InferenceX Profitability, 52W Implied Spend Corridor & Barbell, Bare Price Revisions & Unsummed App ROI Ledger."},
+        {"path": "line_a.json", "description": "Line A: Tier 0 Cycle Stance, Taiwan 15-stock 4-link supply chain, Epoch H100e/TDP shipments, 101 Frontier AI Data Centers, SEC DIO/Equipment Bullwhip, Grid Starts Momentum, Physical Friction, Memory Spread Audit, and Silicon-to-Power Mismatch."},
+        {"path": "line_b.json", "description": "Line B: Tier 0 Stance, Tier-1 5-card Pricing Desk + Payback + Spot, Cross-Layer Basis + H100 1Y Term Structure Check, Orthogonal 2-pillar Availability, Big-4 ex-ORCL CAPEX/Cash Flow/Scorecard, Big-5 Depreciation Cliff, 4-Vintage Cannibalization, B5 Role Flips, and B6 Credit."},
+        {"path": "line_c.json", "description": "Line C: Tier 0 Stance (with Deflation Driver), Value Migration Scissors & 7D Calendar Ornn OTPI, Dynamic 4-Vintage InferenceX Profitability + M3 Fixed-Pool Spec, 52W Implied Spend Corridor + Momentum + Bennet Deflation Waterfall, Bare Price Revisions, SEC App ROI, C4c Ecosystem, and C4d VC Funding Tide."},
         {"path": "landscape.json", "description": "Benchmark 5-card supply landscape (H100/H200/B200/B300/A100) across market definitions + frozen weekly index + CSV receipt."},
-        {"path": "sandbox.json", "description": "Cross-clock normalized comparison sandbox catalog and 4 Cycle Fracture Cards (F1-F4)."},
-        {"path": "coverage.json", "description": "Indicator coverage matrix, blind spots, live collector health, and rejected sources ledger."},
+        {"path": "sandbox.json", "description": "Cross-clock normalized comparison sandbox catalog, 4 Cycle Fracture Cards (F1-F4), 5-pair Scarcity Transfer Matrix (P1-P5), and 8-item Earnings Falsification Scorecard (Q1-Q8)."},
+        {"path": "coverage.json", "description": "Indicator coverage matrix (27 indicators), blind spots, live collector health, and rejected sources ledger (12 rejected sources)."},
         {"path": "transitions.json", "description": "Audited historical four-clock and credit-regime state transitions (jitter filtered)."},
         {"path": "receipts/index.json", "description": "Every reproducible card x ISO week frozen index receipt metadata."},
     ])
     manifest_path = target / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     written["manifest.json"] = str(manifest_path)
     return written
 
@@ -2202,7 +2332,7 @@ def write_public_site(
 def main() -> int:
     snapshot = build_snapshot(freeze=True)
     SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8")
+    SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     # Sole official entry (standalone offline-capable bundle)
     OUTPUT_PATH.write_text(build_html(snapshot, inline_assets=True), encoding="utf-8")
     # Slim HTTP-deployed site under public/ (single index.html + assets/ + data/*.json)

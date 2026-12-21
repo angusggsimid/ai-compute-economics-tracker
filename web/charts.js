@@ -2236,7 +2236,874 @@
     container.appendChild(svg);
   }
 
-  global.MonitorCharts = {
+  /**
+   * FT-editorial Waterfall Chart (e.g. M1 Bennet 3-factor token deflation attribution
+   * + right-side dashed-border Proxy/推算 caching bridge).
+   *
+   * opts = {
+   *   steps: [{ label, value, start?, end?, type: 'start'|'delta'|'end'|'bridge', note?, badge? }],
+   *   unit = '$',
+   *   decimals = 2,
+   *   isEn = false,
+   *   footerNote = ''
+   * }
+   */
+  function renderWaterfallChart(el, opts) {
+    if (!el) return;
+    el.innerHTML = '';
+    const cfg = opts || {};
+    const isEn = Boolean(cfg.isEn || (global.MonitorI18n && global.MonitorI18n.getLang() === 'en'));
+    const unit = cfg.unit != null ? String(cfg.unit) : '$';
+    const decimals = cfg.decimals != null && Number.isFinite(Number(cfg.decimals)) ? Number(cfg.decimals) : 2;
+    const rawSteps = Array.isArray(cfg.steps) ? cfg.steps.filter(Boolean) : [];
+    if (!rawSteps.length) {
+      renderEmpty(el, isEn ? 'No waterfall attribution data available' : '暂无瀑布归因数据');
+      return;
+    }
+
+    const fmtNum = (val, signed) => {
+      if (val == null || !Number.isFinite(Number(val))) return '—';
+      const n = Number(val);
+      const sign = n < 0 ? '-' : (signed && n > 0 ? '+' : '');
+      const absStr = Math.abs(n).toFixed(decimals);
+      if (unit === '$') return `${sign}$${absStr}`;
+      if (unit === '$B') return `${sign}$${absStr}B`;
+      if (unit === '$M') return `${sign}$${absStr}M`;
+      if (unit === '%' || unit === 'pp') return `${sign}${absStr}${unit}`;
+      return `${sign}${absStr}${unit ? ' ' + unit : ''}`;
+    };
+
+    // Normalize running coordinates strictly with finite numbers (zero NaN guarantee)
+    let running = 0;
+    const items = [];
+    let firstBridgeIdx = -1;
+    rawSteps.forEach((s, idx) => {
+      const type = String(s.type || 'delta').toLowerCase();
+      const rawVal = Number.isFinite(Number(s.value)) ? Number(s.value) : null;
+      const rawStart = s.start != null && Number.isFinite(Number(s.start)) ? Number(s.start) : null;
+      const rawEnd = s.end != null && Number.isFinite(Number(s.end)) ? Number(s.end) : null;
+      let y0 = 0;
+      let y1 = 0;
+      let dispVal = rawVal != null ? rawVal : 0;
+
+      if (type === 'start') {
+        const v = rawVal != null ? rawVal : (rawEnd != null ? rawEnd : 0);
+        y0 = 0;
+        y1 = v;
+        dispVal = v;
+        running = v;
+      } else if (type === 'end') {
+        const v = rawVal != null ? rawVal : (rawEnd != null ? rawEnd : running);
+        y0 = 0;
+        y1 = v;
+        dispVal = v;
+        running = v;
+      } else if (type === 'bridge') {
+        if (firstBridgeIdx < 0) firstBridgeIdx = idx;
+        if (rawStart != null && rawEnd != null) {
+          y0 = rawStart;
+          y1 = rawEnd;
+          dispVal = rawVal != null ? rawVal : (rawEnd - rawStart);
+        } else if (rawVal != null && rawVal < 0) {
+          y0 = running;
+          y1 = running + rawVal;
+          dispVal = rawVal;
+        } else {
+          const v = rawVal != null ? rawVal : (rawEnd != null ? rawEnd : 0);
+          y0 = 0;
+          y1 = v;
+          dispVal = v;
+        }
+      } else {
+        // delta
+        const d = rawVal != null ? rawVal : ((rawStart != null && rawEnd != null) ? (rawEnd - rawStart) : 0);
+        y0 = rawStart != null ? rawStart : running;
+        y1 = rawEnd != null ? rawEnd : (y0 + d);
+        dispVal = d;
+        running = y1;
+      }
+
+      if (!Number.isFinite(y0)) y0 = 0;
+      if (!Number.isFinite(y1)) y1 = 0;
+      if (!Number.isFinite(dispVal)) dispVal = 0;
+
+      items.push({
+        idx,
+        type,
+        label: String(s.label || `Step ${idx + 1}`),
+        y0,
+        y1,
+        value: dispVal,
+        note: s.note ? String(s.note) : '',
+        badge: s.badge != null ? String(s.badge) : (type === 'bridge' ? (isEn ? 'Proxy' : '推算') : ''),
+      });
+    });
+
+    let minY = 0;
+    let maxY = 0;
+    items.forEach(it => {
+      minY = Math.min(minY, it.y0, it.y1);
+      maxY = Math.max(maxY, it.y0, it.y1);
+    });
+    if (maxY === minY) {
+      maxY = minY + 1;
+    }
+    // Add headroom so top value labels and bridge badges never clip
+    const spanRaw = maxY - minY;
+    const ticks = niceTicks(minY, maxY + spanRaw * 0.12, 5);
+    const yLo = ticks[0];
+    const yHi = ticks[ticks.length - 1];
+
+    const w = Math.max(300, Math.floor(el.clientWidth || 640));
+    const narrow = w < 480;
+    const h = narrow ? 250 : 265;
+    const axisDec = Math.abs(yHi - yLo) < 2 ? Math.max(2, decimals) : (Math.abs(yHi - yLo) < 10 ? 1 : 0);
+    const yTickLbl = tv => {
+      const s = tv < 0 ? '-' : '';
+      const a = Math.abs(tv).toFixed(axisDec);
+      if (unit === '$') return `${s}$${a}`;
+      if (unit === '$B') return `${s}$${a}B`;
+      if (unit === '$M') return `${s}$${a}M`;
+      return `${s}${a}${unit}`;
+    };
+
+    let maxTickW = 0;
+    for (const tv of ticks) {
+      const est = estimateTextWidth(yTickLbl(tv), 10.5);
+      if (est > maxTickW) maxTickW = est;
+    }
+    const m = {
+      top: firstBridgeIdx >= 0 ? 30 : 22,
+      right: 16,
+      bottom: narrow ? 48 : 44,
+      left: Math.min(Math.floor(w * 0.24), Math.max(46, Math.ceil(maxTickW + 12))),
+    };
+    const pw = Math.max(120, w - m.left - m.right);
+    const ph = Math.max(90, h - m.top - m.bottom);
+    const yOf = v => m.top + (1 - (clamp(v, yLo, yHi) - yLo) / Math.max(1e-9, yHi - yLo)) * ph;
+    const yZero = yOf(0);
+
+    // Extra visual gap before first bridge bar so Measured vs Proxy is unmistakably separated
+    const bridgeGap = (firstBridgeIdx > 0 && firstBridgeIdx < items.length) ? (narrow ? 12 : 20) : 0;
+    const slotW = (pw - bridgeGap) / Math.max(1, items.length);
+    const barW = clamp(slotW * 0.56, 16, 62);
+    const colCenterX = i => {
+      const extra = (bridgeGap > 0 && i >= firstBridgeIdx) ? bridgeGap : 0;
+      return m.left + extra + i * slotW + slotW / 2;
+    };
+
+    const svg = elSvg('svg', {
+      viewBox: `0 0 ${w} ${h}`,
+      width: w,
+      height: h,
+      style: 'width:100%;height:auto;max-width:100%;display:block',
+      role: 'img',
+      'aria-label': isEn ? 'Waterfall decomposition chart' : '瀑布归因分解图',
+    });
+
+    // Horizontal gridlines & Y-axis labels
+    ticks.forEach(tv => {
+      const ty = yOf(tv);
+      const isZero = Math.abs(tv) < 1e-9;
+      svg.appendChild(elSvg('line', {
+        x1: m.left, x2: m.left + pw,
+        y1: ty.toFixed(1), y2: ty.toFixed(1),
+        stroke: isZero ? '#1c1917' : '#e4ddcf',
+        'stroke-width': isZero ? 1.2 : 1,
+        'stroke-dasharray': isZero ? null : '3 3',
+      }));
+      svg.appendChild(elSvg('text', {
+        x: (m.left - 7).toFixed(1),
+        y: (ty + 3.5).toFixed(1),
+        'text-anchor': 'end',
+        fill: '#57534e',
+        'font-size': 10.5,
+        'font-family': 'var(--font-mono)',
+      }, yTickLbl(tv)));
+    });
+
+    // Bridge zone backdrop & vertical divider
+    if (firstBridgeIdx > 0) {
+      const divX = m.left + firstBridgeIdx * slotW + bridgeGap / 2;
+      svg.appendChild(elSvg('rect', {
+        x: divX.toFixed(1),
+        y: m.top,
+        width: Math.max(0, m.left + pw - divX).toFixed(1),
+        height: ph,
+        fill: 'rgba(184, 93, 25, 0.055)',
+      }));
+      svg.appendChild(elSvg('line', {
+        x1: divX.toFixed(1), x2: divX.toFixed(1),
+        y1: m.top - 14, y2: m.top + ph,
+        stroke: '#b85d19',
+        'stroke-width': 1.2,
+        'stroke-dasharray': '4 3',
+      }));
+      svg.appendChild(elSvg('text', {
+        x: (divX + 6).toFixed(1),
+        y: (m.top - 5).toFixed(1),
+        'text-anchor': 'start',
+        fill: '#b85d19',
+        'font-size': 9.5,
+        'font-weight': 700,
+        'font-family': 'var(--font-mono)',
+      }, isEn ? 'PROXY BRIDGE' : '推算参量桥'));
+    }
+
+    // Waterfall connector lines between sequential start/delta/end bars
+    for (let i = 0; i < items.length - 1; i++) {
+      const cur = items[i];
+      const nxt = items[i + 1];
+      if (cur.type === 'bridge' || nxt.type === 'bridge') continue;
+      const x1 = colCenterX(i) + barW / 2;
+      const x2 = colCenterX(i + 1) - barW / 2;
+      const cy = yOf(cur.y1);
+      if (x2 > x1 + 1) {
+        svg.appendChild(elSvg('line', {
+          x1: x1.toFixed(1), x2: x2.toFixed(1),
+          y1: cy.toFixed(1), y2: cy.toFixed(1),
+          stroke: '#a8a29e',
+          'stroke-width': 1,
+          'stroke-dasharray': '2.5 2.5',
+        }));
+      }
+    }
+
+    // Wrap X-axis label cleanly into max 2 lines
+    function wrapStepLabel(text, maxPx, fontSize) {
+      const s = String(text || '').trim();
+      if (estimateTextWidth(s, fontSize) <= maxPx) return [s];
+      const parts = s.split(/\s+/);
+      if (parts.length >= 2) {
+        let l1 = '';
+        let cut = 0;
+        for (let k = 0; k < parts.length; k++) {
+          const cand = l1 ? `${l1} ${parts[k]}` : parts[k];
+          if (estimateTextWidth(cand, fontSize) <= maxPx || !l1) {
+            l1 = cand;
+            cut = k + 1;
+          } else {
+            break;
+          }
+        }
+        const rest = parts.slice(cut).join(' ');
+        return rest ? [truncateToWidth(l1, maxPx, fontSize), truncateToWidth(rest, maxPx, fontSize)] : [truncateToWidth(l1, maxPx, fontSize)];
+      }
+      // CJK / single-token split near midpoint
+      const mid = Math.ceil(s.length / 2);
+      return [
+        truncateToWidth(s.slice(0, mid), maxPx, fontSize),
+        truncateToWidth(s.slice(mid), maxPx, fontSize),
+      ];
+    }
+
+    const lblFont = narrow ? 9.2 : 10.2;
+    const valFont = narrow ? 9.5 : 10.4;
+
+    items.forEach((it, i) => {
+      const cx = colCenterX(i);
+      const bx = cx - barW / 2;
+      const py0 = yOf(it.y0);
+      const py1 = yOf(it.y1);
+      const topY = Math.min(py0, py1);
+      const barH = Math.max(2, Math.abs(py1 - py0));
+
+      let fill = '#1c1917';
+      let stroke = 'none';
+      let dash = null;
+      let fillOp = 0.92;
+      let valColor = '#1c1917';
+
+      if (it.type === 'start') {
+        fill = '#1c1917';
+        valColor = '#1c1917';
+      } else if (it.type === 'end') {
+        fill = '#16425b';
+        valColor = '#16425b';
+      } else if (it.type === 'bridge') {
+        fill = 'rgba(184, 93, 25, 0.16)';
+        stroke = '#b85d19';
+        dash = '4 3';
+        fillOp = 1;
+        valColor = '#b85d19';
+      } else {
+        // delta
+        const isNeg = it.value < 0;
+        fill = isNeg ? '#155e63' : '#b85d19';
+        valColor = isNeg ? '#155e63' : '#9e2a2b';
+      }
+
+      svg.appendChild(elSvg('rect', {
+        x: bx.toFixed(1),
+        y: topY.toFixed(1),
+        width: barW.toFixed(1),
+        height: barH.toFixed(1),
+        rx: 1.5,
+        fill,
+        'fill-opacity': fillOp,
+        stroke,
+        'stroke-width': stroke !== 'none' ? 1.5 : 0,
+        'stroke-dasharray': dash,
+      }));
+
+      // Value readout above bar
+      const showSigned = it.type === 'delta' || (it.type === 'bridge' && it.value < 0);
+      const valStr = fmtNum(it.value, showSigned);
+      const valY = Math.max(m.top + 10, topY - 5);
+      svg.appendChild(elSvg('text', {
+        x: cx.toFixed(1),
+        y: valY.toFixed(1),
+        'text-anchor': 'middle',
+        fill: valColor,
+        'font-size': valFont,
+        'font-weight': 700,
+        'font-family': 'var(--font-mono)',
+      }, valStr));
+
+      // Optional compact badge (e.g. 推算 / Proxy)
+      if (it.badge) {
+        const bFont = 8.5;
+        const bW = Math.min(slotW - 2, Math.ceil(estimateTextWidth(it.badge, bFont) + 8));
+        const bY = Math.max(2, valY - 22);
+        svg.appendChild(elSvg('rect', {
+          x: (cx - bW / 2).toFixed(1),
+          y: bY.toFixed(1),
+          width: bW.toFixed(1),
+          height: 12,
+          rx: 2,
+          fill: '#fbf0e1',
+          stroke: '#b85d19',
+          'stroke-width': 0.9,
+        }));
+        svg.appendChild(elSvg('text', {
+          x: cx.toFixed(1),
+          y: (bY + 9).toFixed(1),
+          'text-anchor': 'middle',
+          fill: '#b85d19',
+          'font-size': bFont,
+          'font-weight': 700,
+          'font-family': 'var(--font-mono)',
+        }, it.badge));
+      }
+
+      // 2-line X-axis label
+      const lines = wrapStepLabel(it.label, Math.max(36, slotW - 4), lblFont);
+      lines.forEach((ln, li) => {
+        svg.appendChild(elSvg('text', {
+          x: cx.toFixed(1),
+          y: (m.top + ph + 15 + li * (lblFont + 3)).toFixed(1),
+          'text-anchor': 'middle',
+          fill: it.type === 'bridge' ? '#b85d19' : '#44403c',
+          'font-size': lblFont,
+          'font-weight': (it.type === 'start' || it.type === 'end') ? 700 : 500,
+          'font-family': 'var(--font-sans)',
+        }, ln));
+      });
+
+      // Column hover target
+      const hit = elSvg('rect', {
+        x: (cx - slotW / 2).toFixed(1),
+        y: m.top,
+        width: slotW.toFixed(1),
+        height: ph + m.bottom,
+        fill: 'transparent',
+        style: 'cursor:pointer',
+      });
+      hit.addEventListener('mousemove', evt => {
+        const typeLbl = it.type === 'start'
+          ? (isEn ? 'Start Level' : '期初水平')
+          : it.type === 'end'
+            ? (isEn ? 'End Level' : '期末水平')
+            : it.type === 'bridge'
+              ? (isEn ? 'Parametric Bridge (Proxy)' : '参量敏感度桥 (推算)')
+              : (isEn ? 'Attribution Step' : '归因变动');
+        let html = `<div class="tt-date">${esc(it.label)}</div>`;
+        html += `<div class="tt-row"><span>${esc(typeLbl)}</span><span class="tt-val">${esc(valStr)}</span></div>`;
+        if (it.type === 'delta') {
+          html += `<div class="tt-row"><span>${isEn ? 'Running Path' : '累计路径'}</span><span class="tt-val">${esc(fmtNum(it.y0, false))} → ${esc(fmtNum(it.y1, false))}</span></div>`;
+        }
+        if (it.badge) {
+          html += `<div class="tt-row"><span>${isEn ? 'Tier' : '证据等级'}</span><span class="tt-val">${esc(it.badge)}</span></div>`;
+        }
+        if (it.note) {
+          html += `<div style="margin-top:4px;color:#d6d3d1;font-size:11px;line-height:1.4">${esc(it.note)}</div>`;
+        }
+        showTooltip(evt, html);
+      });
+      hit.addEventListener('mouseleave', hideTooltip);
+      svg.appendChild(hit);
+    });
+
+    // Crisp baseline over bars if zero sits inside plot
+    if (yZero >= m.top && yZero <= m.top + ph) {
+      svg.appendChild(elSvg('line', {
+        x1: m.left, x2: m.left + pw,
+        y1: yZero.toFixed(1), y2: yZero.toFixed(1),
+        stroke: '#1c1917', 'stroke-width': 1.2, 'pointer-events': 'none',
+      }));
+    }
+
+    el.appendChild(svg);
+
+    if (cfg.footerNote) {
+      const fn = document.createElement('div');
+      fn.className = 'chart-footer-note';
+      fn.style.cssText = 'margin-top:6px;font-size:11px;color:var(--ink-3,#57534e);line-height:1.45;';
+      fn.textContent = String(cfg.footerNote);
+      el.appendChild(fn);
+    }
+  }
+
+  /**
+   * FT-editorial Multi-Line Quarterly Chart helper shared by
+   * renderDepreciationCliffChart and renderBullwhipChart.
+   */
+  function _renderQuarterlyMultiLine(el, cfg, mode) {
+    if (!el) return;
+    el.innerHTML = '';
+    const isEn = Boolean(cfg.isEn || (global.MonitorI18n && global.MonitorI18n.getLang() === 'en'));
+    const quarters = Array.isArray(cfg.quarters) ? cfg.quarters.map(q => String(q || '')) : [];
+    const rawSeries = Array.isArray(cfg.series) ? cfg.series.filter(Boolean) : [];
+    const unit = cfg.unit != null ? String(cfg.unit) : (mode === 'cliff' ? '$B' : '%');
+    const anchorQuarter = cfg.anchorQuarter != null ? String(cfg.anchorQuarter) : '';
+    const zeroLine = cfg.zeroLine != null ? Boolean(cfg.zeroLine) : (mode === 'bullwhip');
+
+    const validSeries = rawSeries
+      .map((s, idx) => {
+        const vals = Array.isArray(s.values)
+          ? s.values.map(v => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null))
+          : [];
+        const hasFinite = vals.some(v => v != null);
+        return hasFinite ? {
+          id: s.id || `s-${idx}`,
+          label: String(s.label || s.name || s.id || `Series ${idx + 1}`),
+          color: s.color || PALETTE[idx % PALETTE.length],
+          dashed: Boolean(s.dashed),
+          highlight: Boolean(s.highlight),
+          values: vals,
+        } : null;
+      })
+      .filter(Boolean);
+
+    if (!quarters.length || !validSeries.length) {
+      renderEmpty(
+        el,
+        mode === 'cliff'
+          ? (isEn ? 'No depreciation cliff series available' : '暂无折旧悬崖推演数据')
+          : (isEn ? 'No bullwhip momentum series available' : '暂无设备牛鞭动量数据')
+      );
+      return;
+    }
+
+    const fmtValUnit = (v, signed, forEnd) => {
+      if (v == null || !Number.isFinite(Number(v))) return '—';
+      const n = Number(v);
+      const sign = n < 0 ? '-' : (signed && n > 0 ? '+' : '');
+      if (unit === '$B') {
+        const dec = forEnd || Math.abs(n) >= 100 ? 0 : 1;
+        return `${sign}$${Math.abs(n).toFixed(dec)}B`;
+      }
+      if (unit === '$M') return `${sign}$${Math.abs(n).toFixed(Math.abs(n) >= 100 ? 0 : 1)}M`;
+      if (unit === '$') return `${sign}$${Math.abs(n).toFixed(2)}`;
+      if (unit === '%') return `${sign}${Math.abs(n).toFixed(1)}%`;
+      if (unit === 'x' || unit === '×') return `${sign}${Math.abs(n).toFixed(2)}×`;
+      return `${sign}${Math.abs(n).toFixed(1)}${unit}`;
+    };
+
+    const legendEl = renderLegend(el, validSeries.map(s => ({
+      label: s.label,
+      color: s.color,
+      dashed: s.dashed,
+    })));
+    const headerH = legendEl ? legendEl.offsetHeight + 6 : 0;
+
+    const w = Math.max(300, Math.floor(el.clientWidth || 640));
+    const baseH = Math.max(210, Math.min(300, Math.floor(el.clientHeight || 260)));
+    const h = Math.max(175, baseH - headerH);
+
+    let minY = Infinity;
+    let maxY = -Infinity;
+    validSeries.forEach(s => {
+      for (let i = 0; i < quarters.length; i++) {
+        const v = s.values[i];
+        if (v != null && Number.isFinite(v)) {
+          if (v < minY) minY = v;
+          if (v > maxY) maxY = v;
+        }
+      }
+    });
+    if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
+      renderEmpty(el, isEn ? 'No finite numeric points' : '暂无有效数值');
+      return;
+    }
+    if (mode === 'cliff' && minY > 0) {
+      minY = 0;
+    }
+    if (zeroLine) {
+      minY = Math.min(minY, 0);
+      maxY = Math.max(maxY, 0);
+    }
+    const ticks = niceTicks(minY, maxY, 5);
+    const yLo = ticks[0];
+    const yHi = ticks[ticks.length - 1];
+
+    const yTickLbl = tv => fmtValUnit(tv, false, unit === '$B');
+    let maxTickW = 0;
+    ticks.forEach(tv => {
+      const est = estimateTextWidth(yTickLbl(tv), 10.5);
+      if (est > maxTickW) maxTickW = est;
+    });
+
+    const showEndLabels = w >= 460;
+    const endFont = w < 560 ? 9.8 : 10.5;
+    const endSigned = mode === 'bullwhip' && unit === '%';
+    const endCandidates = [];
+    let maxEndW = 0;
+    if (showEndLabels) {
+      validSeries.forEach((s, idx) => {
+        let lastIdx = -1;
+        for (let i = Math.min(quarters.length, s.values.length) - 1; i >= 0; i--) {
+          if (s.values[i] != null && Number.isFinite(s.values[i])) {
+            lastIdx = i;
+            break;
+          }
+        }
+        if (lastIdx < 0) return;
+        const lastVal = s.values[lastIdx];
+        const shortName = shortenSeriesName({ name: s.label });
+        const valText = fmtValUnit(lastVal, endSigned, true);
+        const estW = estimateTextWidth(shortName ? `${shortName} ${valText}` : valText, endFont) * 1.06;
+        if (estW > maxEndW) maxEndW = estW;
+        endCandidates.push({
+          idx,
+          series: s,
+          color: s.color,
+          lastIdx,
+          lastVal,
+          shortName,
+          valText,
+        });
+      });
+    }
+
+    const m = {
+      top: mode === 'cliff' && anchorQuarter ? 24 : 16,
+      right: showEndLabels && endCandidates.length
+        ? clamp(Math.ceil(maxEndW + 20), 96, Math.min(168, Math.floor(w * 0.28)))
+        : 16,
+      bottom: 26,
+      left: Math.min(Math.floor(w * 0.25), Math.max(48, Math.ceil(maxTickW + 12))),
+    };
+    const pw = Math.max(120, w - m.left - m.right);
+    const ph = Math.max(90, h - m.top - m.bottom);
+
+    const xOf = idx => {
+      if (quarters.length <= 1) return m.left + pw / 2;
+      return m.left + (idx / (quarters.length - 1)) * pw;
+    };
+    const yOf = v => m.top + (1 - (clamp(v, yLo, yHi) - yLo) / Math.max(1e-9, yHi - yLo)) * ph;
+
+    const svg = elSvg('svg', {
+      viewBox: `0 0 ${w} ${h}`,
+      width: w,
+      height: h,
+      style: 'width:100%;height:auto;max-width:100%;display:block',
+      role: 'img',
+      'aria-label': mode === 'cliff'
+        ? (isEn ? 'Depreciation cliff forecast chart' : '折旧悬崖前瞻图')
+        : (isEn ? 'Supply-chain bullwhip momentum chart' : '供应链牛鞭动量图'),
+    });
+
+    // Optional shaded forecast zone (Depreciation Cliff)
+    const anchorIdx = anchorQuarter ? quarters.indexOf(anchorQuarter) : -1;
+    if (mode === 'cliff' && anchorIdx >= 0 && anchorIdx < quarters.length - 1) {
+      const ax = xOf(anchorIdx);
+      svg.appendChild(elSvg('rect', {
+        x: ax.toFixed(1),
+        y: m.top,
+        width: Math.max(0, m.left + pw - ax).toFixed(1),
+        height: ph,
+        fill: 'rgba(184, 93, 25, 0.065)',
+      }));
+      svg.appendChild(elSvg('line', {
+        x1: ax.toFixed(1), x2: ax.toFixed(1),
+        y1: m.top - 10, y2: m.top + ph,
+        stroke: '#9e2a2b',
+        'stroke-width': 1.25,
+        'stroke-dasharray': '4 3',
+      }));
+      if (ax - m.left > 46) {
+        svg.appendChild(elSvg('text', {
+          x: (ax - 6).toFixed(1),
+          y: (m.top - 4).toFixed(1),
+          'text-anchor': 'end',
+          fill: '#57534e',
+          'font-size': 9.5,
+          'font-weight': 600,
+          'font-family': 'var(--font-mono)',
+        }, isEn ? 'Actual' : '已披露'));
+      }
+      svg.appendChild(elSvg('text', {
+        x: (ax + 6).toFixed(1),
+        y: (m.top - 4).toFixed(1),
+        'text-anchor': 'start',
+        fill: '#9e2a2b',
+        'font-size': 9.5,
+        'font-weight': 700,
+        'font-family': 'var(--font-mono)',
+      }, isEn ? `Forecast (${anchorQuarter}→)` : `8季推演 (${anchorQuarter}→)`));
+    }
+
+    // Optional negative wash below 0% for Bullwhip
+    if (zeroLine && yLo < 0 && yHi > 0) {
+      const yZ = yOf(0);
+      svg.appendChild(elSvg('rect', {
+        x: m.left,
+        y: yZ.toFixed(1),
+        width: pw,
+        height: Math.max(0, m.top + ph - yZ).toFixed(1),
+        fill: 'rgba(158, 42, 43, 0.04)',
+      }));
+    }
+
+    // Horizontal gridlines & Y ticks
+    ticks.forEach(tv => {
+      const ty = yOf(tv);
+      const isZ = zeroLine && Math.abs(tv) < 1e-9;
+      svg.appendChild(elSvg('line', {
+        x1: m.left, x2: m.left + pw,
+        y1: ty.toFixed(1), y2: ty.toFixed(1),
+        stroke: isZ ? '#1c1917' : '#e4ddcf',
+        'stroke-width': isZ ? 1.25 : 1,
+        'stroke-dasharray': isZ ? '4 3' : '2.5 3',
+      }));
+      svg.appendChild(elSvg('text', {
+        x: (m.left - 7).toFixed(1),
+        y: (ty + 3.5).toFixed(1),
+        'text-anchor': 'end',
+        fill: isZ ? '#1c1917' : '#57534e',
+        'font-size': 10.5,
+        'font-weight': isZ ? 700 : 400,
+        'font-family': 'var(--font-mono)',
+      }, yTickLbl(tv)));
+    });
+
+    // X-axis quarter ticks (exact bounding-box collision check accounting for start/middle/end anchors)
+    const maxLabels = Math.max(3, Math.floor(pw / (w < 460 ? 58 : 66)));
+    const stepLbl = Math.max(1, Math.ceil(quarters.length / maxLabels));
+    const lastIdx = quarters.length - 1;
+    const labelPad = 10;
+    const tickBox = idx => {
+      const q = quarters[idx];
+      const qx = xOf(idx);
+      const tw = estimateTextWidth(q, 10) * 1.06;
+      const anchor = idx === 0 ? 'start' : (idx === lastIdx ? 'end' : 'middle');
+      const left = anchor === 'start' ? qx : (anchor === 'end' ? qx - tw : qx - tw / 2);
+      return { idx, q, qx, anchor, left, right: left + tw };
+    };
+    const boxesOverlap = (a, b) => !(a.right + labelPad <= b.left || b.right + labelPad <= a.left);
+
+    const lastBox = tickBox(lastIdx);
+    const hasAnchor = anchorIdx > 0 && anchorIdx < lastIdx;
+    const anchorBox = hasAnchor ? tickBox(anchorIdx) : null;
+
+    const chosenBoxes = [];
+    for (let idx = 0; idx < quarters.length; idx++) {
+      const box = tickBox(idx);
+      if (idx === 0) {
+        chosenBoxes.push(box);
+      } else if (hasAnchor && idx === anchorIdx) {
+        if (!boxesOverlap(chosenBoxes[chosenBoxes.length - 1], box) && !boxesOverlap(box, lastBox)) {
+          chosenBoxes.push(box);
+        }
+      } else if (idx === lastIdx) {
+        if (!boxesOverlap(chosenBoxes[chosenBoxes.length - 1], box)) {
+          chosenBoxes.push(box);
+        }
+      } else if (idx % stepLbl === 0) {
+        const prevHit = boxesOverlap(chosenBoxes[chosenBoxes.length - 1], box);
+        const lastHit = boxesOverlap(box, lastBox);
+        const anchorHit = anchorBox ? boxesOverlap(box, anchorBox) : false;
+        if (!prevHit && !lastHit && !anchorHit) {
+          chosenBoxes.push(box);
+        }
+      }
+    }
+
+    chosenBoxes.forEach(box => {
+      svg.appendChild(elSvg('text', {
+        x: box.qx.toFixed(1),
+        y: (m.top + ph + 16).toFixed(1),
+        'text-anchor': box.anchor,
+        fill: box.idx === anchorIdx ? '#9e2a2b' : '#57534e',
+        'font-size': 10,
+        'font-weight': box.idx === anchorIdx ? 700 : 500,
+        'font-family': 'var(--font-mono)',
+      }, box.q));
+    });
+
+    // Helper to build SVG path segments over contiguous non-null indices
+    const buildSegments = (vals, startIdx, endIdx) => {
+      const segs = [];
+      let cur = [];
+      for (let i = startIdx; i <= endIdx; i++) {
+        const v = vals[i];
+        if (v != null && Number.isFinite(v)) {
+          cur.push([xOf(i), yOf(v)]);
+        } else if (cur.length) {
+          segs.push(cur);
+          cur = [];
+        }
+      }
+      if (cur.length) segs.push(cur);
+      return segs;
+    };
+
+    const drawSegs = (segs, attrs) => {
+      segs.forEach(pts => {
+        if (pts.length >= 2) {
+          const d = pts.map((p, k) => `${k === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+          svg.appendChild(elSvg('path', Object.assign({
+            d,
+            fill: 'none',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+          }, attrs)));
+        } else if (pts.length === 1) {
+          svg.appendChild(elSvg('circle', {
+            cx: pts[0][0].toFixed(1),
+            cy: pts[0][1].toFixed(1),
+            r: 3,
+            fill: attrs.stroke,
+          }));
+        }
+      });
+    };
+
+    // Plot series
+    validSeries.forEach(s => {
+      const strokeW = s.highlight ? 2.6 : 1.9;
+      const op = mode === 'cliff' && validSeries.some(x => x.highlight) && !s.highlight ? 0.78 : 0.95;
+
+      if (mode === 'cliff' && anchorIdx >= 0 && anchorIdx < quarters.length - 1) {
+        // Historical (0..anchorIdx) solid, Forecast (anchorIdx..end) dashed
+        const histSegs = buildSegments(s.values, 0, anchorIdx);
+        const fcastSegs = buildSegments(s.values, anchorIdx, quarters.length - 1);
+        drawSegs(histSegs, {
+          stroke: s.color,
+          'stroke-width': strokeW,
+          'stroke-dasharray': s.dashed ? '5 3' : null,
+          opacity: op,
+        });
+        drawSegs(fcastSegs, {
+          stroke: s.color,
+          'stroke-width': strokeW,
+          'stroke-dasharray': s.highlight ? '6 2.5' : '4 3',
+          opacity: op,
+        });
+      } else {
+        const allSegs = buildSegments(s.values, 0, quarters.length - 1);
+        drawSegs(allSegs, {
+          stroke: s.color,
+          'stroke-width': strokeW,
+          'stroke-dasharray': s.dashed ? '5 3' : null,
+          opacity: op,
+        });
+      }
+
+      // Anchor point ring on cliff divider
+      if (mode === 'cliff' && anchorIdx >= 0 && s.values[anchorIdx] != null) {
+        svg.appendChild(elSvg('circle', {
+          cx: xOf(anchorIdx).toFixed(1),
+          cy: yOf(s.values[anchorIdx]).toFixed(1),
+          r: s.highlight ? 3.6 : 2.6,
+          fill: '#fbf9f4',
+          stroke: s.color,
+          'stroke-width': 1.6,
+        }));
+      }
+    });
+
+    // Right-edge direct FT end-labels with zero collision
+    if (showEndLabels && endCandidates.length) {
+      const endItems = endCandidates.map(c => ({
+        idx: c.idx,
+        color: c.color,
+        lastX: xOf(c.lastIdx),
+        rawY: yOf(c.lastVal),
+        shortName: c.shortName,
+        valText: c.valText,
+      }));
+      drawEndLabels(svg, endItems, { w, m, pw, ph, endFont });
+    }
+
+    // Hover crosshair & tooltip
+    const cross = elSvg('line', {
+      x1: m.left, x2: m.left,
+      y1: m.top, y2: m.top + ph,
+      stroke: '#8b2635',
+      'stroke-width': 1,
+      'stroke-dasharray': '3 2',
+      visibility: 'hidden',
+      'pointer-events': 'none',
+    });
+    svg.appendChild(cross);
+
+    const overlay = elSvg('rect', {
+      x: m.left, y: m.top, width: pw, height: ph,
+      fill: 'transparent', style: 'cursor:crosshair',
+    });
+    overlay.addEventListener('mousemove', evt => {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const relX = ((evt.clientX - rect.left) / rect.width) * w;
+      const frac = clamp((relX - m.left) / Math.max(1, pw), 0, 1);
+      const qIdx = clamp(Math.round(frac * Math.max(0, quarters.length - 1)), 0, quarters.length - 1);
+      const cx = xOf(qIdx);
+      cross.setAttribute('x1', cx.toFixed(1));
+      cross.setAttribute('x2', cx.toFixed(1));
+      cross.setAttribute('visibility', 'visible');
+
+      const qLbl = quarters[qIdx];
+      const tag = (mode === 'cliff' && anchorIdx >= 0)
+        ? (qIdx > anchorIdx ? (isEn ? ' · Forecast' : ' · 推演') : (isEn ? ' · Actual' : ' · 实测'))
+        : '';
+      let html = `<div class="tt-date">${esc(qLbl)}${esc(tag)}</div>`;
+      const rows = validSeries
+        .map(s => ({ s, v: s.values[qIdx] }))
+        .filter(r => r.v != null && Number.isFinite(r.v))
+        .sort((a, b) => b.v - a.v);
+      rows.forEach(({ s, v }) => {
+        html += `<div class="tt-row"><span style="color:${esc(s.color)}">${esc(s.label)}</span><span class="tt-val">${esc(fmtValUnit(v, endSigned, false))}</span></div>`;
+      });
+      showTooltip(evt, html);
+    });
+    overlay.addEventListener('mouseleave', () => {
+      cross.setAttribute('visibility', 'hidden');
+      hideTooltip();
+    });
+    svg.appendChild(overlay);
+
+    el.appendChild(svg);
+  }
+
+  /**
+   * FT-editorial Depreciation Cliff Multi-Line Chart (D4).
+   * opts = { quarters: string[], anchorQuarter?: string, series: [{ id, label, color, dashed?, highlight?, values: (number|null)[] }], unit = '$B', isEn = false }
+   */
+  function renderDepreciationCliffChart(el, opts) {
+    _renderQuarterlyMultiLine(el, Object.assign({ unit: '$B' }, opts || {}), 'cliff');
+  }
+
+  /**
+   * FT-editorial Supply-Chain Bullwhip Momentum Chart (D3).
+   * opts = { quarters: string[], series: [{ id, label, color, dashed?, values: (number|null)[] }], unit = '%', zeroLine = true, isEn = false }
+   */
+  function renderBullwhipChart(el, opts) {
+    _renderQuarterlyMultiLine(el, Object.assign({ unit: '%', zeroLine: true }, opts || {}), 'bullwhip');
+  }
+
+  const ChartsApi = {
     PALETTE,
     renderLineChart,
     renderStackedBarChart,
@@ -2244,5 +3111,10 @@
     renderBarChart,
     renderRangeBandChart,
     renderLedgerBars,
+    renderWaterfallChart,
+    renderDepreciationCliffChart,
+    renderBullwhipChart,
   };
+  global.MonitorCharts = ChartsApi;
+  global.Charts = ChartsApi;
 })(window);

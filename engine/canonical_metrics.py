@@ -59,10 +59,12 @@ CLUSTER_PAYBACK_SPEC: Dict[str, Dict[str, Any]] = {
 PAYBACK_REDLINE_MONTHS = 36.0
 PAYBACK_UTILS: Tuple[float, ...] = (0.60, 0.70, 0.80)
 
-# Line C Hardware Cost Reference (HGX B300 / B200 verified owned; GB300 NVL72 estimated)
+# Line C Hardware Cost Reference (HGX B300 / B200 / H200 / H100 verified owned; GB300 NVL72 estimated)
 INFERENCEX_OWNED_COST_HR: Dict[str, Dict[str, Any]] = {
     "b300": {"label": "HGX B300", "ownedUsdHr": 3.77, "b1Family": "B300", "isEstimatedCost": False, "costBadge": None},
     "b200": {"label": "HGX B200", "ownedUsdHr": 3.31, "b1Family": "B200", "isEstimatedCost": False, "costBadge": None},
+    "h200": {"label": "HGX H200", "ownedUsdHr": 2.65, "b1Family": "H200", "isEstimatedCost": False, "costBadge": None},
+    "h100": {"label": "HGX H100", "ownedUsdHr": 2.35, "b1Family": "H100", "isEstimatedCost": False, "costBadge": None},
     "gb300": {"label": "GB300 NVL72", "ownedUsdHr": 5.15, "b1Family": None, "isEstimatedCost": True, "costBadge": "Est. $5.15/hr"},
 }
 
@@ -1614,7 +1616,23 @@ def neocloud_b2_basis_and_term_structure(
 
         latest_aligned = aligned_series[-1] if aligned_series else {}
         latest_shadow = shadow_series[-1] if shadow_series else None
-        # Compute 90D change on Tier-1 panel & Ornn for divergence flag
+        # Compute 30D / 90D change on Tier-1 panel & Ornn for divergence flag and D1 read-only mirror
+        def _chg30(pts: List[Tuple[str, float]]) -> Optional[float]:
+            if len(pts) < 2:
+                return None
+            ed = parse_iso_day(pts[-1][0])
+            ev = pts[-1][1]
+            if not ed or not ev:
+                return None
+            lo, hi = ed - timedelta(days=40), ed - timedelta(days=20)
+            for ds, v in reversed(pts[:-1]):
+                dd = parse_iso_day(ds)
+                if dd and lo <= dd <= hi and v > 0:
+                    return round((ev / v - 1.0) * 100.0, 2)
+                if dd and dd < lo:
+                    break
+            return None
+
         def _chg90(pts: List[Tuple[str, float]]) -> Optional[float]:
             if len(pts) < 2:
                 return None
@@ -1632,6 +1650,7 @@ def neocloud_b2_basis_and_term_structure(
             return None
 
         t1_90 = _chg90([(p["date"], p["chainIndex"]) for p in panel_pts])
+        ornn_30 = _chg30(sorted(ornn_map.items()))
         ornn_90 = _chg90(sorted(ornn_map.items()))
         semi_90 = _chg90(sorted(semi_map.items()))
         divergent = bool(
@@ -1652,6 +1671,7 @@ def neocloud_b2_basis_and_term_structure(
             "latestShadowBasisPct": latest_shadow["value"] if latest_shadow else None,
             "latestShadowDate": latest_shadow["date"] if latest_shadow else None,
             "tier1Change90dPct": t1_90,
+            "ornnChange30dPct": ornn_30,
             "ornnChange90dPct": ornn_90,
             "semiChange90dPct": semi_90,
             "crossLayerDivergent": divergent,
@@ -1685,7 +1705,7 @@ def neocloud_b2_basis_and_term_structure(
         else ("Contango (合约溢价/现货折价)" if (od_to_1y_ratio is not None and od_to_1y_ratio < 0.97) else "Flat (现期贴近)")
     )
 
-    return {
+    result: Dict[str, Any] = {
         "families": list(FRONTIER_FAMILIES),
         "byGpu": by_gpu,
         "termStructure": {
@@ -1703,6 +1723,14 @@ def neocloud_b2_basis_and_term_structure(
             "isBackwardation": bool(od_to_1y_ratio is not None and od_to_1y_ratio > 1.0),
         },
     }
+    from engine.v5_capital_cycle import build_gpu_term_structure_check
+
+    result["termStructureCheck"] = build_gpu_term_structure_check(
+        result,
+        neocloud_rows=neocloud_rows,
+        b1_desk=b1_desk,
+    )
+    return result
 
 
 def line_b3_availability_and_orderbook(
@@ -2676,6 +2704,19 @@ def line_c2_dynamic_profitability(
     b1_cards = b1_desk.get("cards") or {}
     b300_rental = (b1_cards.get("B300") or {}).get("median")
     b200_rental = (b1_cards.get("B200") or {}).get("median")
+    h200_rental = (b1_cards.get("H200") or {}).get("median")
+    h100_rental = (b1_cards.get("H100") or {}).get("median")
+
+    from engine.v5_market import compute_fixed_pool_metrics, fixed_pool_spec
+
+    def _attach_owned_fixed_pool(prof: Dict[str, Any], owned_cost_hr: float) -> Dict[str, Any]:
+        """Attach M3 fixed-pool peak-trough metrics STRICTLY on ``owned`` (never ``rental``)."""
+        owned_block = prof.get("owned")
+        if isinstance(owned_block, dict):
+            fp = compute_fixed_pool_metrics(prof.get("rev100UsdHr"), owned_cost_hr, cost_mode="owned")
+            if fp is not None:
+                owned_block.update(fp)
+        return prof
 
     # Index InferenceX rows by (model, hardware), preferring agentic_traces over single_turn
     ix_by_pair: Dict[Tuple[str, str], List[Dict[str, Any]]] = defaultdict(list)
@@ -2741,8 +2782,12 @@ def line_c2_dynamic_profitability(
             ix_row = _pick_ix(str(ix_key), hw)
             if not ix_row:
                 continue
-            rental_hr = b300_rental if hw == "b300" else (b200_rental if hw == "b200" else None)
-            prof = _compute_hourly_profitability(ix_row, float(p_in), float(p_out), p_cache, spec["ownedUsdHr"], rental_hr)
+            b1_fam = spec.get("b1Family")
+            rental_hr = (b1_cards.get(b1_fam) or {}).get("median") if b1_fam else None
+            prof = _attach_owned_fixed_pool(
+                _compute_hourly_profitability(ix_row, float(p_in), float(p_out), p_cache, spec["ownedUsdHr"], rental_hr),
+                spec["ownedUsdHr"],
+            )
             by_hw[hw] = {
                 "hardware": hw,
                 "label": spec["label"],
@@ -2789,13 +2834,18 @@ def line_c2_dynamic_profitability(
             ix_row = _pick_ix(ix_key, hw)
             if not ix_row:
                 continue
-            rental_hr = b300_rental if hw == "b300" else (b200_rental if hw == "b200" else None)
+            b1_fam = spec.get("b1Family")
+            rental_hr = (b1_cards.get(b1_fam) or {}).get("median") if b1_fam else None
+            prof = _attach_owned_fixed_pool(
+                _compute_hourly_profitability(ix_row, float(p_in), float(p_out), p_cache, spec["ownedUsdHr"], rental_hr),
+                spec["ownedUsdHr"],
+            )
             by_hw[hw] = {
                 "hardware": hw,
                 "label": spec["label"],
                 "isEstimatedCost": spec["isEstimatedCost"],
                 "costBadge": spec["costBadge"],
-                **_compute_hourly_profitability(ix_row, float(p_in), float(p_out), p_cache, spec["ownedUsdHr"], rental_hr),
+                **prof,
             }
         if by_hw:
             fallback_rows.append({
@@ -2835,14 +2885,23 @@ def line_c2_dynamic_profitability(
             "b300RentalUsdHr": b300_rental,
             "b200OwnedUsdHr": 3.31,
             "b200RentalUsdHr": b200_rental,
+            "h200OwnedUsdHr": 2.65,
+            "h200RentalUsdHr": h200_rental,
+            "h100OwnedUsdHr": 2.35,
+            "h100RentalUsdHr": h100_rental,
             "gb300EstOwnedUsdHr": 5.15,
         },
+        "fixedPoolSpec": fixed_pool_spec(),
         "top9MatchedCount": len(matched_rows),
         "usedFallbackAnchors": used_fallback,
         "medianB300OwnedGm60Pct": _med_gm("b300", "owned"),
         "medianB300RentalGm60Pct": _med_gm("b300", "rental"),
         "medianB200OwnedGm60Pct": _med_gm("b200", "owned"),
         "medianB200RentalGm60Pct": _med_gm("b200", "rental"),
+        "medianH200OwnedGm60Pct": _med_gm("h200", "owned"),
+        "medianH200RentalGm60Pct": _med_gm("h200", "rental"),
+        "medianH100OwnedGm60Pct": _med_gm("h100", "owned"),
+        "medianH100RentalGm60Pct": _med_gm("h100", "rental"),
         "models": primary_rows,
         "closedAnchors": closed_anchors,
         "fallbackAnchors": fallback_rows,
@@ -3190,6 +3249,8 @@ def evaluate_line_c_stance(
     c2: Dict[str, Any],
     c3: Dict[str, Any],
     c4: Dict[str, Any],
+    *,
+    deflation_waterfall: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Tier 0 · Line C Deterministic 5-State Machine + 4 KPIs + P1..P4 Pillars.
 
@@ -3333,11 +3394,187 @@ def evaluate_line_c_stance(
         {"id": "price_revs", "label": "近90天基础模型 API 调价", "value": f"{hikes} 涨 / {cuts} 降", "sub": f"净涨价 {net_rev:+d} 款 · 已剔除批处理等变体"},
     ]
 
+    from engine.v5_market import classify_deflation_driver
+
+    dd = classify_deflation_driver(state, deflation_waterfall, volume_4w_pct=vol_4w, window="52W")
+    if dd.get("stateZhOverride"):
+        state_zh = dd["stateZhOverride"]
+
     return {
         "state": state,
         "stateZh": state_zh,
         "tone": tone,
         "summary": summary_txt,
+        "deflationDriver": dd.get("deflationDriver"),
+        "deflationDriverCode": dd.get("driverCode"),
+        "deflationDriverSummary": dd.get("deflationDriverSummary"),
+        "deflationDriverSummaryEn": dd.get("deflationDriverSummaryEn"),
+        "expenditure8wDeltaPct": dd.get("expenditure8wDeltaPct"),
         "kpis": kpis,
         "pillars": pillars,
     }
+
+
+# ── Schema v5 Canonical Wiring Orchestrators (Track A/B/C) ────────────────────
+
+
+def build_line_a_v5_extensions(
+    credit_raw: Optional[Dict[str, Any]],
+    epoch_dc_raw: Optional[Dict[str, Any]],
+    sec_supply_raw: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Assemble additive v5 Line A analytics from ``v5_capital_cycle`` and ``v5_market``."""
+    from engine.v5_capital_cycle import build_a4_bullwhip_tab, build_grid_starts_momentum
+    from engine.v5_market import build_s2_memory_spread_audit, build_s3_physical_friction
+
+    grid_starts = build_grid_starts_momentum(credit_raw, epoch_dc_raw)
+    bullwhip = build_a4_bullwhip_tab(sec_supply_raw)
+    power_seq_3m = (((grid_starts.get("censusMomentum") or {}).get("power") or {}).get("seq3m3mPct"))
+    phys_friction = build_s3_physical_friction(
+        epoch_dc_raw=epoch_dc_raw,
+        credit_financing_raw=credit_raw,
+        power_seq3m3m_pct=power_seq_3m,
+    )
+    mem_audit = build_s2_memory_spread_audit(
+        sec_supply_chain_raw=sec_supply_raw,
+        credit_financing_raw=credit_raw,
+    )
+    return {
+        "gridStartsMomentum": grid_starts,
+        "bullwhipTab": bullwhip,
+        "a3PhysicalFriction": phys_friction,
+        "a4MemorySpreadAudit": mem_audit,
+    }
+
+
+def build_line_b_v5_extensions(
+    capex_raw: Optional[Dict[str, Any]],
+    b1_desk: Optional[Dict[str, Any]],
+    b2_basis: Optional[Dict[str, Any]],
+    c2_profitability: Optional[Dict[str, Any]],
+    inferencex_raw: Optional[Dict[str, Any]],
+    ledger_raw: Optional[Dict[str, Any]],
+    epoch_dc_raw: Optional[Dict[str, Any]],
+    *,
+    as_of_date: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Assemble additive v5 Line B analytics from ``v5_capital_cycle`` and ``v5_market``."""
+    from engine.v5_capital_cycle import build_depreciation_cliff, build_vintage_cannibalization
+    from engine.v5_market import build_b5_role_flips
+
+    depreciation_cliff = build_depreciation_cliff(
+        capex_raw,
+        manual_events=(capex_raw or {}).get("officialEvents"),
+    )
+    vintage_cannibalization = build_vintage_cannibalization(
+        b1_desk,
+        c2_profitability=c2_profitability,
+        inferencex_raw=inferencex_raw,
+        ledger_raw=ledger_raw,
+        b2_basis=b2_basis,
+        as_of_date=as_of_date,
+    )
+    b5_role_flips = build_b5_role_flips(
+        epoch_dc_raw=epoch_dc_raw,
+        as_of_date=as_of_date,
+    )
+    return {
+        "depreciationCliff": depreciation_cliff,
+        "vintageCannibalization": vintage_cannibalization,
+        "b5RoleFlips": b5_role_flips,
+    }
+
+
+def build_line_c_v5_extensions(
+    cost_index_raw: Optional[Dict[str, Any]],
+    ledger_raw: Optional[Dict[str, Any]],
+    reference_raw: Optional[Dict[str, Any]],
+    c3_spend_barbell: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Assemble additive v5 Line C analytics from ``v5_market``."""
+    from engine.v5_market import (
+        build_c4d_vc_funding_tide,
+        build_implied_spend_momentum,
+        build_token_deflation_waterfall,
+    )
+
+    waterfall = build_token_deflation_waterfall(
+        cost_index_raw or {},
+        ledger_raw or {},
+        reference_indices_raw=reference_raw,
+    )
+    spend_momentum = build_implied_spend_momentum(
+        cost_index_raw=cost_index_raw,
+        ledger_raw=ledger_raw,
+        line_c_spend_barbell=c3_spend_barbell,
+    )
+    vc_tide = build_c4d_vc_funding_tide(line_c_spend_barbell=c3_spend_barbell)
+    return {
+        "c3DeflationWaterfall": waterfall,
+        "impliedSpendMomentum": spend_momentum,
+        "c4dVcFundingTide": vc_tide,
+    }
+
+
+def build_sandbox_v5_extensions(
+    *,
+    sec_supply_chain_raw: Optional[Dict[str, Any]],
+    taiwan_supply_raw: Optional[Dict[str, Any]],
+    line_a: Optional[Dict[str, Any]],
+    line_b: Optional[Dict[str, Any]],
+    line_c: Optional[Dict[str, Any]],
+    capex_raw: Optional[Dict[str, Any]],
+    as_of_date: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Assemble additive v5 Sandbox cross-line S1 matrix & S4 earnings falsification scorecard."""
+    from engine.v5_market import (
+        build_s1_scarcity_transfer_matrix,
+        build_s4_earnings_falsification_scorecard,
+    )
+
+    memory_audit = (line_a or {}).get("a4MemorySpreadAudit")
+    scarcity_matrix = build_s1_scarcity_transfer_matrix(
+        sec_supply_chain_raw=sec_supply_chain_raw,
+        taiwan_supply_raw=taiwan_supply_raw,
+        line_a=line_a,
+        line_b=line_b,
+        line_c=line_c,
+        capex_raw=capex_raw,
+        memory_audit=memory_audit,
+    )
+    scorecard = build_s4_earnings_falsification_scorecard(
+        line_a=line_a,
+        line_b=line_b,
+        sec_supply_chain_raw=sec_supply_chain_raw,
+        capex_raw=capex_raw,
+        b5_role_flips=(line_b or {}).get("b5RoleFlips"),
+        as_of_date=as_of_date,
+    )
+    return {
+        "scarcityTransferMatrix": scarcity_matrix,
+        "earningsFalsificationScorecard": scorecard,
+    }
+
+
+def build_summary_dual_horizon(
+    *,
+    line_a: Optional[Dict[str, Any]],
+    line_b: Optional[Dict[str, Any]],
+    line_c: Optional[Dict[str, Any]],
+    summary: Optional[Dict[str, Any]],
+    neocloud_rows: Optional[Sequence[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Assemble read-only ``summary.dualHorizon`` (D1 compass + forwardCurveCounterCheck)."""
+    from engine.v5_capital_cycle import build_dual_horizon_compass
+
+    fwd_check = ((line_b or {}).get("b2Basis") or {}).get("termStructureCheck")
+    return build_dual_horizon_compass(
+        line_a=line_a,
+        line_b=line_b,
+        line_c=line_c,
+        summary=summary,
+        grid_starts_momentum=(line_a or {}).get("gridStartsMomentum"),
+        depreciation_cliff=(line_b or {}).get("depreciationCliff"),
+        forward_curve_counter_check=fwd_check,
+        neocloud_rows=neocloud_rows,
+    )

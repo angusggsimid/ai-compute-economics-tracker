@@ -20,6 +20,7 @@ or prior history exists.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -111,6 +112,10 @@ def _extract_models_and_aliases(
         if canonical_slug:
             _set_alias_bare_first(aliases, str(canonical_slug), model_id)
         pricing = model.get("pricing") or {}
+        raw_ow = model.get("is_open_weight")
+        is_open_weight = raw_ow if isinstance(raw_ow, bool) else None
+        raw_hf = model.get("hugging_face_id")
+        hugging_face_id = str(raw_hf).strip() if isinstance(raw_hf, str) and raw_hf.strip() else None
         current[model_id] = {
             "name": model.get("name") or model_id,
             "canonicalSlug": canonical_slug,
@@ -118,6 +123,8 @@ def _extract_models_and_aliases(
             "outputUsdPer1m": _per_million(pricing.get("completion")),
             "inputCacheReadUsdPer1m": _per_million(pricing.get("input_cache_read")),
             "inputCacheWriteUsdPer1m": _per_million(pricing.get("input_cache_write")),
+            "isOpenWeight": is_open_weight,
+            "huggingFaceId": hugging_face_id,
         }
     return aliases, current
 
@@ -336,11 +343,17 @@ def _bootstrap_ledger_from_local(
                     "firstSeen": obs_date,
                     "lastSeen": obs_date,
                     "presentNow": False,
+                    "isOpenWeight": info.get("isOpenWeight"),
+                    "huggingFaceId": info.get("huggingFaceId"),
                 }
             else:
                 entry["name"] = info["name"] or entry["name"]
                 if info["canonicalSlug"]:
                     entry["canonicalSlug"] = info["canonicalSlug"]
+                if info.get("isOpenWeight") is not None:
+                    entry["isOpenWeight"] = info["isOpenWeight"]
+                if info.get("huggingFaceId"):
+                    entry["huggingFaceId"] = info["huggingFaceId"]
                 if obs_date < entry["firstSeen"]:
                     entry["firstSeen"] = obs_date
                 if obs_date > entry["lastSeen"]:
@@ -399,6 +412,8 @@ def _append_daily_observation(
                 "firstSeen": obs_date,
                 "lastSeen": obs_date,
                 "presentNow": True,
+                "isOpenWeight": info.get("isOpenWeight"),
+                "huggingFaceId": info.get("huggingFaceId"),
                 "points": [obs_pt],
             }
             new_models += 1
@@ -407,6 +422,10 @@ def _append_daily_observation(
         entry["name"] = info["name"] or entry.get("name") or model_id
         if info["canonicalSlug"]:
             entry["canonicalSlug"] = info["canonicalSlug"]
+        if info.get("isOpenWeight") is not None:
+            entry["isOpenWeight"] = info["isOpenWeight"]
+        if info.get("huggingFaceId"):
+            entry["huggingFaceId"] = info["huggingFaceId"]
         entry["presentNow"] = True
         if obs_date > str(entry.get("lastSeen") or ""):
             entry["lastSeen"] = obs_date
@@ -444,7 +463,48 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     temporary.replace(path)
 
 
-def main() -> int:
+def _backfill_open_weight_from_snapshots(
+    models: dict[str, dict[str, Any]],
+    snapshot_dir: Path,
+) -> int:
+    """Populate missing isOpenWeight / huggingFaceId on historical ledger models from local snapshots."""
+    if not snapshot_dir.exists():
+        return 0
+    updated = 0
+    for snap in sorted(snapshot_dir.glob("*openrouter-models*.json")):
+        try:
+            payload = json.loads(snap.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        data_list = payload.get("data")
+        if not isinstance(data_list, list):
+            continue
+        _, snap_current = _extract_models_and_aliases(data_list)
+        for model_id, info in snap_current.items():
+            entry = models.get(model_id)
+            if entry is None:
+                continue
+            changed = False
+            if info.get("isOpenWeight") is not None and entry.get("isOpenWeight") is None:
+                entry["isOpenWeight"] = info["isOpenWeight"]
+                changed = True
+            if info.get("huggingFaceId") and not entry.get("huggingFaceId"):
+                entry["huggingFaceId"] = info["huggingFaceId"]
+                changed = True
+            if changed:
+                updated += 1
+    return updated
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Refresh OpenRouter active prices & self-healing ledger.")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Fetch live OpenRouter models and verify ledger update without writing files.",
+    )
+    args = parser.parse_args(argv)
+
     models_payload, models_raw = _fetch(MODELS_URL)
     raw_models_list = models_payload.get("data")
     if not isinstance(raw_models_list, list) or len(raw_models_list) < 100:
@@ -454,9 +514,10 @@ def main() -> int:
     today_utc = fetched_at[:10]
     stamp = fetched_at.replace("-", "").replace(":", "").lower()
 
-    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     models_snapshot = SNAPSHOT_DIR / f"{stamp}-openrouter-models-active-prices.json"
-    models_snapshot.write_bytes(models_raw)
+    if not args.dry_run:
+        SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+        models_snapshot.write_bytes(models_raw)
 
     # 1. Load or bootstrap local self-healing ledger
     bootstrapped_now = not LEDGER_PATH.exists()
@@ -466,6 +527,7 @@ def main() -> int:
         )
     else:
         ledger_models, historical_aliases, bootstrap_meta = _load_existing_ledger(LEDGER_PATH)
+        _backfill_open_weight_from_snapshots(ledger_models, SNAPSHOT_DIR)
 
     # 2. Extract live bare-first aliases & currentModels (with cache read/write prices)
     live_aliases, current_models = _extract_models_and_aliases(raw_models_list)
@@ -522,7 +584,8 @@ def main() -> int:
         "currentModels": current_models,
         "models": ledger_models,
     }
-    _atomic_write_json(LEDGER_PATH, ledger_payload)
+    if not args.dry_run:
+        _atomic_write_json(LEDGER_PATH, ledger_payload)
 
     # 5. Write backward-compatible openrouter_active_price_history.json
     compat_history: dict[str, dict[str, Any]] = {}
@@ -557,9 +620,12 @@ def main() -> int:
             },
         },
     }
-    _atomic_write_json(OUTPUT_PATH, compat_payload)
+    if not args.dry_run:
+        _atomic_write_json(OUTPUT_PATH, compat_payload)
 
     discontinued_count = sum(1 for rec in ledger_models.values() if not rec.get("presentNow"))
+    open_weight_mapped = sum(1 for rec in ledger_models.values() if rec.get("isOpenWeight") is not None)
+    hf_mapped = sum(1 for rec in ledger_models.values() if rec.get("huggingFaceId"))
     bare_overwritten = sum(
         1 for slug, target in merged_aliases.items()
         if ":" not in slug and ":" in target and any(
@@ -569,12 +635,15 @@ def main() -> int:
     print(json.dumps({
         "output": str(OUTPUT_PATH),
         "ledger": str(LEDGER_PATH),
+        "dryRun": bool(args.dry_run),
         "refreshStatus": "fresh",
         "publishable": True,
         "bootstrappedNow": bootstrapped_now,
         "aliases": len(merged_aliases),
         "currentModels": len(current_models),
         "ledgerModels": len(ledger_models),
+        "openWeightMappedModels": open_weight_mapped,
+        "huggingFaceMappedModels": hf_mapped,
         "discontinuedModels": discontinued_count,
         "bareCollisionBugs": bare_overwritten,
         "dailyUpdate": daily_stats,

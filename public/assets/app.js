@@ -11,6 +11,7 @@
     a1Metric: 'yoy3m',
     a2Unit: 'h100e',
     a3Mode: 'cumulative',
+    a3View: 'pipeline',
     a4Tab: 'inventory',
     a5Mode: 'quarter',
     // Line B
@@ -27,6 +28,9 @@
     b4aMode: 'stacked',
     b4bMetric: 'econFcfMarginPct',
     b4bIncludeOrcl: false,
+    b4DaLife: '5',
+    b4DaPath: 'guidance_plateau',
+    b4DaGroup: 'big5',
     b6RightTab: 'debt',
     // Line C
     c1View: 'scissors',
@@ -34,10 +38,13 @@
     c1Scale: 'log',
     c2Util: 60,
     c2Hw: 'b300',
+    c2PoolMode: 'elastic',
     c2ShowGb300: false,
     c2View: 'table',
     c3View: 'corridor',
     c3BarbellSub: 'bars',
+    c3WfWeight: 'volume',
+    c3WfWindow: '52W',
     c4aView: 'revisions',
     selectedModel: '',
     c4bFilter: 'all',
@@ -51,16 +58,24 @@
   const DEFAULT_STATE_SNAPSHOT = {
     viewMode: 'story',
     windowDays: 365,
+    a3View: 'pipeline',
+    a4Tab: 'inventory',
     b1Gpu: 'H100',
     b1Mode: 'on-demand',
     b1View: 'trend',
     b1ShowHistory: false,
     b4bMetric: 'econFcfMarginPct',
     b4bIncludeOrcl: false,
+    b4DaLife: '5',
+    b4DaPath: 'guidance_plateau',
+    b4DaGroup: 'big5',
     b6RightTab: 'debt',
     c1View: 'scissors',
     c2Hw: 'b300',
     c2Util: 60,
+    c2PoolMode: 'elastic',
+    c3WfWeight: 'volume',
+    c3WfWindow: '52W',
     c4bFilter: 'all',
     sandboxScale: 'linear',
   };
@@ -111,6 +126,28 @@
     const n = Number(val);
     const cls = n >= 50 ? 'high' : (n >= 0 ? 'mid' : 'low');
     return `<span class="gm-pill ${cls}">${n >= 0 ? '+' : ''}${n.toFixed(1)}%${extraText ? ' ' + esc(extraText) : ''}</span>`;
+  }
+
+  function isEnLang() {
+    return Boolean(window.MonitorI18n && window.MonitorI18n.getLang() === 'en');
+  }
+
+  function v5Charts() {
+    return window.Charts || window.MonitorCharts || {};
+  }
+
+  function evTierBadgeHtml(tier, isEn) {
+    const t = String(tier || '').toLowerCase();
+    if (t === 'full' || t === 'measured') {
+      return `<span class="ev-badge ev-measured">${isEn ? 'Measured' : '实测'}</span>`;
+    }
+    if (t === 'partial' || t.includes('partial')) {
+      return `<span class="ev-badge ev-partial">${isEn ? 'Partial' : '部分覆盖'}</span>`;
+    }
+    if (t === 'manual') {
+      return `<span class="ev-badge ev-manual">${isEn ? 'Manual' : '人工核验'}</span>`;
+    }
+    return `<span class="ev-badge ev-estimated">${isEn ? 'Proxy' : '推算'}</span>`;
   }
 
   function cutoffDateStr(maxDateStr) {
@@ -933,7 +970,16 @@
     const a2Note = document.getElementById('a2-q4-note');
     if (a2Note) a2Note.textContent = ep.partialQ4Note || '';
 
-    // A3: Epoch AI 101 Frontier AI Data Centers
+    // A3: Epoch AI 101 Frontier AI Data Centers + D2 Drift & Census Momentum + S3 Physical Friction
+    const a3PipePanel = document.getElementById('a3-pipeline-panel');
+    const a3DriftPanel = document.getElementById('a3-drift-panel');
+    const a3FricPanel = document.getElementById('a3-friction-panel');
+    const a3ModeToggle = document.getElementById('a3-mode-toggle');
+    if (a3PipePanel) a3PipePanel.hidden = STATE.a3View !== 'pipeline';
+    if (a3DriftPanel) a3DriftPanel.hidden = STATE.a3View !== 'drift';
+    if (a3FricPanel) a3FricPanel.hidden = STATE.a3View !== 'friction';
+    if (a3ModeToggle) a3ModeToggle.style.visibility = STATE.a3View === 'pipeline' ? '' : 'hidden';
+
     const dc = lineA.epochDataCenters || {};
     const dcSum = dc.summary || {};
     const a3Scope = document.getElementById('a3-scope-pill');
@@ -946,7 +992,7 @@
     }
 
     const a3Chart = document.getElementById('a3-dc-chart');
-    if (a3Chart) {
+    if (a3Chart && STATE.a3View === 'pipeline') {
       const qSeries = (dc.quarterlySeries || []).filter(r => r.quarter >= '2023-Q4' && r.quarter <= '2028-Q2');
       if (STATE.a3Mode === 'cumulative') {
         const hist = qSeries.filter(r => !r.isFuture);
@@ -1006,13 +1052,28 @@
       }).join('');
     }
 
-    // A4: SEC Supply Chain Inventory & Equipment
+    if (a3DriftPanel && STATE.a3View === 'drift') {
+      renderA3DriftPanel(a3DriftPanel, lineA.gridStartsMomentum || {});
+    }
+    if (a3FricPanel && STATE.a3View === 'friction') {
+      renderA3FrictionPanel(a3FricPanel, lineA.a3PhysicalFriction || {});
+    }
+
+    // A4: SEC Supply Chain Inventory, Equipment, D3 Bullwhip Split & S2 Memory Audit
     const sec = lineA.secSupplyChain || {};
     const inv = sec.inventoryTab || {};
     const eq = sec.equipmentTab || {};
     const a4Chips = document.getElementById('a4-rpo-chips');
     const a4Chart = document.getElementById('a4-chart');
     const a4Body = document.getElementById('a4-body');
+    const a4BullPanel = document.getElementById('a4-bullwhip-panel');
+    const a4MemPanel = document.getElementById('a4-memory-panel');
+    const isClassicA4 = STATE.a4Tab === 'inventory' || STATE.a4Tab === 'equipment';
+    if (a4Chips) a4Chips.hidden = !isClassicA4;
+    if (a4Chart) a4Chart.hidden = !isClassicA4;
+    if (a4Body) a4Body.hidden = !isClassicA4;
+    if (a4BullPanel) a4BullPanel.hidden = STATE.a4Tab !== 'bullwhip';
+    if (a4MemPanel) a4MemPanel.hidden = STATE.a4Tab !== 'memory';
 
     if (STATE.a4Tab === 'inventory') {
       if (a4Chips) {
@@ -1084,10 +1145,11 @@
           <div class="note-muted">注：美光 (MU) 按 52/53 周财年实际天数（最新季 ${((inv.companies || []).find(c => c.ticker === 'MU')?.latest?.actualPeriodDays) || 91} 天）折算存货周转天数；博通 (AVGO*) 含 VMware 软件成本结构，仅列示表格不绘入周转天数折线图。</div>
         `;
       }
-    } else {
+    } else if (STATE.a4Tab === 'equipment') {
       const qSer = eq.quarterlySeries || [];
       const latestEq = qSer[qSer.length - 1] || {};
       const gev = eq.gevRpoLatest || {};
+      const powl = eq.powlRpoLatest || {};
       if (a4Chips) {
         const wfeAllVals = (eq.wfe || []).map(c => c.latest && c.latest.revYoyPct).filter(v => v != null).sort((a, b2) => a - b2);
         const wfeAllMed = wfeAllVals.length ? wfeAllVals[Math.floor(wfeAllVals.length / 2)] : null;
@@ -1100,6 +1162,7 @@
         a4Chips.innerHTML = [
           latestEq.powerThermalMedianRevYoyPct != null ? `<span class="chip up">电力/散热营收中位 ${fmtSigned(latestEq.powerThermalMedianRevYoyPct, 1)}</span>` : '',
           gev.rpoUsdB != null ? `<span class="chip accent"><abbr class="term" data-tip="GE Vernova 期末待履约合同总额（RPO），反映未来数年电力设备排产刚性">GEV 在手订单</abbr> $${gev.rpoUsdB.toFixed(1)}B (${fmtSigned(gev.rpoYoyPct, 1)})</span>` : '',
+          powl.rpoUsdB != null ? `<span class="chip up">POWL 在手订单 $${powl.rpoUsdB.toFixed(1)}B (${fmtSigned(powl.rpoYoyPct, 1)})</span>` : '',
           latestEq.wfeMedianRevYoyPct != null ? `<span class="chip">${esc(wfeChipText)}</span>` : '',
           eq.wfeCaveat ? `<span class="chip warn">${esc(eq.wfeCaveat)}</span>` : '',
         ].filter(Boolean).join('');
@@ -1117,7 +1180,9 @@
         });
       }
       if (a4Body) {
-        const allEq = (eq.powerThermal || []).concat(eq.wfe || []);
+        const allEq = (eq.powerThermal || []).concat(eq.advPkgTest || []).concat(eq.wfe || []);
+        const segLabel = seg => seg === 'power_thermal' ? '电力/散热' : (seg === 'adv_pkg_test' ? '先进封装/测试' : '晶圆设备');
+        const segCls = seg => seg === 'power_thermal' ? 'confirmed' : (seg === 'adv_pkg_test' ? 'trend' : 'observing');
         a4Body.innerHTML = `
           <div class="table-wrap compact-table">
             <table>
@@ -1129,11 +1194,11 @@
                   const lat = co.latest || {};
                   const rpoStr = co.rpoLatest && co.rpoLatest.rpoUsdB != null
                     ? `$${co.rpoLatest.rpoUsdB.toFixed(1)}B (${fmtSigned(co.rpoLatest.rpoYoyPct, 1)})`
-                    : (co.segment === 'wfe' ? '不计在手订单' : '—');
+                    : (co.segment === 'wfe' || co.segment === 'adv_pkg_test' ? '不计在手订单' : '—');
                   return `
                     <tr>
                       <td><strong>${esc(co.ticker)}</strong> <span style="color:var(--ink-3)">${esc(co.name)}</span></td>
-                      <td><span class="badge ${co.segment === 'power_thermal' ? 'confirmed' : 'observing'}">${co.segment === 'power_thermal' ? '电力/散热' : '晶圆设备'}</span></td>
+                      <td><span class="badge ${segCls(co.segment)}">${esc(segLabel(co.segment))}</span></td>
                       <td class="num ${signClass(lat.revYoyPct)}"><strong>${fmtSigned(lat.revYoyPct, 1)}</strong></td>
                       <td class="num">${fmt(lat.gmPct, 1, '', '%')}</td>
                       <td class="num">${esc(rpoStr)}</td>
@@ -1143,9 +1208,13 @@
               </tbody>
             </table>
           </div>
-          <div class="note-muted">披露边界：仅取 SEC 10-Q/10-K 合并口径，未单拆各设备厂一次性税务/补贴及非 AI 成熟制程收入占比。</div>
+          <div class="note-muted">披露边界：仅取 SEC 10-Q/10-K 合并口径（含新增 ONTO/TER 先进封装测试与 POWL 开关柜双 RPO 核验），未单拆非 AI 成熟制程占比。</div>
         `;
       }
+    } else if (STATE.a4Tab === 'bullwhip' && a4BullPanel) {
+      renderA4BullwhipPanel(a4BullPanel, sec.bullwhipTab || {});
+    } else if (STATE.a4Tab === 'memory' && a4MemPanel) {
+      renderA4MemoryPanel(a4MemPanel, lineA.a4MemorySpreadAudit || {});
     }
 
     // A5: Silicon Power vs Frontier Campus Power Mismatch (strictly capped at 2026-Q2)
@@ -1256,6 +1325,343 @@
     }
     const a5Note = document.getElementById('a5-scope-note');
     if (a5Note) a5Note.textContent = mm.scopeCaveat || '';
+  }
+
+  function renderA3DriftPanel(container, gsm) {
+    const isEn = isEnLang();
+    const drift = (gsm && gsm.epochDrift) || {};
+    const cm = (gsm && gsm.censusMomentum) || {};
+    const off = cm.office || {};
+    const pwr = cm.power || {};
+    const grid = drift.fixedQuarterGrid || [];
+    const evs = drift.campusEvents || [];
+    if (!grid.length && !off.latestUsdB && !pwr.latestUsdB) {
+      container.innerHTML = `<div class="note-muted">${isEn ? 'Grid slippage & construction momentum data unavailable.' : '暂无并网漂移与土建二阶导数据。'}</div>`;
+      return;
+    }
+
+    const warmupHtml = drift.isWarmup
+      ? `<span class="chip warn">${esc(isEn ? (drift.warmupNoteEn || `Archive warmup (${drift.windowDays || 0}d < 90d)`) : (drift.warmupNote || `归档冷启动 (${drift.windowDays || 0}天)`))}</span>`
+      : `<span class="chip accent">${isEn ? '90D Standard Drift Window' : '标准 90D 漂移窗口'}</span>`;
+
+    const kindBadge = kind => {
+      if (kind === 'SLIPPED') return `<span class="badge diverge">${isEn ? 'Slipped' : '延期/下修'}</span>`;
+      return `<span class="badge confirmed">${isEn ? 'Expanded' : '扩容/提速'}</span>`;
+    };
+
+    const mkCensusCard = (item, fallbackTitle) => {
+      const lbl = isEn ? (item.labelEn || fallbackTitle) : (item.labelZh || fallbackTitle);
+      const decel = item.decelStreakMonths || 0;
+      const decelCls = decel >= 2 ? 'warn' : 'confirmed';
+      return `
+        <div class="v5-mini-card">
+          <div class="v5-mini-head">
+            <span class="v5-mini-title">${esc(lbl)} <code>${esc(item.seriesId || '')}</code></span>
+            <span class="badge ${decelCls}">${isEn ? `${decel}m MoM decel` : `MoM ${decel}连降`}</span>
+          </div>
+          <div class="v5-kpi-row">
+            <span><strong>${fmt(item.latestUsdB, 2, '$', 'B')}</strong> <small>${esc(item.latestMonth || '')}</small></span>
+            <span>MoM <strong class="${signClass(item.momPct)}">${fmtSigned(item.momPct, 2)}</strong></span>
+            <span>3M/3M <strong>${fmtSigned(item.seq3m3mPct, 2)}</strong></span>
+            <span>Δ3M/3M <strong class="${item.accel3m3mPp < (item.peakAccel3m3mPp || 0) * 0.6 ? 'warn' : ''}">${fmtSigned(item.accel3m3mPp, 2, 'pp')}</strong></span>
+          </div>
+          <div class="v5-mini-foot">${isEn ? `Peak 2nd deriv.: ${fmtSigned(item.peakAccel3m3mPp, 2, 'pp')} (${item.peakAccelMonth || '—'}) · YoY ${fmtSigned(item.yoyPct, 1)}` : `二阶导峰值 ${fmtSigned(item.peakAccel3m3mPp, 2, 'pp')} (${item.peakAccelMonth || '—'}) · 同比 ${fmtSigned(item.yoyPct, 1)}`}</div>
+        </div>
+      `;
+    };
+
+    container.innerHTML = `
+      <div class="v5-panel-head">
+        <div class="chips-row">
+          ${evTierBadgeHtml('partial', isEn)}
+          <span class="chip accent">${isEn ? `Epoch Snapshot Diff: ${drift.baselineSnapshotDate || '—'} → ${drift.asOfDate || '—'}` : `Epoch 固定季快照 Diff：${drift.baselineSnapshotDate || '—'} → ${drift.asOfDate || '—'}`}</span>
+          ${drift.netFixedQuarterDeltaGw != null ? `<span class="chip ${drift.netFixedQuarterDeltaGw < 0 ? 'down' : 'up'}">${isEn ? '2028-Q2 Net Drift' : '2028-Q2 净漂移'} ${fmtSigned(drift.netFixedQuarterDeltaGw, 3, ' GW')}</span>` : ''}
+          ${warmupHtml}
+        </div>
+      </div>
+
+      <div class="v5-two-col">
+        <div>
+          <div class="sub-label">${isEn ? 'Fixed-Quarter Grid Diff (Eliminates 18M Roll Drift)' : '固定日历季度网格 Diff（消除滚动 18M 日历漂移）'}</div>
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>${isEn ? 'Target Quarter' : '目标日历季'}</th>
+                  <th class="num">${isEn ? 'Baseline GW' : '基线 GW'}</th>
+                  <th class="num">${isEn ? 'Current GW' : '当前 GW'}</th>
+                  <th class="num">${isEn ? 'Delta GW' : '净漂移 GW'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${grid.map(g => `
+                  <tr>
+                    <td><strong>${esc(g.quarter)}</strong></td>
+                    <td class="num">${fmt(g.baseItGw, 3)}</td>
+                    <td class="num">${fmt(g.curItGw, 3)}</td>
+                    <td class="num ${g.deltaItGw < -0.1 ? 'neg' : (g.deltaItGw > 0.1 ? 'pos' : '')}"><strong>${fmtSigned(g.deltaItGw, 3, '')}</strong></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${evs.length ? `
+            <div class="sub-label" style="margin-top:10px">${isEn ? 'Campus-Level Schedule Moves' : '单园区里程碑变动'}</div>
+            <div class="v5-event-list">
+              ${evs.map(e => `
+                <div class="v5-event-item">
+                  <span><strong>${esc(e.name)}</strong> <span style="color:var(--ink-3)">(${esc(e.owner)})</span></span>
+                  <span style="display:inline-flex;align-items:center;gap:6px">
+                    <strong class="${e.deltaTargetItMw < 0 ? 'neg' : 'pos'}" style="font-family:var(--font-mono)">${fmtSigned(e.deltaTargetItMw, 0, ' MW')}</strong>
+                    ${kindBadge(e.kind)}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div>
+          <div class="sub-label">${isEn ? 'US Census Construction 2nd Derivative (MoM & Δ3M/3M)' : '美国 Census 土建支出二阶导（MoM 与 Δ3M/3M 加速度）'}</div>
+          <div class="v5-mini-stack">
+            ${mkCensusCard(off, 'Office / IDC Construction')}
+            ${mkCensusCard(pwr, 'Private Power Construction')}
+          </div>
+          <div id="a3-census-accel-chart" class="chart mid-compact" style="margin-top:8px"></div>
+        </div>
+      </div>
+    `;
+
+    const accelChartEl = document.getElementById('a3-census-accel-chart');
+    if (accelChartEl && C && typeof C.renderLineChart === 'function') {
+      const offPts = (off.series || []).slice(-18).filter(p => p.accel3m3mPp != null).map(p => ({ date: p.month, value: p.accel3m3mPp }));
+      const pwrPts = (pwr.series || []).slice(-18).filter(p => p.accel3m3mPp != null).map(p => ({ date: p.month, value: p.accel3m3mPp }));
+      if (offPts.length || pwrPts.length) {
+        C.renderLineChart(accelChartEl, {
+          series: [
+            { name: isEn ? 'PROFCONS Δ3M/3M (pp)' : '办公/IDC 二阶导 Δ3M/3M (pp)', endLabel: 'PROFCONS', color: '#16425b', width: 2.1, points: offPts },
+            { name: isEn ? 'PRPWRCONS Δ3M/3M (pp)' : '电力土建 二阶导 Δ3M/3M (pp)', endLabel: 'PRPWRCONS', color: '#b85d19', width: 2.0, dashed: true, points: pwrPts },
+          ],
+          yTitle: isEn ? 'Y-Axis: 3M/3M Acceleration (pp)' : '纵轴：3M/3M 二阶导加速度 (pp)',
+          meta: { freq: isEn ? 'Monthly · Census' : '月频 · Census', kind: isEn ? 'Measured' : '实测' },
+          endLabels: true,
+          zeroLine: true,
+          suffix: 'pp',
+          decimals: 1,
+        });
+      }
+    }
+  }
+
+  function renderA3FrictionPanel(container, fric) {
+    const isEn = isEnLang();
+    const auto = (fric && fric.autoSummary) || {};
+    const evs = (fric && fric.events) || [];
+    const fricTypeLabel = t => {
+      const mapZh = {
+        grid_queue_milestone: '并网队列里程碑',
+        grid_interconnection_delay: '并网审批延迟',
+        moratorium_zoning: '禁建令/用地审查',
+        community_noise_water: '社区/水电摩擦',
+        power_ppa_cancellation: '购电协议变动',
+      };
+      const mapEn = {
+        grid_queue_milestone: 'Grid Queue Milestone',
+        grid_interconnection_delay: 'Interconnection Delay',
+        moratorium_zoning: 'Moratorium / Zoning',
+        community_noise_water: 'Community / Water',
+        power_ppa_cancellation: 'PPA Cancellation',
+      };
+      return (isEn ? mapEn[t] : mapZh[t]) || t;
+    };
+    const statusLabel = s => {
+      if (s === 'active_delay') return isEn ? 'Active Friction' : '活跃摩擦';
+      if (s === 'resolved') return isEn ? 'Resolved' : '已缓解';
+      return isEn ? 'Monitoring' : '持续跟踪';
+    };
+
+    container.innerHTML = `
+      <div class="v5-panel-head">
+        <div class="chips-row">
+          ${evTierBadgeHtml('partial', isEn)}
+          ${evTierBadgeHtml('manual', isEn)}
+          ${auto.operationalItGw != null ? `<span class="chip accent">${isEn ? 'Operational IT' : '已投产 IT'} ${auto.operationalItGw.toFixed(2)} GW</span>` : ''}
+          ${auto.pipeline18mAddedItGw != null ? `<span class="chip warn">${isEn ? '18M Pipeline' : '18M 待建'} +${auto.pipeline18mAddedItGw.toFixed(2)} GW</span>` : ''}
+          ${auto.powerConstruction3mSeqPct != null ? `<span class="chip">${isEn ? 'Power 3M/3M' : '电力土建 3M/3M'} ${fmtSigned(auto.powerConstruction3mSeqPct, 2)}</span>` : ''}
+          <span class="chip down">${isEn ? `Active Delays: ${fric.activeDelayCount || evs.length}` : `活跃摩擦事件 ${fric.activeDelayCount || evs.length} 起`}</span>
+        </div>
+      </div>
+      <div class="v5-guardrail-banner">
+        <strong>${isEn ? 'Aggregation Guardrail (sumForbidden):' : '口径禁令（严禁加总）：'}</strong>
+        ${esc(isEn ? 'Interconnection queues contain speculative duplicate filings — never sum affectedMwRef across events.' : (fric.sumForbiddenNote || '并网排队含大量重复与投机申报，严禁跨事件加总 affectedMwRef。'))}
+      </div>
+      <div class="events-grid">
+        ${evs.length ? evs.map(ev => `
+          <div class="event-card">
+            <div class="event-card-head">
+              <span><strong>${esc(ev.jurisdiction || '—')}</strong></span>
+              <span style="display:inline-flex;gap:4px;flex-wrap:wrap">
+                <span class="badge observing">${esc(fricTypeLabel(ev.frictionType))}</span>
+                <span class="badge ${ev.status === 'active_delay' ? 'watch' : 'confirmed'}">${esc(statusLabel(ev.status))}</span>
+              </span>
+            </div>
+            <div style="font-size:12px;color:var(--ink);line-height:1.45">${esc(ev.scopeNote || '')}</div>
+            ${ev.sourceExcerpt ? `<div class="event-quote">“${esc(ev.sourceExcerpt)}”</div>` : ''}
+            ${ev.falsificationTrigger ? `<div class="v5-falsif-line"><strong>${isEn ? 'Falsification:' : '证伪条件：'}</strong>${esc(ev.falsificationTrigger)}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink-3)">
+              <span>${esc(ev.eventDate || '')} · ${esc(ev.disclosureTier || '')}</span>
+              ${ev.sourceUrl ? `<a href="${esc(ev.sourceUrl)}" target="_blank" rel="noopener">${isEn ? 'Primary Source ↗' : '一手原文 ↗'}</a>` : ''}
+            </div>
+          </div>
+        `).join('') : `<div class="note-muted">${isEn ? 'No curated physical friction events.' : '暂无物理建设摩擦记录。'}</div>`}
+      </div>
+    `;
+  }
+
+  function renderA4BullwhipPanel(container, bw) {
+    const isEn = isEnLang();
+    const lat = (bw && bw.latest) || {};
+    const qSer = (bw && bw.quarterlySeries) || [];
+    if (!qSer.length && lat.volumeMedianRevYoyPct == null) {
+      container.innerHTML = `<div class="note-muted">${isEn ? 'Bullwhip equipment split data unavailable.' : '暂无扩产设备牛鞭数据。'}</div>`;
+      return;
+    }
+
+    const tone = bw.tone || 'watch';
+    const statusText = isEn ? (bw.statusLabelEn || 'Late-Cycle Catchup') : (bw.statusLabelZh || '设备冲高 · 关注见顶');
+    const formulaNote = isEn ? (bw.formulaNoteEn || '') : (bw.formulaNoteZh || '');
+
+    container.innerHTML = `
+      <div class="v5-panel-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${evTierBadgeHtml('full', isEn)}
+          <span class="stance-state-pill tone-${esc(tone)}">${esc(statusText)}</span>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3)">${esc(bw.latestQuarter || '')}</span>
+        </div>
+        <div class="chips-row" style="margin-top:6px">
+          <span class="chip accent">${isEn ? 'Volume Group YoY' : '存量出货组同比'} ${fmtSigned(lat.volumeMedianRevYoyPct, 1)}</span>
+          <span class="chip warn">${isEn ? 'Equip Median YoY' : '扩产设备中位同比'} ${fmtSigned(lat.equipMedianRevYoyPct, 1)}</span>
+          <span class="chip">WFE ${fmtSigned(lat.wfeMedianRevYoyPct, 1)}</span>
+          <span class="chip up">${isEn ? 'Adv Pkg/Test' : '先进封装测试'} ${fmtSigned(lat.advPkgTestMedianRevYoyPct, 1)}</span>
+          <span class="chip">${isEn ? 'Power/Thermal' : '电力散热'} ${fmtSigned(lat.powerThermalMedianRevYoyPct, 1)}</span>
+          ${lat.rpoCompositeYoyPct != null ? `<span class="chip up">${isEn ? 'Dual RPO (GEV/POWL)' : '双 RPO 合成'} ${fmtSigned(lat.rpoCompositeYoyPct, 1)}</span>` : ''}
+        </div>
+      </div>
+      <div id="chart-a4-bullwhip" class="chart mid-compact"></div>
+      <div class="table-wrap compact-table" style="margin-top:8px">
+        <table>
+          <thead>
+            <tr>
+              <th>${isEn ? 'Supply Chain Bucket' : '产业链分层'}</th>
+              <th>${isEn ? 'SEC Tickers (US-GAAP)' : '美股 SEC 成分'}</th>
+              <th class="num">${isEn ? 'Latest YoY' : '最新季同比'}</th>
+              <th class="hide-sm">${isEn ? 'RPO Policy' : 'RPO 披露口径'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>${isEn ? 'Volume / Shipments' : '存量出货组'}</strong></td>
+              <td style="font-family:var(--font-mono);font-size:11.5px">${esc((bw.volumeGroupTickers || []).join(' / '))} <span style="color:var(--ink-3)">(${isEn ? 'excl. AVGO' : '剔除含软件 AVGO'})</span></td>
+              <td class="num ${signClass(lat.volumeMedianRevYoyPct)}"><strong>${fmtSigned(lat.volumeMedianRevYoyPct, 1)}</strong></td>
+              <td class="hide-sm">${isEn ? 'Consumable demand anchor' : '终端出货基准'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isEn ? 'WFE (Wafer Fab)' : '晶圆制造设备 (WFE)'}</strong></td>
+              <td style="font-family:var(--font-mono);font-size:11.5px">${esc(((bw.equipmentBuckets && bw.equipmentBuckets.wfe) || []).join(' / '))}</td>
+              <td class="num ${signClass(lat.wfeMedianRevYoyPct)}"><strong>${fmtSigned(lat.wfeMedianRevYoyPct, 1)}</strong></td>
+              <td class="hide-sm">${isEn ? 'No GAAP RPO' : '不披露 RPO'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isEn ? 'Adv. Pkg & Test' : '先进封装与测试'}</strong></td>
+              <td style="font-family:var(--font-mono);font-size:11.5px">${esc(((bw.equipmentBuckets && bw.equipmentBuckets.adv_pkg_test) || []).join(' / '))}</td>
+              <td class="num ${signClass(lat.advPkgTestMedianRevYoyPct)}"><strong>${fmtSigned(lat.advPkgTestMedianRevYoyPct, 1)}</strong></td>
+              <td class="hide-sm">${isEn ? 'No GAAP RPO' : '不披露 RPO'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isEn ? 'Power & Thermal' : '电力与散热设备'}</strong></td>
+              <td style="font-family:var(--font-mono);font-size:11.5px">${esc(((bw.equipmentBuckets && bw.equipmentBuckets.power_thermal) || []).join(' / '))}</td>
+              <td class="num ${signClass(lat.powerThermalMedianRevYoyPct)}"><strong>${fmtSigned(lat.powerThermalMedianRevYoyPct, 1)}</strong></td>
+              <td class="hide-sm">GEV ${fmtSigned(lat.gevRpoYoyPct, 1)} · POWL ${fmtSigned(lat.powlRpoYoyPct, 1)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      ${formulaNote ? `<div class="note-muted">${esc(formulaNote)}</div>` : ''}
+    `;
+
+    const chartEl = document.getElementById('chart-a4-bullwhip');
+    if (chartEl && qSer.length) {
+      const quarters = qSer.map(r => r.calendarQuarter);
+      const bullSeries = [
+        { id: 'volume', label: isEn ? 'Volume Group YoY' : '存量出货组同比', color: '#16425b', values: qSer.map(r => r.volumeMedianRevYoyPct) },
+        { id: 'equip', label: isEn ? 'Equipment Median YoY' : '扩产设备中位同比', color: '#b85d19', values: qSer.map(r => r.equipMedianRevYoyPct) },
+        { id: 'adv_pkg', label: isEn ? 'Adv Pkg/Test (ONTO/TER)' : '先进封装测试', color: '#1b5e3f', dashed: true, values: qSer.map(r => r.advPkgTestMedianRevYoyPct) },
+        { id: 'power', label: isEn ? 'Power/Thermal' : '电力散热设备', color: '#5c4d7d', dashed: true, values: qSer.map(r => r.powerThermalMedianRevYoyPct) },
+      ];
+      const vc = v5Charts();
+      if (typeof vc.renderBullwhipChart === 'function') {
+        vc.renderBullwhipChart(chartEl, { quarters, series: bullSeries, unit: '%', zeroLine: true, isEn });
+      } else if (C && typeof C.renderLineChart === 'function') {
+        C.renderLineChart(chartEl, {
+          series: bullSeries.map(s => ({
+            name: s.label,
+            endLabel: s.label,
+            color: s.color,
+            dashed: s.dashed,
+            width: s.dashed ? 1.7 : 2.3,
+            points: quarters.map((q, i) => ({ date: q, value: s.values[i] })).filter(p => p.value != null),
+          })),
+          endLabels: true,
+          suffix: '%',
+          decimals: 1,
+          zeroLine: true,
+        });
+      }
+    }
+  }
+
+  function renderA4MemoryPanel(container, mem) {
+    const isEn = isEnLang();
+    const secH = (mem && mem.secHardAnchors) || {};
+    const ppi = (mem && mem.fredPpiProxy) || {};
+    const snaps = (mem && mem.curatedSpotContractSnapshots) || [];
+    const dirLabel = d => {
+      if (d === 'contract_premium_extreme') return isEn ? 'Extreme Contract Premium' : '合约极端溢价';
+      if (d === 'spot_below_contract_widening') return isEn ? 'Spot Below Contract (Widening)' : '现货倒挂加深';
+      return isEn ? 'Balanced Spread' : '价差趋稳';
+    };
+
+    container.innerHTML = `
+      <div class="v5-panel-head">
+        <div class="chips-row">
+          ${evTierBadgeHtml('full', isEn)}
+          <span class="chip up">MU GAAP GM ${fmt(secH.muLatestGmPct, 2, '', '%')} (${secH.muGmQoqBp != null ? fmtSigned(secH.muGmQoqBp, 0, 'bp') : '—'})</span>
+          <span class="chip accent">MU DIO ${fmt(secH.muDioDays, 1, '', isEn ? 'd' : '天')} (${secH.muDioQoqDays != null ? fmtSigned(secH.muDioQoqDays, 1, isEn ? 'd' : '天') : '—'})</span>
+          <span class="chip">MU Rev YoY ${fmtSigned(secH.muRevYoyPct, 1)}</span>
+          ${evTierBadgeHtml('proxy', isEn)}
+          <span class="chip">${esc(ppi.seriesId || 'PCU334413334413')}: ${ppi.yoyPct != null ? fmtSigned(ppi.yoyPct, 1) : (isEn ? 'Optional PPI Proxy Pending' : '可选 PPI 代理待启用')}</span>
+        </div>
+      </div>
+      <div class="sub-label" style="margin-top:6px">${isEn ? 'Tier-3 Curated Spot vs. Contract Snapshots (No Paid DRAMeXchange Scraping)' : '第三层 · 人工核验现货 vs 合约背离快照（拒绝 DRAMeXchange 反爬/伪造日线）'} ${evTierBadgeHtml('manual', isEn)}</div>
+      <div class="events-grid">
+        ${snaps.length ? snaps.map(s => `
+          <div class="event-card">
+            <div class="event-card-head">
+              <span><strong>${esc(s.memoryType || 'Memory')}</strong> · ${esc(s.asOfDate || '')}</span>
+              <span class="badge ${s.spreadDirection === 'spot_below_contract_widening' ? 'watch' : 'confirmed'}">${esc(dirLabel(s.spreadDirection))}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--ink-2)"><strong>${isEn ? 'Spot:' : '现货层：'}</strong>${esc(s.spotChgNote || '—')}</div>
+            <div style="font-size:11.5px;color:var(--ink)"><strong>${isEn ? 'Contract:' : '合约层：'}</strong>${esc(s.contractChgNote || '—')}</div>
+            ${s.sourceExcerpt ? `<div class="event-quote">“${esc(s.sourceExcerpt)}”</div>` : ''}
+            ${s.falsificationTrigger ? `<div class="v5-falsif-line"><strong>${isEn ? 'Falsification:' : '证伪条件：'}</strong>${esc(s.falsificationTrigger)}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink-3)">
+              <span>${esc(s.disclosureTier || '')}</span>
+              ${s.sourceUrl ? `<a href="${esc(s.sourceUrl)}" target="_blank" rel="noopener">${isEn ? 'Primary Source ↗' : '一手原文 ↗'}</a>` : ''}
+            </div>
+          </div>
+        `).join('') : `<div class="note-muted">${isEn ? 'No curated spot-contract snapshots yet.' : '暂无存储现货-合约快照记录。'}</div>`}
+      </div>
+    `;
   }
 
   // ── Layer 2B: Line B (B1 5-Card Desk, B2 Basis/Term, B3 Avail, B4/B5 Hyperscaler) ─
@@ -1588,6 +1994,7 @@
         pillsEl.innerHTML = [
           `<span class="chip accent"><abbr class="term" data-tip="固定跟踪同一组头部专业算力云，单日抓取缺口最多沿用3天内报价，避免样本进出导致指数跳变">头部云固定面板 (${(g.members || []).length}家 · ≤3天沿用)</abbr></span>`,
           sb != null ? `<span class="chip ${sbCls}"><abbr class="term" data-tip="真实大单成交指数 (Ornn OCPI) ÷ 头部云公开挂牌中位价 − 1；负值说明大单真实成交价低于公开挂牌价">实成交折溢价</abbr>: ${fmtSigned(sb, 1)}</span>` : '',
+          g.ornnChange30dPct != null ? `<span class="chip ${g.ornnChange30dPct < -5 ? 'warn' : ''}">Ornn 30D ${fmtSigned(g.ornnChange30dPct, 1)}</span>` : '',
           g.tier1Change90dPct != null ? `<span class="chip">近90天挂牌 ${fmtSigned(g.tier1Change90dPct, 1)}</span>` : '',
         ].filter(Boolean).join('');
       }
@@ -1703,6 +2110,53 @@
         noteEl.textContent = '长周期调查带不受顶部时间窗口截断；比值 >1.0 倍（近贵远便宜）代表按需现货贵于 1 年期长约。';
       }
     }
+
+    // Citadel GPU Term Structure Counter-Check strip (v5)
+    renderB2TermStructureStrip(
+      b2.termStructureCheck || (STORE.summary && STORE.summary.dualHorizon && STORE.summary.dualHorizon.forwardCurveCounterCheck) || null
+    );
+  }
+
+  function renderB2TermStructureStrip(tsCheck) {
+    const slot = document.getElementById('b2-term-structure-slot');
+    if (!slot) return;
+    if (!tsCheck || tsCheck.spotUsdHr == null) {
+      slot.innerHTML = '';
+      return;
+    }
+    const isEn = isEnLang();
+    const tone = tsCheck.tone || 'watch';
+    const statusLbl = isEn ? (tsCheck.statusLabelEn || tsCheck.counterCheckStatus || '') : (tsCheck.statusLabelZh || tsCheck.counterCheckStatus || '');
+    const reading = isEn ? (tsCheck.readingEn || '') : (tsCheck.readingZh || '');
+    const caveat = isEn ? (tsCheck.caveatEn || '') : (tsCheck.caveatZh || '');
+    const resMap = (tsCheck.neocloudReserved && tsCheck.neocloudReserved.byGpu) || {};
+    const gate = (tsCheck.neocloudReserved && tsCheck.neocloudReserved.minProvidersGate) || 3;
+    const gpuOrder = ['B300', 'B200', 'H200', 'H100'];
+
+    const resBadges = gpuOrder.filter(g => resMap[g]).map(g => {
+      const item = resMap[g];
+      if (!item.passesGate || item.reservedMedianUsdHr == null) {
+        return `<span class="v5-ts-gpu gated">${esc(g)} ${isEn ? `n=${item.providerCount || 0} (<${gate} gated)` : `保留价样本 n=${item.providerCount || 0} (<${gate}拦截)`}</span>`;
+      }
+      return `<span class="v5-ts-gpu pass"><strong>${esc(g)}</strong> ${isEn ? '1Y Res.' : '保留价'} $${Number(item.reservedMedianUsdHr).toFixed(2)} vs $${Number(item.spotTier1UsdHr).toFixed(2)} (${fmtSigned(item.backwardationPct, 1)})</span>`;
+    }).join('');
+
+    slot.innerHTML = `
+      <div class="v5-ts-box tone-${esc(tone)}">
+        <div class="v5-ts-head">
+          <span class="v5-ts-title">${isEn ? 'GPU Term Structure Counter-Check (Spot vs. 1Y Forward)' : 'GPU 期限结构反证（现货 vs 1Y 远期合约）'} ${evTierBadgeHtml('partial', isEn)}</span>
+          <span class="stance-state-pill tone-${esc(tone)}" style="font-size:10.5px;padding:1.5px 7px">${esc(statusLbl)}</span>
+        </div>
+        <div class="v5-ts-kpis">
+          <span>${isEn ? 'H100 Spot' : 'H100 现货'} <strong>$${Number(tsCheck.spotUsdHr).toFixed(2)}/h</strong> (${fmtSigned(tsCheck.spot90dChangePct, 1)} 90D)</span>
+          <span>${isEn ? '1Y Contract' : '1Y 合约'} <strong>$${Number(tsCheck.forward1yUsdHr).toFixed(2)}/h</strong> (${fmtSigned(tsCheck.forward90dChangePct, 1)} 90D)</span>
+          <span>${isEn ? 'Backwardation' : '现货溢价'} <strong class="warn">${fmtSigned(tsCheck.backwardationPct, 1)}</strong></span>
+        </div>
+        ${reading ? `<div class="v5-ts-reading">${esc(reading)}</div>` : ''}
+        ${resBadges ? `<div class="v5-ts-res-row">${resBadges}</div>` : ''}
+        ${caveat ? `<div class="v5-ts-caveat">${esc(caveat)}</div>` : ''}
+      </div>
+    `;
   }
 
   function renderB3Availability() {
@@ -1849,9 +2303,20 @@
       }
     }
 
-    // B4b: Cash Flow Stress & D&A Drag
+    // B4b: Cash Flow Stress, D&A Drag & 6th Tab D4 Depreciation Cliff (8Q)
+    const isDaCliff = STATE.b4bMetric === 'depreciationCliff';
     const orclBadgeEl = document.getElementById('b4b-orcl-badge');
-    if (orclBadgeEl && b4.orclStressBadge) {
+    const b4bChart = document.getElementById('b4b-chart');
+    const daCliffPanel = document.getElementById('b4-da-cliff-panel');
+    if (orclBadgeEl) orclBadgeEl.hidden = isDaCliff;
+    if (b4bChart) b4bChart.hidden = isDaCliff;
+    if (daCliffPanel) daCliffPanel.hidden = !isDaCliff;
+
+    if (isDaCliff && daCliffPanel) {
+      renderB4DepreciationCliff(daCliffPanel, b.depreciationCliff || {});
+    }
+
+    if (!isDaCliff && orclBadgeEl && b4.orclStressBadge) {
       const ob = b4.orclStressBadge;
       const b4Sum = b4.big4ExOrclTtm || {};
       const sq = _big4SingleQuarterFcfStats(b4.financials || []);
@@ -1863,8 +2328,7 @@
       ].filter(Boolean).join('');
     }
 
-    const b4bChart = document.getElementById('b4b-chart');
-    if (b4bChart) {
+    if (!isDaCliff && b4bChart) {
       const metric = STATE.b4bMetric;
       const suffix = metric === 'capexToDepreciationRatio' ? 'x' : '%';
       const cos = STATE.b4bIncludeOrcl ? ['Microsoft', 'Amazon', 'Alphabet', 'Meta', 'Oracle'] : ['Microsoft', 'Amazon', 'Alphabet', 'Meta'];
@@ -2029,6 +2493,8 @@
     const leaseNote = document.getElementById('b5-lease-note');
     if (leaseNote) leaseNote.textContent = b4.leaseSumForbiddenNote || '';
 
+    renderB5RoleFlips(b.b5RoleFlips || {});
+
     const evs = b4.officialEvents || b.officialEvents || [];
     const evCnt = document.getElementById('official-events-count');
     if (evCnt) evCnt.textContent = String(evs.length);
@@ -2075,6 +2541,262 @@
         `;
       }).join('');
     }
+  }
+
+  function renderB4DepreciationCliff(container, dc) {
+    const isEn = isEnLang();
+    const groups = (dc && dc.groups) || {};
+    const grpKey = (STATE.b4DaGroup === 'big4ExOrcl' && groups.big4ExOrcl) ? 'big4ExOrcl' : 'big5';
+    const grp = groups[grpKey];
+    if (!grp || !grp.paths) {
+      container.innerHTML = `<div class="note-muted">${isEn ? 'Depreciation cliff projection unavailable.' : '暂无 8 季折旧悬崖推演数据。'}</div>`;
+      return;
+    }
+
+    const pathOrder = ['guidance_plateau', 'flat_latest', 'air_pocket_minus25', 'zero_new_floor', 'reaccel_plus15'].filter(k => grp.paths[k]);
+    const pathKey = grp.paths[STATE.b4DaPath] ? STATE.b4DaPath : (dc.defaultPath || pathOrder[0]);
+    const pathObj = grp.paths[pathKey] || {};
+    const lifeKey = (pathObj.byLifeYears && pathObj.byLifeYears[String(STATE.b4DaLife)]) ? String(STATE.b4DaLife) : String(dc.defaultLifeYears || '5');
+    const activeLife = (pathObj.byLifeYears && pathObj.byLifeYears[lifeKey]) || {};
+    const obsQs = grp.observedQuarters || [];
+    const projQs = activeLife.quarters || [];
+    const assumptions = dc.assumptions || {};
+    const byCo = (dc.byCompany || []).filter(c => grpKey === 'big5' || c.ticker !== 'ORCL');
+    const missing = dc.missingInputCells || [];
+
+    const pathLabel = pKey => {
+      const p = grp.paths[pKey] || {};
+      return isEn ? (p.labelEn || pKey) : (p.labelZh || pKey);
+    };
+
+    container.innerHTML = `
+      <div class="v5-da-controls">
+        <div class="seg-group" id="b4-da-life-tabs" role="group" aria-label="${isEn ? 'Server Useful Life' : '服务器折旧年限'}">
+          ${['3', '4', '5', '6'].map(y => `<button type="button" data-da-life="${y}" class="${lifeKey === y ? 'active' : ''}">${y}Y</button>`).join('')}
+        </div>
+        <select id="b4-da-path-select" class="select-ctrl" aria-label="${isEn ? 'CAPEX Path' : '未来 CAPEX 路径'}">
+          ${pathOrder.map(pk => `<option value="${esc(pk)}" ${pk === pathKey ? 'selected' : ''}>${esc(pathLabel(pk))}</option>`).join('')}
+        </select>
+        <div class="seg-group" id="b4-da-group-tabs" role="group" aria-label="${isEn ? 'Hyperscaler Group' : '云厂口径'}">
+          <button type="button" data-da-group="big5" class="${grpKey === 'big5' ? 'active' : ''}">${isEn ? 'Big-5 (incl. ORCL)' : 'Big-5 含甲骨文'}</button>
+          <button type="button" data-da-group="big4ExOrcl" class="${grpKey === 'big4ExOrcl' ? 'active' : ''}">${isEn ? 'Big-4 (ex-ORCL)' : 'Big-4 不含甲骨文'}</button>
+        </div>
+        ${evTierBadgeHtml('proxy', isEn)}
+      </div>
+
+      <div id="b4-da-kpi-strip" class="chips-row" style="margin:8px 0">
+        <span class="chip accent">${isEn ? `Anchor ${dc.anchorQuarter || '26Q3'} CAPEX/D&A` : `基准季 ${dc.anchorQuarter || '26Q3'} 开支÷折旧`} <strong>${fmt(grp.anchorCapexToDaX, 2, '', '×')}</strong></span>
+        <span class="chip">${isEn ? 'Current TTM D&A' : '现 TTM 折旧'} <strong>${fmt(grp.ttmDaUsdB, 1, '$', 'B')}</strong></span>
+        <span class="chip warn">${isEn ? `FY27 D&A (${lifeKey}Y)` : `FY27 折旧 (${lifeKey}Y)`} <strong>${fmt(activeLife.fy27UsdB, 1, '$', 'B')}</strong></span>
+        <span class="chip down">${isEn ? `FY28 D&A (${lifeKey}Y)` : `FY28 折旧 (${lifeKey}Y)`} <strong>${fmt(activeLife.fy28UsdB, 1, '$', 'B')}</strong> (${fmt(activeLife.fy28VsTtmMultiple, 2, '', '×')} TTM)</span>
+        <span class="chip">${isEn ? '28Q4 Run-Rate' : '28Q4 年化'} <strong>${fmt(activeLife.q28q4AnnualizedUsdB, 1, '$', 'B')}</strong></span>
+      </div>
+
+      <div id="chart-b4-da-cliff" class="chart compact"></div>
+
+      ${byCo.length ? `
+        <div class="table-wrap compact-table" style="margin-top:8px">
+          <table>
+            <thead>
+              <tr>
+                <th>${isEn ? 'Company' : '云巨头'}</th>
+                <th class="num">${isEn ? 'GAAP Life' : '披露年限'}</th>
+                <th class="num">${isEn ? 'TTM CAPEX/D&A' : 'TTM 开支÷折旧'}</th>
+                <th class="num">${isEn ? 'TTM D&A' : '现 TTM 折旧'}</th>
+                <th class="num">${isEn ? `FY28 D&A (${lifeKey}Y)` : `FY28 折旧 (${lifeKey}Y)`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${byCo.map(co => `
+                <tr class="${co.ticker === 'ORCL' ? 'row-amber' : ''}">
+                  <td><strong>${esc(co.ticker)}</strong> <span style="color:var(--ink-3)">${esc(co.company)}</span></td>
+                  <td class="num">${co.disclosedUsefulLifeY != null ? `${Number(co.disclosedUsefulLifeY).toFixed(0)}Y` : '—'}</td>
+                  <td class="num ${co.capexToDaX >= 4 ? 'neg' : ''}"><strong>${fmt(co.capexToDaX, 2, '', '×')}</strong></td>
+                  <td class="num">${fmt(co.ttmDaUsdB, 1, '$', 'B')}</td>
+                  <td class="num"><strong>${fmt(co.fy28DaByLifeUsdB && co.fy28DaByLifeUsdB[lifeKey], 1, '$', 'B')}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : ''}
+
+      <div class="v5-asc-note">
+        <strong>ASC 250-10-45-17：</strong>${esc(isEn ? (assumptions.accountingNoteEn || assumptions.accountingNote || '') : (assumptions.accountingNote || ''))}
+        ${assumptions.shortLivedSourceNote ? ` · ${esc(isEn ? (assumptions.shortLivedSourceNoteEn || assumptions.shortLivedSourceNote) : assumptions.shortLivedSourceNote)}` : ''}
+        ${missing.length ? ` · ${isEn ? `Audited missing cells (${missing.length}, calibrated to latest valid Q):` : `审计缺项 (${missing.length} 格，按最新有效季校准，不静默填零)：`} <code>${esc(missing.join(', '))}</code>` : ''}
+      </div>
+    `;
+
+    // Bind interactive controls inside B4 cliff panel
+    const lifeEl = document.getElementById('b4-da-life-tabs');
+    if (lifeEl) {
+      lifeEl.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-da-life]');
+        if (!btn) return;
+        STATE.b4DaLife = btn.getAttribute('data-da-life');
+        syncStateToUrl();
+        renderB4DepreciationCliff(container, dc);
+        if (I18N && I18N.getLang() === 'en') applyI18n(container);
+      });
+    }
+    const pathSel = document.getElementById('b4-da-path-select');
+    if (pathSel) {
+      pathSel.addEventListener('change', () => {
+        STATE.b4DaPath = pathSel.value;
+        syncStateToUrl();
+        renderB4DepreciationCliff(container, dc);
+        if (I18N && I18N.getLang() === 'en') applyI18n(container);
+      });
+    }
+    const grpEl = document.getElementById('b4-da-group-tabs');
+    if (grpEl) {
+      grpEl.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-da-group]');
+        if (!btn) return;
+        STATE.b4DaGroup = btn.getAttribute('data-da-group');
+        STATE.b4bIncludeOrcl = STATE.b4DaGroup === 'big5';
+        const orclCb = document.getElementById('b4b-include-orcl');
+        if (orclCb) orclCb.checked = STATE.b4bIncludeOrcl;
+        syncStateToUrl();
+        renderB4DepreciationCliff(container, dc);
+        if (I18N && I18N.getLang() === 'en') applyI18n(container);
+      });
+    }
+
+    // Render Depreciation Cliff SVG Chart
+    const chartEl = document.getElementById('chart-b4-da-cliff');
+    if (chartEl && (obsQs.length || projQs.length)) {
+      const obsRecent = obsQs.slice(-6);
+      const quarters = obsRecent.map(q => q.quarter).concat(projQs.map(q => q.quarter));
+      const obsVals = obsRecent.map(q => q.daUsdB != null ? Number((q.daUsdB * 4).toFixed(1)) : null);
+      const lifeColors = { '3': '#9e2a2b', '4': '#b85d19', '5': '#16425b', '6': '#1b5e3f' };
+      const series = ['3', '4', '5', '6']
+        .filter(y => pathObj.byLifeYears && pathObj.byLifeYears[y])
+        .map(y => {
+          const pqs = (pathObj.byLifeYears[y].quarters || []);
+          const fy28 = pathObj.byLifeYears[y].fy28UsdB;
+          return {
+            id: `${y}Y`,
+            label: `${y}Y${fy28 != null ? ` (FY28 $${Math.round(fy28)}B)` : ''}`,
+            color: lifeColors[y],
+            dashed: y !== lifeKey,
+            highlight: y === lifeKey,
+            values: obsVals.concat(pqs.map(q => q.annualizedDaUsdB != null ? Number(q.annualizedDaUsdB) : null)),
+          };
+        });
+
+      const vc = v5Charts();
+      if (typeof vc.renderDepreciationCliffChart === 'function') {
+        vc.renderDepreciationCliffChart(chartEl, {
+          quarters,
+          anchorQuarter: dc.anchorQuarter || '26Q3',
+          series,
+          unit: '$B',
+          isEn,
+        });
+      } else if (C && typeof C.renderLineChart === 'function') {
+        C.renderLineChart(chartEl, {
+          series: series.map(s => ({
+            name: s.label,
+            endLabel: s.id,
+            color: s.color,
+            dashed: s.dashed,
+            width: s.highlight ? 2.6 : 1.5,
+            points: quarters.map((q, i) => ({ date: `20${q.slice(0, 2)}-${q.slice(2)}`, value: s.values[i] })).filter(p => p.value != null),
+          })),
+          yTitle: isEn ? 'Y-Axis: Annualized D&A Run-Rate ($B)' : '纵轴：年化折旧运行率 ($B)',
+          endLabels: true,
+          prefix: '$',
+          suffix: 'B',
+          decimals: 0,
+        });
+      }
+    }
+  }
+
+  function renderB5RoleFlips(rf) {
+    const slot = document.getElementById('b5-role-flips-slot');
+    if (!slot) return;
+    const entities = (rf && rf.entities) || [];
+    if (!entities.length) {
+      slot.innerHTML = '';
+      return;
+    }
+    const isEn = isEnLang();
+    const cnt = rf.countsByState || {};
+    const stateMeta = st => {
+      const map = {
+        buyer: { zh: '净买方', en: 'Net Buyer', cls: 'confirmed' },
+        efficiency_pivot: { zh: '效率转向', en: 'Efficiency Pivot', cls: 'watch' },
+        reallocator_seller: { zh: '转租卖方', en: 'Reallocator / Seller', cls: 'diverge' },
+        sovereign_backstop: { zh: '主权托底', en: 'Sovereign Backstop', cls: 'trend' },
+      };
+      const m = map[st] || { zh: st, en: st, cls: 'observing' };
+      return `<span class="badge ${m.cls}">${isEn ? m.en : m.zh}</span>`;
+    };
+    const groupLbl = g => {
+      if (g === 'four_horsemen') return isEn ? 'Four Horsemen' : '四大算力寡头';
+      if (g === 'frontier_pool') return isEn ? 'Frontier Lab' : '前沿实验室';
+      if (g === 'sovereign_ai') return isEn ? 'Sovereign AI' : '主权 AI';
+      return g || '';
+    };
+
+    slot.innerHTML = `
+      <div class="v5-role-box">
+        <div class="v5-role-head">
+          <div>
+            <div class="sub-label" style="margin-bottom:2px">M2 · ${isEn ? 'Four Horsemen & Sovereign AI Compute Role-Flip Ledger' : '四大算力寡头与主权 AI 角色翻转台账 (Role-Flip Ledger)'} ${evTierBadgeHtml('manual', isEn)}</div>
+            <div class="chips-row" style="margin-top:4px">
+              <span class="chip up">${isEn ? 'Buyer' : '净买方'} ${cnt.buyer ?? 0}</span>
+              <span class="chip warn">${isEn ? 'Efficiency Pivot' : '效率转向'} ${cnt.efficiency_pivot ?? 0}</span>
+              <span class="chip ${cnt.reallocator_seller > 0 ? 'down' : ''}">${isEn ? 'Reallocator / Seller' : '转租卖方'} ${cnt.reallocator_seller ?? 0}</span>
+              <span class="chip accent">${isEn ? 'Sovereign Backstop' : '主权托底'} ${cnt.sovereign_backstop ?? 0}</span>
+            </div>
+          </div>
+        </div>
+        <div class="v5-guardrail-banner" style="margin:8px 0">
+          <strong>${isEn ? 'No Cross-Entity Sum (sumForbidden):' : '严禁跨实体加总：'}</strong>
+          ${esc(isEn ? 'Never sum reference GW/MW across entities due to colo & multi-cloud lease overlap; track per-entity role transitions independently.' : (rf.sumForbiddenNote || '严禁跨实体加总参考 GW/MW（存在 Colo 与多云租约重叠）；仅单实体独立追踪角色状态跃迁。'))}
+        </div>
+        <div class="table-wrap compact-table">
+          <table>
+            <thead>
+              <tr>
+                <th>${isEn ? 'Entity / Group' : '主体 / 阵营'}</th>
+                <th>${isEn ? 'Role State' : '角色状态'}</th>
+                <th class="num hide-sm">${isEn ? 'Epoch IT Share' : 'Epoch 电力占比'}</th>
+                <th>${isEn ? 'Disclosure & Scope' : '披露口径与原话'}</th>
+                <th class="hide-sm">${isEn ? 'Falsification Trigger' : '证伪条件'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${entities.map(e => {
+                const discBadge = e.isMediaVerified
+                  ? `<span class="badge watch">${isEn ? 'Media Verified' : '媒体核实'}</span>`
+                  : `<span class="badge observing">${esc(e.disclosureTier === 'SEC_10Q_10K' ? (isEn ? 'SEC Filing' : 'SEC 财报') : (e.disclosureTier === 'EARNINGS_RELEASE' ? (isEn ? 'Earnings' : '业绩稿') : (isEn ? 'Official IR' : '官方披露')))}</span>`;
+                return `
+                  <tr class="${e.roleState === 'reallocator_seller' ? 'row-amber' : ''}">
+                    <td>
+                      <strong>${esc(e.entity)}</strong> ${e.ticker ? `<code>${esc(e.ticker)}</code>` : ''}
+                      <div style="font-size:10.5px;color:var(--ink-3)">${esc(groupLbl(e.entityGroup))} · ${esc(e.eventDate || '')}</div>
+                    </td>
+                    <td>${stateMeta(e.roleState)}</td>
+                    <td class="num hide-sm">${e.epochOperationalGwSharePct != null ? `${Number(e.epochOperationalGwSharePct).toFixed(1)}%` : '—'}</td>
+                    <td class="wrap-cell">
+                      ${discBadge}
+                      <span style="font-size:11.5px;color:var(--ink)">${esc(e.capacityScopeNote || '')}</span>
+                      ${e.sourceUrl ? ` <a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener">${isEn ? 'Source ↗' : '原文 ↗'}</a>` : ''}
+                    </td>
+                    <td class="hide-sm wrap-cell" style="font-size:11px;color:var(--ink-2)">${esc(e.falsificationTrigger || '—')}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
 
   function renderB6Credit() {
@@ -2186,9 +2908,15 @@
       const pwr = con.power || {};
       const cChips = document.getElementById('b6-construction-chips');
       if (cChips) {
+        const offMom = off.momPct != null ? ` · MoM ${fmtSigned(off.momPct, 2)}` : '';
+        const offAcc = off.accel3m3mPp != null ? ` · Δ3M/3M ${fmtSigned(off.accel3m3mPp, 2, 'pp')}` : '';
+        const pwrMom = pwr.momPct != null ? ` · MoM ${fmtSigned(pwr.momPct, 2)}` : '';
+        const pwrAcc = pwr.accel3m3mPp != null ? ` · Δ3M/3M ${fmtSigned(pwr.accel3m3mPp, 2, 'pp')}` : '';
         cChips.innerHTML = [
-          off.latestUsdB != null ? `<span class="chip accent"><abbr class="term" data-tip="季调折年率（SAAR）：剔除季节波动后按单月折算的全年土建支出规模">办公/数据中心年化</abbr> $${off.latestUsdB.toFixed(1)}B (同比 ${fmtSigned(off.yoyPct, 1)})</span>` : '',
-          pwr.latestUsdB != null ? `<span class="chip">私人电力土建年化 $${pwr.latestUsdB.toFixed(1)}B (同比 ${fmtSigned(pwr.yoyPct, 1)})</span>` : '',
+          off.latestUsdB != null ? `<span class="chip accent"><abbr class="term" data-tip="季调折年率（SAAR）：剔除季节波动后按单月折算的全年土建支出规模">办公/数据中心年化</abbr> $${off.latestUsdB.toFixed(1)}B (同比 ${fmtSigned(off.yoyPct, 1)}${offMom}${offAcc})</span>` : '',
+          (off.decelStreakMonths >= 2) ? `<span class="chip warn">办公/IDC MoM ${off.decelStreakMonths}连降</span>` : '',
+          pwr.latestUsdB != null ? `<span class="chip">私人电力土建年化 $${pwr.latestUsdB.toFixed(1)}B (同比 ${fmtSigned(pwr.yoyPct, 1)}${pwrMom}${pwrAcc})</span>` : '',
+          (pwr.decelStreakMonths >= 2) ? `<span class="chip warn">电力土建 MoM ${pwr.decelStreakMonths}连降</span>` : '',
         ].filter(Boolean).join('');
       }
       const conChartEl = document.getElementById('b6-construction-chart');
@@ -2298,14 +3026,85 @@
   }
 
   function renderC2Matrix() {
+    const isEn = isEnLang();
     const c2 = (STORE.lineC && STORE.lineC.c2Profitability) || {};
     const models = c2.models || [];
     const tableWrap = document.getElementById('c2-table-wrap');
     const chartEl = document.getElementById('c2-chart');
     const tbody = document.querySelector('#c2-matrix-table tbody');
     const anchorsEl = document.getElementById('c2-closed-anchors');
+    const poolMetaEl = document.getElementById('c2-pool-meta');
+    const vintageStripEl = document.getElementById('c2-vintage-strip');
     const hwKey = STATE.c2Hw;
+    const poolMode = STATE.c2PoolMode || 'elastic';
     const gmField = STATE.c2Util === 30 ? 'gm30Pct' : 'gm60Pct';
+    const fpSpec = c2.fixedPoolSpec || {};
+
+    if (poolMetaEl) {
+      if (poolMode === 'elastic') {
+        poolMetaEl.innerHTML = `<span class="v5-meta-txt">${isEn ? `Elastic on-demand utilization: ${STATE.c2Util}%` : `按需弹性口径：${STATE.c2Util}% 利用率`}</span>`;
+      } else if (poolMode === 'fixed') {
+        const effPct = fpSpec.effective24hUtil != null ? (fpSpec.effective24hUtil * 100).toFixed(1) : '36.7';
+        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt">${isEn ? `Diurnal 8h@80% + 16h@15% → ${effPct}% eff. util (owned full COGS)` : `昼夜潮汐 8h@80%+16h@15% → 24h 均效 ${effPct}%（自建全额计入 COGS）`}</span>`;
+      } else if (poolMode === 'reclass') {
+        const alphaPct = fpSpec.defaultRdAbsorbAlpha != null ? Math.round(fpSpec.defaultRdAbsorbAlpha * 100) : 80;
+        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt warn">${isEn ? `${alphaPct}% off-peak idle GPUs shifted to R&D — COGS-to-R&D margin illusion` : `${alphaPct}% 夜间闲卡划转 R&D — 揭示 COGS/R&D 账面毛利幻觉`}</span>`;
+      } else {
+        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt">${isEn ? 'Agentic 24×7: 8h@80% + 16h@50% → 60.0% eff. util (peak-flattening)' : 'Agentic 24×7 削峰填谷：8h@80%+16h@50% → 60.0% 均效'}</span>`;
+      }
+    }
+
+    // 4-Vintage Cannibalization Strip (B300/B200/H200/H100)
+    if (vintageStripEl) {
+      const vc = (STORE.lineB && STORE.lineB.vintageCannibalization) || {};
+      const vList = vc.vintages || [];
+      if (vList.length) {
+        const vChips = vList.map(v => {
+          const isCur = String(v.hwKey || '').toLowerCase() === hwKey;
+          const cls = v.status === 'CANNIBALIZER' ? 'up' : (v.status === 'SQUEEZED_TRANSITION' ? 'warn' : 'down');
+          const lbl = isEn ? (v.statusLabelEn || v.status) : (v.statusLabelZh || v.status);
+          const ownGm = v.medianOwnedGm60Pct != null ? fmtSigned(v.medianOwnedGm60Pct, 1) : '—';
+          const rentGm = v.medianRentalGm60Pct != null ? fmtSigned(v.medianRentalGm60Pct, 1) : '—';
+          return `<button type="button" class="chip ${cls}${isCur ? ' active-vintage' : ''}" data-c2-vintage-hw="${esc(v.hwKey || '')}" title="${esc(lbl)}"><strong>${esc(v.gpu)}</strong> ${isEn ? 'Own' : '自建'} ${ownGm} / ${isEn ? 'Rent' : '租'} ${rentGm} · ${esc(lbl)}</button>`;
+        }).join('');
+        const hopperWarn = (hwKey === 'h200' || hwKey === 'h100')
+          ? `<span class="chip warn">${esc(isEn ? (vc.scopeNoteEn || 'FP4/FP8 frontier MoE inference only; Hopper retains BF16/FP8 training residual value.') : (vc.scopeNote || '仅衡量 FP4/FP8 前沿 MoE 推理；Hopper 在非 FP4 训练/微调仍具残值。'))}</span>`
+          : '';
+        vintageStripEl.innerHTML = vChips + hopperWarn;
+      } else {
+        vintageStripEl.innerHTML = '';
+      }
+    }
+
+    const pickOwnedVal = own => {
+      if (!own) return { val: null, subHtml: '' };
+      if (poolMode === 'fixed') {
+        const v = own.fixedPoolFullGmPct;
+        const delta = (v != null && own.gm60Pct != null) ? (v - own.gm60Pct) : null;
+        return {
+          val: v,
+          subHtml: delta != null ? `<div class="v5-cell-sub">${isEn ? 'vs 60% elastic' : '较60%弹性'} ${fmtSigned(delta, 1, 'pp')}</div>` : '',
+        };
+      }
+      if (poolMode === 'reclass') {
+        const v = own.fixedPoolRdReclassGmPct;
+        const gap = own.cogsRdIllusionGapPp;
+        return {
+          val: v,
+          subHtml: gap != null ? `<div class="v5-cell-sub warn">${isEn ? `Illusion +${Number(gap).toFixed(1)}pp` : `幻觉 +${Number(gap).toFixed(1)}pp`} (${isEn ? 'Full' : '全摊'} ${fmtSigned(own.fixedPoolFullGmPct, 1)})</div>` : '',
+        };
+      }
+      if (poolMode === 'agentic') {
+        const ag = own.agentic_24x7 || {};
+        const v = ag.fixedPoolFullGmPct;
+        const closed = ag.idleGapClosedPp;
+        return {
+          val: v,
+          subHtml: closed != null ? `<div class="v5-cell-sub pos">${isEn ? `Gap narrowed +${Number(closed).toFixed(1)}pp` : `填谷缩差 +${Number(closed).toFixed(1)}pp`}</div>` : '',
+        };
+      }
+      return { val: own[gmField], subHtml: '' };
+    };
 
     if (STATE.c2View === 'table') {
       if (tableWrap) tableWrap.hidden = false;
@@ -2317,11 +3116,16 @@
           const own = hw && hw.owned;
           const rent = hw && hw.rental;
           const pr = m.pricing || {};
+          const ownPick = pickOwnedVal(own);
           const beTxt = own
             ? (own.unprofitableAt100 ? '<span class="neg">&gt;100%</span>' : `${own.breakevenUtilPct.toFixed(1)}%`)
             : '—';
-          const gbHtml = (gb && gb.owned)
-            ? `<div style="margin-top:2px;font-size:10px;color:var(--purple)">GB300 Est. ${fmtSigned(gb.owned[gmField], 1)}</div>`
+          const gbPick = gb && gb.owned ? pickOwnedVal(gb.owned) : null;
+          const gbHtml = (gbPick && gbPick.val != null)
+            ? `<div style="margin-top:2px;font-size:10px;color:var(--purple)">GB300 Est. ${fmtSigned(gbPick.val, 1)}</div>`
+            : '';
+          const rentNoteHtml = (poolMode !== 'elastic' && rent)
+            ? `<div class="v5-cell-sub">${isEn ? 'On-demand (no idle pool)' : '按需租卡无固定闲置'}</div>`
             : '';
           const legacyTag = m.bareSlug === 'deepseek/deepseek-v4.1-flash'
             ? ' <span class="badge observing" title="2026-09 旧版较高定价，现已由 1017 低价版接棒主力流量">旧版定价</span>'
@@ -2334,8 +3138,8 @@
             <tr>
               <td><strong>${esc(m.name.replace(/^[^:]+:\s*/, ''))}</strong> <span class="badge trend">${m.sharePct.toFixed(1)}%</span>${legacyTag}${sharedNote}</td>
               <td class="num hide-sm">${fmtPrice(pr.inputUsdPer1m)} / ${fmtPrice(pr.inputCacheReadUsdPer1m)} / ${fmtPrice(pr.outputUsdPer1m)}</td>
-              <td class="num">${own ? gmPillHtml(own[gmField]) : '<span class="gm-pill na">—</span>'}${gbHtml}</td>
-              <td class="num">${rent ? gmPillHtml(rent[gmField]) : '<span class="gm-pill na">—</span>'}</td>
+              <td class="num">${ownPick.val != null ? gmPillHtml(ownPick.val) : '<span class="gm-pill na">—</span>'}${ownPick.subHtml}${gbHtml}</td>
+              <td class="num">${rent ? gmPillHtml(rent[gmField]) : '<span class="gm-pill na">—</span>'}${rentNoteHtml}</td>
               <td class="num">${beTxt}</td>
               <td class="hide-sm" style="font-size:11px;color:var(--ink-2)">${benchCell}</td>
             </tr>
@@ -2357,20 +3161,34 @@
         seenNames.set(lbl, true);
         return lbl;
       });
-      const series = [
-        { name: `${hwKey.toUpperCase()} 自建毛利%`, color: '#1b5e3f', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned[gmField] : null) },
-        { name: `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
-      ];
+      let series;
+      if (poolMode === 'reclass') {
+        series = [
+          { name: isEn ? `${hwKey.toUpperCase()} Fixed Full COGS%` : `${hwKey.toUpperCase()} 固定池全摊%`, color: '#16425b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolFullGmPct : null) },
+          { name: isEn ? `${hwKey.toUpperCase()} R&D Reclass%` : `${hwKey.toUpperCase()} R&D分摊幻觉%`, color: '#b85d19', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolRdReclassGmPct : null) },
+          { name: isEn ? `${hwKey.toUpperCase()} Rental%` : `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
+        ];
+      } else {
+        const ownLabel = poolMode === 'fixed'
+          ? (isEn ? `${hwKey.toUpperCase()} Fixed Full (36.7%)` : `${hwKey.toUpperCase()} 固定池全摊(36.7%)`)
+          : (poolMode === 'agentic'
+            ? (isEn ? `${hwKey.toUpperCase()} Agentic 24×7 (60%)` : `${hwKey.toUpperCase()} Agentic 24×7(60%)`)
+            : `${hwKey.toUpperCase()} 自建毛利%`);
+        series = [
+          { name: ownLabel, color: '#1b5e3f', values: models.map(m => { const own = m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned; return own ? pickOwnedVal(own).val : null; }) },
+          { name: `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
+        ];
+      }
       if (STATE.c2ShowGb300) {
         series.push({
           name: 'GB300 估算自建毛利%',
           color: '#5c4d7d',
-          values: models.map(m => m.hardware && m.hardware.gb300 && m.hardware.gb300.owned ? m.hardware.gb300.owned[gmField] : null),
+          values: models.map(m => { const own = m.hardware && m.hardware.gb300 && m.hardware.gb300.owned; return own ? pickOwnedVal(own).val : null; }),
         });
       }
       C.renderGroupedBarChart(chartEl, {
         groups, series,
-        yTitle: `纵轴：推理毛利率 (% · ${hwKey.toUpperCase()} @ ${STATE.c2Util}%利用率假设)`,
+        yTitle: `纵轴：推理毛利率 (% · ${hwKey.toUpperCase()} · ${poolMode === 'elastic' ? `${STATE.c2Util}%利用率假设` : poolMode})`,
         ratioFormula: '口径：(API含缓存收入 − 推理算力成本) ÷ API收入',
         meta: { freq: '周榜实测吞吐', kind: '推算' },
         suffix: '%', decimals: 1,
@@ -2530,6 +3348,245 @@
       });
       if (noteEl) noteEl.textContent = `52W 全平台周总 Token 消耗（Top-9 命名 vs Others）；最新周合计 ${lw.totalTokensT ? lw.totalTokensT.toFixed(1) : '—'}T。`;
     }
+
+    // M1 Bennet Waterfall + Caching Parametric Bridge + Ornn Wedge + Implied Spend 4W Momentum
+    renderC3V5Waterfall(c);
+  }
+
+  function renderC3V5Waterfall(lineC) {
+    const slot = document.getElementById('c3-v5-waterfall-slot');
+    if (!slot) return;
+    const wf = (lineC && lineC.c3DeflationWaterfall) || null;
+    const mom = (lineC && lineC.impliedSpendMomentum) || null;
+    if (!wf && !mom) {
+      slot.innerHTML = '';
+      return;
+    }
+    const isEn = isEnLang();
+    const stance = (lineC && lineC.stance) || {};
+
+    // Resolve active waterfall slice for (c3WfWeight, c3WfWindow)
+    const wMode = STATE.c3WfWeight || 'volume';
+    const wWin = STATE.c3WfWindow || '52W';
+    const winKeyLc = wWin === '8W' ? '8w' : '52w';
+    let slice = null;
+    if (wf) {
+      if (wMode === 'expenditure') {
+        slice = (wf.expenditureWeighted && wf.expenditureWeighted[winKeyLc]) || (wf.windows && wf.windows[wWin]);
+      } else if (wMode === 'closed') {
+        slice = (wf.closedSourceOnly && wf.closedSourceOnly[winKeyLc]) || (wf.windows && wf.windows[wWin]);
+      } else {
+        slice = (wf.windows && wf.windows[wWin]) || (wf.volumeWeighted && wf.volumeWeighted[winKeyLc]);
+      }
+    }
+
+    const driverSummary = isEn ? (stance.deflationDriverSummaryEn || stance.deflationDriverSummary || '') : (stance.deflationDriverSummary || '');
+    const cacheBridge = (wf && wf.cachingBridgeLatest) || {};
+    const cacheScenarios = cacheBridge.scenarios || [];
+    const ornnWedge = (wf && wf.realizedWedgeOrnn) || {};
+    const ornnLabs = ornnWedge.labs || [];
+
+    const momHtml = mom && mom.latest4wSpendUsdM != null ? `
+      <div class="v5-momentum-strip">
+        <div class="v5-momentum-top">
+          <span class="sub-label" style="margin:0">${isEn ? 'Implied Spend 4W Momentum (OpenRouter 4:1 Listed Vol × Price)' : 'C3 隐含支出 4W 动量（OpenRouter 4:1 挂牌量×价）'} ${evTierBadgeHtml('proxy', isEn)}</span>
+          <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)">${esc(mom.asOfWeek || '')}</span>
+        </div>
+        <div class="chips-row" style="margin:6px 0 4px">
+          <span class="chip accent">${isEn ? 'Latest 4W Spend' : '近4周估算支出'} <strong>$${Number(mom.latest4wSpendUsdM).toFixed(1)}M</strong></span>
+          <span class="chip ${mom.change4wPct >= 0 ? 'up' : 'down'}">${isEn ? '4W QoQ' : '4W 环比'} <strong>${fmtSigned(mom.change4wPct, 1)}</strong></span>
+          <span class="chip up">${isEn ? 'Vol Contrib.' : '量贡献'} ${fmtSigned(mom.volumeContributionPp, 1, 'pp')}</span>
+          <span class="chip ${mom.priceContributionPp < 0 ? 'warn' : 'up'}">${isEn ? 'Price Contrib.' : '价贡献'} ${fmtSigned(mom.priceContributionPp, 1, 'pp')}</span>
+          <span class="chip">${isEn ? '12W QoQ' : '12W 环比'} ${fmtSigned(mom.change12wPct, 1)}</span>
+        </div>
+        <div class="v5-ts-caveat">${esc(isEn ? (mom.caveatEn || mom.caveat || '') : (mom.caveat || ''))}</div>
+      </div>
+    ` : '';
+
+    const stepsRaw = (slice && slice.steps) || [];
+    const sc4to1 = cacheScenarios.find(s => s.ioRatio === '4:1') || cacheScenarios[0];
+    const wfSteps = [];
+    if (slice && slice.startBlendedUsdPer1m != null) {
+      wfSteps.push({
+        label: isEn ? `Start (${slice.startDate || ''})` : `起点 (${slice.startDate || ''})`,
+        value: Number(slice.startBlendedUsdPer1m),
+        type: 'start',
+      });
+      stepsRaw.forEach(s => {
+        wfSteps.push({
+          label: isEn ? (s.labelEn || s.label) : (s.label || s.labelEn),
+          value: Number(s.deltaUsd),
+          type: 'delta',
+          note: s.shareOfDropPct != null ? `${Number(s.shareOfDropPct).toFixed(1)}%` : '',
+        });
+      });
+      wfSteps.push({
+        label: isEn ? `End Listed (${slice.endDate || ''})` : `终点挂牌 (${slice.endDate || ''})`,
+        value: Number(slice.endBlendedUsdPer1m),
+        type: 'end',
+      });
+      if (wMode === 'volume' && sc4to1 && sc4to1.effUsd != null) {
+        wfSteps.push({
+          label: isEn ? `Cache ${sc4to1.cacheHitPct}% (4:1)` : `缓存${sc4to1.cacheHitPct}%参量`,
+          value: Number(sc4to1.effUsd),
+          type: 'bridge',
+          badge: isEn ? 'Proxy' : '推算',
+          note: sc4to1.deltaPct != null ? `${Number(sc4to1.deltaPct).toFixed(1)}%` : '',
+        });
+      }
+    }
+
+    slot.innerHTML = `
+      ${momHtml}
+      ${wf ? `
+        <div class="v5-wf-box">
+          <div class="v5-wf-head">
+            <div>
+              <div class="sub-label" style="margin-bottom:3px">M1 · ${isEn ? 'Chained Exact Bennet Token Deflation Waterfall' : 'Token 三因子通缩归因瀑布（链式精确 Bennet 无残差分解）'} ${evTierBadgeHtml('full', isEn)}</div>
+              <div style="font-size:12px;color:var(--ink-2)">${esc(driverSummary)}</div>
+            </div>
+            <div class="v5-wf-ctrls">
+              <div class="seg-group" id="c3-wf-weight-tabs">
+                <button type="button" data-wf-weight="volume" class="${wMode === 'volume' ? 'active' : ''}">${isEn ? 'Vol-Weighted' : '用量加权'}</button>
+                <button type="button" data-wf-weight="expenditure" class="${wMode === 'expenditure' ? 'active' : ''}">${isEn ? 'Spend-Weighted' : '支出加权'}</button>
+                <button type="button" data-wf-weight="closed" class="${wMode === 'closed' ? 'active' : ''}">${isEn ? 'Closed-Only' : '纯闭源子集'}</button>
+              </div>
+              <div class="seg-group" id="c3-wf-win-tabs">
+                <button type="button" data-wf-win="52W" class="${wWin === '52W' ? 'active' : ''}">52W</button>
+                ${wMode === 'volume' ? `<button type="button" data-wf-win="90D" class="${wWin === '90D' ? 'active' : ''}">90D</button>` : ''}
+                <button type="button" data-wf-win="8W" class="${wWin === '8W' ? 'active' : ''}">8W</button>
+              </div>
+            </div>
+          </div>
+
+          ${slice ? `
+            <div class="chips-row" style="margin:8px 0 4px">
+              <span class="chip accent">${isEn ? 'Blended Listed' : '加权挂牌均价'} $${Number(slice.startBlendedUsdPer1m).toFixed(2)} → $${Number(slice.endBlendedUsdPer1m).toFixed(2)}/1M (${fmtSigned(slice.totalDeltaPct, 1)})</span>
+              ${slice.openWeightSharePpChange != null ? `<span class="chip">${isEn ? 'Open-Weight Share Δ' : '开源权重占比变动'} ${fmtSigned(slice.openWeightSharePpChange, 1, 'pp')}</span>` : ''}
+              ${slice.truncationWeeksCount ? `<span class="chip warn">${isEn ? `Others truncation weeks: ${slice.truncationWeeksCount}` : `Others 截断周 ${slice.truncationWeeksCount} 周`}</span>` : ''}
+            </div>
+          ` : ''}
+
+          <div id="chart-c3-waterfall" class="chart mid-compact"></div>
+
+          <div class="v5-two-col" style="margin-top:10px">
+            <div class="v5-mini-card v5-bridge-dashed">
+              <div class="v5-mini-head">
+                <span class="v5-mini-title">${isEn ? 'Caching Parametric Bridge (Isolated)' : '缓存降价参量桥（虚线隔离）'}</span>
+                ${evTierBadgeHtml('proxy', isEn)}
+              </div>
+              <div class="table-wrap compact-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>${isEn ? 'I:O & Cache Hit' : '读写比 · 命中率'}</th>
+                      <th class="num">${isEn ? 'Listed' : '挂牌价'}</th>
+                      <th class="num">${isEn ? 'Effective' : '折后价'}</th>
+                      <th class="num">${isEn ? 'Impact' : '降幅'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${cacheScenarios.map(sc => `
+                      <tr>
+                        <td><strong>${esc(sc.ioRatio)}</strong> · ${sc.cacheHitPct}% hit</td>
+                        <td class="num">$${Number(sc.listUsd).toFixed(3)}</td>
+                        <td class="num"><strong>$${Number(sc.effUsd).toFixed(3)}</strong></td>
+                        <td class="num pos"><strong>${fmtSigned(sc.deltaPct, 1)}</strong></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="v5-mini-foot">${esc(isEn ? (cacheBridge.caveatEn || cacheBridge.caveat || '') : (cacheBridge.caveat || ''))}</div>
+            </div>
+
+            <div class="v5-mini-card">
+              <div class="v5-mini-head">
+                <span class="v5-mini-title">${isEn ? `Ornn OTPI Realized Wedge (${ornnWedge.asOfDate || ''})` : `Ornn OTPI 实成交隐含折价楔 (${ornnWedge.asOfDate || ''})`}</span>
+                ${evTierBadgeHtml('partial', isEn)}
+              </div>
+              <div class="table-wrap compact-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>${isEn ? 'Lab' : '厂商'}</th>
+                      <th class="num">OTPI</th>
+                      <th class="num">${isEn ? '4:1 List' : '旗舰挂牌'}</th>
+                      <th class="num">${isEn ? 'Wedge' : '隐含折价'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${ornnLabs.map(l => `
+                      <tr>
+                        <td><strong>${esc(String(l.lab || '').toUpperCase())}</strong></td>
+                        <td class="num">$${Number(l.otpiUsd).toFixed(3)}</td>
+                        <td class="num">$${Number(l.flagship4to1ListUsd).toFixed(2)}</td>
+                        <td class="num warn"><strong>${fmtSigned(l.impliedDiscountPct, 1)}</strong></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="v5-mini-foot">${esc(isEn ? 'Blends cache hits, smaller-model routing mix & enterprise volume discounts.' : (ornnWedge.note || '含缓存命中、小模型组合与企业承诺折扣三重混合因素。'))}</div>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    // Wire waterfall sub-controls
+    const wTabs = document.getElementById('c3-wf-weight-tabs');
+    if (wTabs) {
+      wTabs.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-wf-weight]');
+        if (!btn) return;
+        STATE.c3WfWeight = btn.getAttribute('data-wf-weight');
+        if (STATE.c3WfWeight !== 'volume' && STATE.c3WfWindow === '90D') STATE.c3WfWindow = '52W';
+        syncStateToUrl();
+        renderC3V5Waterfall(lineC);
+        if (I18N && I18N.getLang() === 'en') applyI18n(slot);
+      });
+    }
+    const winTabs = document.getElementById('c3-wf-win-tabs');
+    if (winTabs) {
+      winTabs.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-wf-win]');
+        if (!btn) return;
+        STATE.c3WfWindow = btn.getAttribute('data-wf-win');
+        syncStateToUrl();
+        renderC3V5Waterfall(lineC);
+        if (I18N && I18N.getLang() === 'en') applyI18n(slot);
+      });
+    }
+
+    // Render waterfall chart
+    const wfChartEl = document.getElementById('chart-c3-waterfall');
+    if (wfChartEl && wfSteps.length) {
+      const vc = v5Charts();
+      const footerNote = isEn
+        ? `Chained exact Bennet decomposition (residual ≈ 0 · ${slice.weeksCount || 0}W)`
+        : `周度链式精确 Bennet 分解（无残差 · 覆盖 ${slice.weeksCount || 0} 周）`;
+      if (typeof vc.renderWaterfallChart === 'function') {
+        vc.renderWaterfallChart(wfChartEl, { steps: wfSteps, unit: '$', decimals: 2, isEn, footerNote });
+      } else {
+        wfChartEl.innerHTML = `
+          <div class="table-wrap compact-table">
+            <table>
+              <thead><tr><th>${isEn ? 'Component' : '归因项'}</th><th class="num">${isEn ? 'USD / 1M' : '美元 / 百万'}</th><th class="num">${isEn ? 'Share / Note' : '占比 / 备注'}</th></tr></thead>
+              <tbody>
+                ${wfSteps.map(st => `
+                  <tr>
+                    <td><strong>${esc(st.label)}</strong> ${st.badge ? `<span class="badge watch">${esc(st.badge)}</span>` : ''}</td>
+                    <td class="num">${st.type === 'delta' ? fmtSigned(st.value, 3, '') : fmt(st.value, 3, '$')}</td>
+                    <td class="num">${esc(st.note || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
   }
 
   function renderC4aRevisionsBasket() {
@@ -2588,6 +3645,59 @@
       }
       renderModelBasketChart();
     }
+
+    renderC4VcTide(c.c4dVcFundingTide || null);
+  }
+
+  function renderC4VcTide(vc) {
+    const slot = document.getElementById('c4-vc-tide-slot');
+    if (!slot) return;
+    const qs = (vc && vc.quarters) || [];
+    if (!qs.length) {
+      slot.innerHTML = '';
+      return;
+    }
+    const isEn = isEnLang();
+    const warnText = isEn ? (vc.nonRevenueWarningEn || vc.nonRevenueWarning || '') : (vc.nonRevenueWarning || '');
+    const basisLbl = b => b === 'half_year' ? (isEn ? 'Half-Year' : '半年口径') : (isEn ? 'Quarterly' : '单季口径');
+
+    slot.innerHTML = `
+      <div class="v5-vc-box">
+        <div class="v5-mini-head" style="margin-bottom:6px">
+          <span class="sub-label" style="margin:0">M4 · ${isEn ? 'AI Primary VC Funding Tide (Non-Revenue Reference)' : 'AI 一级市场 VC 融资潮汐参照（非收入）'}</span>
+          ${evTierBadgeHtml('manual', isEn)}
+        </div>
+        <div class="v5-nonrev-warning">
+          <strong>${isEn ? 'NON-REVENUE WARNING:' : '非收入警示：'}</strong>
+          ${esc(warnText)}
+        </div>
+        <div class="table-wrap compact-table">
+          <table>
+            <thead>
+              <tr>
+                <th>${isEn ? 'Period' : '期间'}</th>
+                <th class="num">${isEn ? 'AI VC ($B)' : 'AI 融资 ($B)'}</th>
+                <th class="num">${isEn ? 'AI Share' : '占全 VC%'}</th>
+                <th class="num">${isEn ? 'vs. OR Ann.' : 'vs 路由年化'}</th>
+                <th class="hide-sm">${isEn ? 'Source' : '一手源'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${qs.map(q => `
+                <tr>
+                  <td><strong>${esc(q.quarter)}</strong> <span class="badge observing">${esc(basisLbl(q.periodBasis))}</span></td>
+                  <td class="num"><strong>${fmt(q.aiVcUsdB, 1, '$', 'B')}</strong> <span style="color:var(--ink-3)">/ ${fmt(q.totalVcUsdB, 0, '$', 'B')}</span></td>
+                  <td class="num warn"><strong>${fmt(q.aiShareOfTotalVcPct, 1, '', '%')}</strong></td>
+                  <td class="num">${q.aiVcVsOpenrouterAnnualizedRatio != null ? `${Number(q.aiVcVsOpenrouterAnnualizedRatio).toFixed(1)}×` : '—'}</td>
+                  <td class="hide-sm">${q.sourceUrl ? `<a href="${esc(q.sourceUrl)}" target="_blank" rel="noopener">${isEn ? 'Report ↗' : '公报 ↗'}</a>` : '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="v5-mini-foot">${isEn ? `Reference OpenRouter annualized spend mid: $${Number(vc.openrouterAnnualizedMidUsdB || 0).toFixed(2)}B · Half-year & quarterly figures must NOT be summed.` : `对照 OpenRouter 年化中位支出 $${Number(vc.openrouterAnnualizedMidUsdB || 0).toFixed(2)}B · 半年与单季严禁叠加汇总。`}</div>
+      </div>
+    `;
   }
 
   function renderModelBasketChart() {
@@ -2865,6 +3975,127 @@
       window.MonitorStory.renderSeesawSimulator(fullSeesaw, STORE);
       fullSeesaw.dataset.mounted = '1';
     }
+
+    renderSandboxScarcityMatrix(sb.scarcityTransferMatrix || null);
+    renderSandboxEarningsScorecard(sb.earningsFalsificationScorecard || null);
+  }
+
+  function renderSandboxScarcityMatrix(stm) {
+    const host = document.getElementById('sandbox-scarcity-matrix');
+    if (!host) return;
+    const pairs = (stm && stm.pairs) || [];
+    if (!pairs.length) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const isEn = isEnLang();
+    const policy = isEn ? (stm.noMarketPricePolicyEn || stm.noMarketPricePolicy || '') : (stm.noMarketPricePolicy || '');
+
+    host.innerHTML = `
+      <div class="card-head wrap-head">
+        <div>
+          <h3>S1 · ${isEn ? '5-Pair Input-Output Scarcity Transfer Matrix' : '五组上下游「投入-产出稀缺溢价转移矩阵」'}</h3>
+          <p class="card-sub">${esc(policy)}</p>
+        </div>
+        <div class="ctrl-row">
+          <span class="badge confirmed">${isEn ? 'Zero Equity Prices · Zero P/E' : '零股价 · 零PE · 纯基本面价差'}</span>
+        </div>
+      </div>
+      <div class="table-wrap compact-table">
+        <table id="s1-scarcity-table">
+          <thead>
+            <tr>
+              <th>${isEn ? 'Pair (Upstream → Downstream)' : '传导配对（上游卖水人 → 下游买单方）'}</th>
+              <th>${isEn ? 'Upstream Reading' : '上游读数'}</th>
+              <th>${isEn ? 'Downstream Reading' : '下游读数'}</th>
+              <th class="num">${isEn ? 'Spread' : '稀缺价差'}</th>
+              <th>${isEn ? 'Transfer Status' : '转移状态'}</th>
+              <th class="hide-sm">${isEn ? 'Tier' : '证据级'}</th>
+              <th class="hide-sm">${isEn ? 'Watch / Verify' : '拐点判据'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pairs.map(p => {
+              const upLbl = isEn ? (p.upstreamLabelEn || p.upstreamLabel) : (p.upstreamLabel || p.upstreamLabelEn);
+              const dnLbl = isEn ? (p.downstreamLabelEn || p.downstreamLabel) : (p.downstreamLabel || p.downstreamLabelEn);
+              const stLbl = isEn ? (p.statusLabelEn || p.statusLabel) : (p.statusLabel || p.statusLabelEn);
+              const tone = p.tone || 'watch';
+              return `
+                <tr>
+                  <td class="wrap-cell">
+                    <div><strong style="font-family:var(--font-mono)">${esc(p.id)}</strong> · <strong>${esc(upLbl)}</strong></div>
+                    <div style="font-size:11px;color:var(--ink-3)">→ ${esc(dnLbl)}</div>
+                  </td>
+                  <td style="font-family:var(--font-mono);font-size:11.5px">${esc(p.upstreamReading || '—')}</td>
+                  <td style="font-family:var(--font-mono);font-size:11.5px">${esc(p.downstreamReading || '—')}</td>
+                  <td class="num" style="font-family:var(--font-mono)"><strong>${esc(p.spreadReading || '—')}</strong></td>
+                  <td><span class="stance-state-pill tone-${esc(tone)}" style="font-size:10.5px;padding:1.5px 7px">${esc(stLbl)}</span></td>
+                  <td class="hide-sm">${evTierBadgeHtml(p.evidenceBadge, isEn)}</td>
+                  <td class="hide-sm wrap-cell" style="font-size:11px;color:var(--ink-2)">
+                    <span>${esc(p.watchFor || '')}</span>
+                    ${p.targetAnchor ? ` <button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(p.targetAnchor)}">${isEn ? 'Inspect →' : '核查 →'}</button>` : ''}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderSandboxEarningsScorecard(sc) {
+    const host = document.getElementById('sandbox-earnings-scorecard');
+    if (!host) return;
+    const items = (sc && sc.items) || [];
+    if (!items.length) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const isEn = isEnLang();
+    const counts = sc.summaryCounts || {};
+
+    host.innerHTML = `
+      <div class="card-head wrap-head">
+        <div>
+          <h3>S4 · ${isEn ? '8-Item Quarterly Earnings Falsification Scorecard (Q1–Q8)' : '财报季 8 项确定性证伪计分板 (Q1–Q8)'}</h3>
+          <p class="card-sub">${isEn ? `As of ${sc.asOfDate || 'latest'} · Deterministic hard-threshold rules across CAPEX, FCF, cloud backlog, depreciation, oligopoly flips, silicon GM, power orders & credit.` : `截至 ${sc.asOfDate || '最新'} · 零主观确定性硬判据，逐项检验资本周期核心假设是否成立或触发证伪。`}</p>
+        </div>
+        <div class="chips-row">
+          <span class="chip up">${isEn ? 'Intact' : '未证伪'} <strong>${counts.intact ?? 0}</strong></span>
+          <span class="chip warn">${isEn ? 'Watch' : '预警'} <strong>${counts.watch ?? 0}</strong></span>
+          <span class="chip down">${isEn ? 'Falsified' : '触发证伪'} <strong>${counts.falsified ?? 0}</strong></span>
+          ${counts.pending > 0 ? `<span class="chip">${isEn ? 'Pending' : '待激活'} <strong>${counts.pending}</strong></span>` : ''}
+        </div>
+      </div>
+      <div class="v5-scorecard-grid" id="s4-scorecard-grid">
+        ${items.map(it => {
+          const title = isEn ? (it.titleEn || it.title) : (it.title || it.titleEn);
+          const stLbl = isEn ? (it.statusLabelEn || it.status) : (it.statusLabelZh || it.status);
+          const reading = isEn ? (it.readingEn || it.reading) : (it.reading || it.readingEn);
+          const tone = it.tone || (it.status === 'falsified' ? 'danger' : (it.status === 'intact' ? 'positive' : (it.status === 'watch' ? 'watch' : 'neutral')));
+          return `
+            <div class="v5-sc-tile tone-${esc(tone)}" data-scorecard-id="${esc(it.id)}">
+              <div class="v5-sc-top">
+                <span class="v5-sc-id"><strong>${esc(it.id)}</strong> · ${esc(title)}</span>
+                <span style="display:inline-flex;align-items:center;gap:4px">
+                  ${evTierBadgeHtml(it.evidenceBadge, isEn)}
+                  <span class="stance-state-pill tone-${esc(tone)}" style="font-size:10.5px;padding:1px 7px">${esc(stLbl)}</span>
+                </span>
+              </div>
+              <div class="v5-sc-reading">${esc(reading || '—')}</div>
+              <div class="v5-sc-rules">
+                <div><span class="pos">${isEn ? 'Intact:' : '未证伪：'}</span> ${esc(it.ruleIntact || '—')}</div>
+                <div><span class="neg">${isEn ? 'Falsified:' : '证伪线：'}</span> ${esc(it.ruleFalsified || '—')}</div>
+              </div>
+              ${it.targetAnchor ? `<div class="v5-sc-foot"><button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(it.targetAnchor)}">${isEn ? 'Verify Underlying →' : '直达底层验证 →'}</button></div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
   }
 
   function isFullModeTarget(id) {
@@ -2876,7 +4107,14 @@
       || clean === 'sandbox'
       || clean === 'landscape'
       || clean === 'full-seesaw-card'
-      || clean.startsWith('section-');
+      || clean.startsWith('section-')
+      || clean.startsWith('sandbox-')
+      || clean.startsWith('a3-')
+      || clean.startsWith('a4-')
+      || clean.startsWith('b4-')
+      || clean.startsWith('b5-')
+      || clean.startsWith('c3-')
+      || clean.startsWith('c4-');
   }
 
   let syncNavSpy = null;
@@ -3030,6 +4268,20 @@
         renderB1Desk();
         return;
       }
+
+      // C2 4-Vintage quick-switch chip click
+      const vintBtn = e.target.closest('#c2-vintage-strip button[data-c2-vintage-hw]');
+      if (vintBtn) {
+        const hw = vintBtn.getAttribute('data-c2-vintage-hw');
+        if (['b300', 'b200', 'h200', 'h100'].includes(hw)) {
+          STATE.c2Hw = hw;
+          syncControlsFromState();
+          syncStateToUrl();
+          renderC2Matrix();
+          if (I18N && I18N.getLang() === 'en') applyI18n(document.getElementById('section-c2'));
+        }
+        return;
+      }
     });
 
     // Global window & events
@@ -3040,8 +4292,9 @@
     // Line A controls
     bindSeg('a1-metric-toggle', 'data-metric', v => { STATE.a1Metric = v; renderLineA(); });
     bindSeg('a2-unit-toggle', 'data-unit', v => { STATE.a2Unit = v; renderLineA(); });
-    bindSeg('a3-mode-toggle', 'data-mode', v => { STATE.a3Mode = v; renderLineA(); });
-    bindSeg('a4-tab-toggle', 'data-tab', v => { STATE.a4Tab = v; renderLineA(); });
+    bindSeg('a3-mode-toggle', 'data-mode', v => { STATE.a3Mode = v; STATE.a3View = 'pipeline'; syncControlsFromState(); renderLineA(); });
+    bindSeg('a3-view-tabs', 'data-a3-view', v => { STATE.a3View = v; syncStateToUrl(); renderLineA(); });
+    bindSeg('a4-tab-toggle', 'data-tab', v => { STATE.a4Tab = v; syncStateToUrl(); renderLineA(); });
     bindSeg('a5-mode-toggle', 'data-mode', v => { STATE.a5Mode = v; renderLineA(); });
 
     // Line B controls
@@ -3056,7 +4309,12 @@
     bindSeg('b4a-mode-tabs', 'data-mode', v => { STATE.b4aMode = v; renderB4B5Hyperscaler(); });
     bindSeg('b4b-metric-tabs', 'data-metric', v => { STATE.b4bMetric = v; syncStateToUrl(); renderB4B5Hyperscaler(); });
     const orclCb = document.getElementById('b4b-include-orcl');
-    if (orclCb) orclCb.addEventListener('change', () => { STATE.b4bIncludeOrcl = orclCb.checked; syncStateToUrl(); renderB4B5Hyperscaler(); });
+    if (orclCb) orclCb.addEventListener('change', () => {
+      STATE.b4bIncludeOrcl = orclCb.checked;
+      STATE.b4DaGroup = STATE.b4bIncludeOrcl ? 'big5' : 'big4ExOrcl';
+      syncStateToUrl();
+      renderB4B5Hyperscaler();
+    });
     bindSeg('b6-right-tabs', 'data-tab', v => { STATE.b6RightTab = v; syncStateToUrl(); renderB6Credit(); });
 
     // Line C controls
@@ -3064,8 +4322,9 @@
     bindSeg('c1-window-tabs', 'data-win', v => { STATE.c1Window = v; renderC1Scissors(); });
     bindSeg('c1-scale-tabs', 'data-scale', v => { STATE.c1Scale = v; renderC1Scissors(); });
     bindSeg('c2-view-tabs', 'data-view', v => { STATE.c2View = v; renderC2Matrix(); });
-    bindSeg('c2-util-tabs', 'data-util', v => { STATE.c2Util = Number(v); syncStateToUrl(); renderC2Matrix(); });
+    bindSeg('c2-util-tabs', 'data-util', v => { STATE.c2Util = Number(v); STATE.c2PoolMode = 'elastic'; syncControlsFromState(); syncStateToUrl(); renderC2Matrix(); });
     bindSeg('c2-hw-tabs', 'data-hw', v => { STATE.c2Hw = v; syncStateToUrl(); renderC2Matrix(); });
+    bindSeg('c2-pool-tabs', 'data-pool', v => { STATE.c2PoolMode = v; syncStateToUrl(); renderC2Matrix(); });
     const gbCb = document.getElementById('c2-gb300-toggle');
     if (gbCb) gbCb.addEventListener('change', () => { STATE.c2ShowGb300 = gbCb.checked; renderC2Matrix(); });
     bindSeg('c3-view-tabs', 'data-view', v => { STATE.c3View = v; renderC3SpendBarbell(); });
@@ -3345,19 +4604,47 @@
     const b1m = params.get('b1m');
     if (['on-demand', 'spot'].includes(b1m)) STATE.b1Mode = b1m;
     if (params.get('b1h') === '1') STATE.b1ShowHistory = true;
+    const a3v = params.get('a3v');
+    if (['pipeline', 'drift', 'friction'].includes(a3v)) STATE.a3View = a3v;
+    const a4t = params.get('a4t');
+    if (['inventory', 'equipment', 'bullwhip', 'memory'].includes(a4t)) STATE.a4Tab = a4t;
     const b4m = params.get('b4m');
-    if (['econFcfMarginPct', 'capexToOcfPct', 'capexToRevenuePct', 'depreciationToRevenuePct', 'capexToDepreciationRatio'].includes(b4m)) {
+    if (['econFcfMarginPct', 'capexToOcfPct', 'capexToRevenuePct', 'depreciationToRevenuePct', 'capexToDepreciationRatio', 'depreciationCliff'].includes(b4m)) {
       STATE.b4bMetric = b4m;
     }
-    if (params.get('orcl') === '1') STATE.b4bIncludeOrcl = true;
+    const daLife = params.get('da_life');
+    if (['3', '4', '5', '6'].includes(daLife)) STATE.b4DaLife = daLife;
+    const daPath = params.get('da_path');
+    if (['guidance_plateau', 'flat_latest', 'air_pocket_minus25', 'zero_new_floor', 'reaccel_plus15'].includes(daPath)) STATE.b4DaPath = daPath;
+    if (params.get('orcl') === '1') {
+      STATE.b4bIncludeOrcl = true;
+      STATE.b4DaGroup = 'big5';
+    }
+    const daGrp = params.get('da_grp');
+    if (['big5', 'big4ExOrcl'].includes(daGrp)) {
+      STATE.b4DaGroup = daGrp;
+      STATE.b4bIncludeOrcl = daGrp === 'big5';
+    } else if (STATE.b4bMetric === 'depreciationCliff' && params.get('orcl') == null) {
+      STATE.b4DaGroup = 'big5';
+      STATE.b4bIncludeOrcl = true;
+    }
     const b6t = params.get('b6t');
     if (['debt', 'construction'].includes(b6t)) STATE.b6RightTab = b6t;
     const c1v = params.get('c1v');
     if (['scissors', 'labs'].includes(c1v)) STATE.c1View = c1v;
     const c2hw = params.get('c2hw');
-    if (['b300', 'b200'].includes(c2hw)) STATE.c2Hw = c2hw;
+    if (['b300', 'b200', 'h200', 'h100'].includes(c2hw)) STATE.c2Hw = c2hw;
     const c2u = params.get('c2u');
-    if (['60', '30'].includes(c2u)) STATE.c2Util = Number(c2u);
+    if (['60', '30'].includes(c2u)) {
+      STATE.c2Util = Number(c2u);
+      STATE.c2PoolMode = 'elastic';
+    } else if (['elastic', 'fixed', 'reclass', 'agentic'].includes(c2u)) {
+      STATE.c2PoolMode = c2u;
+    }
+    const c3w = params.get('c3w');
+    if (['volume', 'expenditure', 'closed'].includes(c3w)) STATE.c3WfWeight = c3w;
+    const c3win = params.get('c3win');
+    if (['52W', '8W', '90D'].includes(c3win)) STATE.c3WfWindow = c3win;
     const c4b = params.get('c4b');
     if (['all', 'cloud_ai', 'saas_ai', 'lab_arr', 'eco_proxy'].includes(c4b)) STATE.c4bFilter = c4b;
     const sbScale = params.get('sbs');
@@ -3387,6 +4674,8 @@
     };
     syncSeg('window-presets', 'data-days', STATE.windowDays);
     syncSeg('lang-toggle', 'data-lang', STATE.lang || (I18N ? I18N.getLang() : 'zh'));
+    syncSeg('a3-view-tabs', 'data-a3-view', STATE.a3View);
+    syncSeg('a4-tab-toggle', 'data-tab', STATE.a4Tab);
     syncSeg('b1-mode-tabs', 'data-mode', STATE.b1Mode);
     syncSeg('b1-view-tabs', 'data-view', STATE.b1View);
     syncSeg('b4b-metric-tabs', 'data-metric', STATE.b4bMetric);
@@ -3394,12 +4683,15 @@
     syncSeg('c1-view-tabs', 'data-view', STATE.c1View);
     syncSeg('c2-hw-tabs', 'data-hw', STATE.c2Hw);
     syncSeg('c2-util-tabs', 'data-util', STATE.c2Util);
+    syncSeg('c2-pool-tabs', 'data-pool', STATE.c2PoolMode);
     syncSeg('c4b-filter-tabs', 'data-cat', STATE.c4bFilter);
     syncSeg('sandbox-scale-tabs', 'data-scale', STATE.sandboxScale);
     const histCb = document.getElementById('b1-show-history');
     if (histCb) histCb.checked = Boolean(STATE.b1ShowHistory);
     const orclCb = document.getElementById('b4b-include-orcl');
-    if (orclCb) orclCb.checked = Boolean(STATE.b4bIncludeOrcl);
+    if (orclCb) orclCb.checked = STATE.b4bMetric === 'depreciationCliff'
+      ? (STATE.b4DaGroup === 'big5')
+      : Boolean(STATE.b4bIncludeOrcl);
   }
 
   function syncStateToUrl() {
@@ -3410,16 +4702,27 @@
       const curLang = STATE.lang || (I18N ? I18N.getLang() : 'zh');
       if (curLang === 'en') p.set('lang', 'en');
       if (STATE.windowDays !== DEFAULT_STATE_SNAPSHOT.windowDays) p.set('w', String(STATE.windowDays));
+      if (STATE.a3View !== DEFAULT_STATE_SNAPSHOT.a3View) p.set('a3v', STATE.a3View);
+      if (STATE.a4Tab !== DEFAULT_STATE_SNAPSHOT.a4Tab) p.set('a4t', STATE.a4Tab);
       if (STATE.b1Gpu !== DEFAULT_STATE_SNAPSHOT.b1Gpu) p.set('b1', STATE.b1Gpu);
       if (STATE.b1View !== DEFAULT_STATE_SNAPSHOT.b1View) p.set('b1v', STATE.b1View);
       if (STATE.b1Mode !== DEFAULT_STATE_SNAPSHOT.b1Mode) p.set('b1m', STATE.b1Mode);
       if (STATE.b1ShowHistory) p.set('b1h', '1');
       if (STATE.b4bMetric !== DEFAULT_STATE_SNAPSHOT.b4bMetric) p.set('b4m', STATE.b4bMetric);
+      if (STATE.b4DaLife !== DEFAULT_STATE_SNAPSHOT.b4DaLife) p.set('da_life', STATE.b4DaLife);
+      if (STATE.b4DaPath !== DEFAULT_STATE_SNAPSHOT.b4DaPath) p.set('da_path', STATE.b4DaPath);
+      if (STATE.b4DaGroup !== DEFAULT_STATE_SNAPSHOT.b4DaGroup) p.set('da_grp', STATE.b4DaGroup);
       if (STATE.b4bIncludeOrcl) p.set('orcl', '1');
       if (STATE.b6RightTab !== DEFAULT_STATE_SNAPSHOT.b6RightTab) p.set('b6t', STATE.b6RightTab);
       if (STATE.c1View !== DEFAULT_STATE_SNAPSHOT.c1View) p.set('c1v', STATE.c1View);
       if (STATE.c2Hw !== DEFAULT_STATE_SNAPSHOT.c2Hw) p.set('c2hw', STATE.c2Hw);
-      if (STATE.c2Util !== DEFAULT_STATE_SNAPSHOT.c2Util) p.set('c2u', String(STATE.c2Util));
+      if (STATE.c2PoolMode !== DEFAULT_STATE_SNAPSHOT.c2PoolMode) {
+        p.set('c2u', STATE.c2PoolMode);
+      } else if (STATE.c2Util !== DEFAULT_STATE_SNAPSHOT.c2Util) {
+        p.set('c2u', String(STATE.c2Util));
+      }
+      if (STATE.c3WfWeight !== DEFAULT_STATE_SNAPSHOT.c3WfWeight) p.set('c3w', STATE.c3WfWeight);
+      if (STATE.c3WfWindow !== DEFAULT_STATE_SNAPSHOT.c3WfWindow) p.set('c3win', STATE.c3WfWindow);
       if (STATE.c4bFilter !== DEFAULT_STATE_SNAPSHOT.c4bFilter) p.set('c4b', STATE.c4bFilter);
       if (STATE.sandboxScale !== DEFAULT_STATE_SNAPSHOT.sandboxScale) p.set('sbs', STATE.sandboxScale);
       const defaultSb = SANDBOX_PRESETS.scissors.join(',');
@@ -3471,13 +4774,15 @@
         `<span class="chip up">完整实测 ${sum.fullCount || 0}</span>`,
         `<span class="chip warn">部分覆盖 ${sum.partialCount || 0}</span>`,
         `<span class="chip">代理推断 ${sum.proxyCount || 0}</span>`,
+        `<span class="chip manual-chip">人工核验 ${sum.manualCount || 0}</span>`,
         `<span class="chip">采集器 ${sum.healthyCollectors || 0}/${sum.totalCollectors || 0} 就绪</span>`,
         `<span class="chip">主动拒源 ${sum.rejectedCount || 0} 项</span>`,
-      ].join('');
+        cov.registryVersion ? `<span class="chip">清单 ${esc(cov.registryVersion)}</span>` : '',
+      ].filter(Boolean).join('');
     }
 
     if (STATE.coverageTab === 'indicators') {
-      const statusLabel = s => s === 'full' ? '完整实测' : (s === 'partial' ? '部分覆盖' : '代理推断');
+      const statusLabel = s => s === 'full' ? '完整实测' : (s === 'partial' ? '部分覆盖' : (s === 'manual' ? '人工核验' : '代理推断'));
       const inds = cov.indicators || [];
       bodyEl.innerHTML = inds.map(ind => `
         <div class="cov-item">

@@ -15,7 +15,7 @@ __STYLES__
       <div class="brand-mark" aria-hidden="true"></div>
       <div>
         <div class="brand-title">AI Compute Economics Monitor</div>
-        <div class="brand-sub">二级市场算力宏观与产业链周期监测器 · v4</div>
+        <div class="brand-sub">二级市场算力宏观与产业链周期监测器 · v5</div>
       </div>
     </div>
     <nav class="nav-links nav-story-only" aria-label="故事简报五幕导航">
@@ -167,16 +167,27 @@ __STYLES__
         <div class="card-head wrap-head">
           <div>
             <h3>A3 · Epoch AI 101 座前沿 AI 园区供电</h3>
-            <p class="card-sub">追踪已投产 IT 电力与未来 18 个月未折价待建管线（MW/GW 级并网节奏）。</p>
+            <p class="card-sub">追踪已投产 IT 电力、未来 18 个月待建管线、D2 并网漂移与土建二阶导及 S3 物理建设摩擦。</p>
           </div>
           <div class="seg-group" id="a3-mode-toggle">
             <button type="button" data-mode="cumulative" class="active">累计投产 vs 18个月待建</button>
             <button type="button" data-mode="delta">季度新增供电 GW</button>
           </div>
         </div>
-        <div id="a3-scope-pill" class="chips-row"></div>
-        <div id="a3-dc-chart" class="chart mid-compact"></div>
-        <div id="a3-owners-strip" class="owners-strip"></div>
+        <div class="ctrl-bar v5-subtab-bar">
+          <div class="seg-group" id="a3-view-tabs" role="tablist" aria-label="A3 视图切换">
+            <button type="button" data-a3-view="pipeline" class="active">园区供电管线</button>
+            <button type="button" data-a3-view="drift">D2 并网漂移与土建二阶导</button>
+            <button type="button" data-a3-view="friction">S3 物理建设摩擦</button>
+          </div>
+        </div>
+        <div id="a3-pipeline-panel">
+          <div id="a3-scope-pill" class="chips-row"></div>
+          <div id="a3-dc-chart" class="chart mid-compact"></div>
+          <div id="a3-owners-strip" class="owners-strip"></div>
+        </div>
+        <div id="a3-drift-panel" class="v5-panel" hidden></div>
+        <div id="a3-friction-panel" class="v5-panel" hidden></div>
       </article>
     </div>
 
@@ -191,11 +202,15 @@ __STYLES__
           <div class="seg-group" id="a4-tab-toggle">
             <button type="button" data-tab="inventory" class="active">库存与毛利体检</button>
             <button type="button" data-tab="equipment">电力 vs 半导体设备</button>
+            <button type="button" data-tab="bullwhip">D3 扩产设备牛鞭</button>
+            <button type="button" data-tab="memory">S2 存储现货-合约核验</button>
           </div>
         </div>
         <div id="a4-rpo-chips" class="chips-row"></div>
         <div id="a4-chart" class="chart mid-compact"></div>
         <div id="a4-body"></div>
+        <div id="a4-bullwhip-panel" class="v5-panel" hidden></div>
+        <div id="a4-memory-panel" class="v5-panel" hidden></div>
       </article>
 
       <article class="card" id="section-a5">
@@ -295,6 +310,7 @@ __STYLES__
         <div id="b2-pills" class="chips-row"></div>
         <div id="b2-chart" class="chart compact"></div>
         <div class="note-muted" id="b2-note"></div>
+        <div id="b2-term-structure-slot" class="v5-inline-strip"></div>
       </article>
 
       <article class="card" id="section-b3">
@@ -353,10 +369,12 @@ __STYLES__
             <button type="button" data-metric="capexToRevenuePct">开支÷营收%</button>
             <button type="button" data-metric="depreciationToRevenuePct">折旧÷营收%</button>
             <button type="button" data-metric="capexToDepreciationRatio">开支÷折旧</button>
+            <button type="button" data-metric="depreciationCliff">折旧悬崖 (8Q)</button>
           </div>
         </div>
         <div id="b4b-orcl-badge" class="chips-row"></div>
         <div id="b4b-chart" class="chart compact"></div>
+        <div id="b4-da-cliff-panel" class="v5-panel" hidden></div>
       </article>
     </div>
 
@@ -384,6 +402,7 @@ __STYLES__
         </table>
       </div>
       <div class="note-muted" id="b5-lease-note"></div>
+      <div id="b5-role-flips-slot" class="v5-section-slot"></div>
 
       <details class="trace-details">
         <summary>展开季度官方表态与服务器折旧年限追踪（<span id="official-events-count">0</span> 条）</summary>
@@ -517,12 +536,24 @@ __STYLES__
           <div class="seg-group" id="c2-hw-tabs">
             <button type="button" data-hw="b300" class="active">B300</button>
             <button type="button" data-hw="b200">B200</button>
+            <button type="button" data-hw="h200">H200</button>
+            <button type="button" data-hw="h100">H100</button>
           </div>
           <label class="toggle-chip" data-tip="叠加 GB300 NVL72 整机柜估算自建成本（$5.15/小时）">
             <input type="checkbox" id="c2-gb300-toggle">
             <span>叠加 GB300 估算</span>
           </label>
         </div>
+        <div class="ctrl-bar v5-c2-pool-bar">
+          <div class="seg-group" id="c2-pool-tabs" role="group" aria-label="M3 固定池成本口径">
+            <button type="button" data-pool="elastic" class="active">按需弹性</button>
+            <button type="button" data-pool="fixed">固定池全摊</button>
+            <button type="button" data-pool="reclass">R&amp;D分摊幻觉</button>
+            <button type="button" data-pool="agentic">Agentic 24×7</button>
+          </div>
+          <div id="c2-pool-meta" class="v5-inline-meta"></div>
+        </div>
+        <div id="c2-vintage-strip" class="chips-row"></div>
         <div id="c2-table-wrap" class="table-wrap">
           <table id="c2-matrix-table">
             <thead>
@@ -567,6 +598,7 @@ __STYLES__
         <div id="c3-barbell-box" hidden></div>
         <div id="c3-chart" class="chart compact"></div>
         <div class="note-muted" id="c3-note"></div>
+        <div id="c3-v5-waterfall-slot" class="v5-section-slot"></div>
       </article>
 
       <article class="card" id="section-c4">
@@ -603,6 +635,7 @@ __STYLES__
           <div id="model-basket-chart" class="chart compact"></div>
           <div class="note-muted" id="model-basket-note"></div>
         </div>
+        <div id="c4-vc-tide-slot" class="v5-section-slot"></div>
       </article>
     </div>
 
@@ -684,6 +717,10 @@ __STYLES__
       <div id="sandbox-chart" class="chart"></div>
       <div class="note-muted" id="sandbox-note"></div>
     </article>
+
+    <!-- v5 Cross-Line Structural Panels: S1 5-Pair Scarcity Matrix & S4 8-Item Falsification Scorecard -->
+    <article class="card card-primary v5-editorial-panel" id="sandbox-scarcity-matrix"></article>
+    <article class="card card-primary v5-editorial-panel" id="sandbox-earnings-scorecard"></article>
   </section>
 </main>
 

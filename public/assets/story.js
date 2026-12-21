@@ -461,12 +461,190 @@
       </div>`;
   }
 
+  function isEnLang() {
+    return Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 0. PUBLIC API: renderDualHorizonCompass(macroEl, beforeEl, store)
+  //    D1 Dual-Horizon Compass Strip (<= 48px collapsed, 2x4 expanded drawer)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function renderDualHorizonCompass(macroEl, beforeEl, store) {
+    if (!macroEl || !store) return null;
+    const dh = store.summary && store.summary.dualHorizon;
+    const existing = macroEl.querySelector('.horizon-compass-strip');
+    if (existing) existing.remove();
+    if (!dh) return null;
+
+    const en = isEnLang();
+    const sh = dh.shortHorizon || {};
+    const lh = dh.longHorizon || {};
+    const fc = dh.forwardCurveCounterCheck || {};
+
+    const shScore = num(sh.score, 0);
+    const shMax = num(sh.maxScore, 4);
+    const lhScore = num(lh.score, 0);
+    const lhMax = num(lh.maxScore, 4);
+
+    const shScoreStr = `${shScore > 0 ? '+' : ''}${shScore}/${shMax}`;
+    const lhScoreStr = `${lhScore > 0 ? '+' : ''}${lhScore}/${lhMax}`;
+
+    const shWord = en
+      ? (sh.state === 'TIGHT_EXPANDING' ? 'Tight' : (sh.state === 'SOFTENING' ? 'Soft' : 'Mixed'))
+      : (sh.state === 'TIGHT_EXPANDING' ? '偏紧' : (sh.state === 'SOFTENING' ? '走弱' : '中性'));
+    const lhWord = en
+      ? (lh.state === 'EXPANSIVE' ? 'Expansive' : (lh.state === 'STRAINED' ? 'Strained' : 'Cautious'))
+      : (lh.state === 'EXPANSIVE' ? '扩张' : (lh.state === 'STRAINED' ? '承压' : '谨慎'));
+
+    const shTone = shScore >= 2 ? 'tight' : (shScore <= -2 ? 'danger' : 'watch');
+    const lhTone = lhScore >= 2 ? 'positive' : (lhScore <= -2 ? 'danger' : 'watch');
+    const regTone = dh.tone || 'danger';
+
+    const regimeShort = en
+      ? (dh.regimeLabelEn || 'Dissonant · Air-Pocket Watch')
+      : (dh.regime === 'DISSONANT_AIR_POCKET_WATCH' ? '久期失调 · 防气穴' : (dh.regimeLabelZh || '双期限罗盘'));
+
+    const backwPct = num(fc.backwardationPct, null);
+    const fwdTagText = backwPct != null
+      ? (en
+        ? `1Y Backw. ${backwPct >= 0 ? '+' : ''}${backwPct.toFixed(1)}%`
+        : `1Y贴水 ${backwPct >= 0 ? '+' : ''}${backwPct.toFixed(1)}%`)
+      : '';
+
+    const shSignals = Array.isArray(sh.signals) ? sh.signals : [];
+    const lhSignals = Array.isArray(lh.signals) ? lh.signals : [];
+    const totalSigCount = shSignals.length + lhSignals.length;
+    const expandTxt = en ? `${totalSigCount || 8} signals ▾` : `展开${totalSigCount || 8}项依据 ▾`;
+    const collapseTxt = en ? 'Hide signals ▴' : '收起依据 ▴';
+
+    const renderSignalList = sigs => sigs.map(sig => {
+      const sc = num(sig.score, 0);
+      const dotCls = sc > 0 ? 'st-pos' : (sc < 0 ? 'st-neg' : 'st-zero');
+      const scTxt = sc > 0 ? '+1' : String(sc);
+      const title = en ? (sig.labelEn || sig.labelZh || sig.id) : (sig.labelZh || sig.id);
+      const reading = en ? (sig.readingEn || sig.reading || '—') : (sig.reading || '—');
+      const anchor = sig.anchor || 'overview';
+      return `
+        <button type="button" class="hc-signal-row" data-scroll-target="${esc(anchor)}" data-hc-signal="${esc(sig.id || '')}">
+          <span class="hc-dot ${dotCls}" aria-hidden="true"></span>
+          <span class="hc-sig-main">
+            <span class="hc-sig-top">
+              <span class="hc-sig-title">${esc(title)}</span>
+              <span class="hc-sig-score ${dotCls}">${esc(scTxt)}</span>
+            </span>
+            <span class="hc-sig-reading">${esc(reading)}</span>
+          </span>
+        </button>`;
+    }).join('');
+
+    // Build honest Neocloud reserved n>=3 gate readout
+    const neoRes = fc.neocloudReserved || {};
+    const neoByGpu = neoRes.byGpu || {};
+    const neoGateMin = num(neoRes.minProvidersGate, 3);
+    const neoPassParts = [];
+    const neoFailParts = [];
+    ['B300', 'B200', 'H200', 'H100'].forEach(g => {
+      const row = neoByGpu[g];
+      if (!row) return;
+      if (row.passesGate && num(row.reservedMedianUsdHr, null) != null) {
+        neoPassParts.push(`${g} $${Number(row.reservedMedianUsdHr).toFixed(2)} (n=${row.providerCount})`);
+      } else {
+        neoFailParts.push(`${g} n=${row.providerCount ?? 0}<${neoGateMin}`);
+      }
+    });
+    const neoGateSummary = (neoPassParts.length || neoFailParts.length)
+      ? (en
+        ? `Neocloud Reserved (n≥${neoGateMin} gate): ${neoPassParts.length ? neoPassParts.join(' · ') : 'none passed'}${neoFailParts.length ? ` | Gated: ${neoFailParts.join(', ')}` : ''}`
+        : `Neocloud 保留价（n≥${neoGateMin} 供应商门禁）：${neoPassParts.length ? neoPassParts.join(' · ') : '暂无达标'}${neoFailParts.length ? ` ｜ 样本不足已屏蔽：${neoFailParts.join('、')}` : ''}`)
+      : '';
+
+    const spotUsd = num(fc.spotUsdHr, null);
+    const fwd1yUsd = num(fc.forward1yUsdHr, null);
+    const fwd90d = num(fc.forward90dChangePct, null);
+    const spot90d = num(fc.spot90dChangePct, null);
+    const fwdReadout = en
+      ? (fc.readingEn || (spotUsd != null && fwd1yUsd != null
+        ? `SemiAnalysis H100 1Y $${fwd1yUsd.toFixed(2)}/h vs. Live OD $${spotUsd.toFixed(2)}/h (${backwPct != null ? `+${backwPct.toFixed(1)}%` : '—'} backwardation).`
+        : ''))
+      : (fc.readingZh || (spotUsd != null && fwd1yUsd != null
+        ? `SemiAnalysis H100 1Y合约 $${fwd1yUsd.toFixed(2)}/h vs 实时按需 $${spotUsd.toFixed(2)}/h（贴水 ${backwPct != null ? `+${backwPct.toFixed(1)}%` : '—'}）。`
+        : ''));
+
+    const strip = document.createElement('div');
+    strip.className = `horizon-compass-strip tone-${esc(regTone)}`;
+    strip.setAttribute('data-horizon-compass', 'true');
+    strip.innerHTML = `
+      <div class="hc-bar">
+        <div class="hc-left">
+          <span class="hc-kicker">${en ? 'DUAL-HORIZON' : '双期限罗盘'}</span>
+          <span class="hc-pill hc-short tone-${esc(shTone)}" data-hc-short>${esc(en ? `Short 0-2Q ${shScoreStr} ${shWord}` : `0-2Q ${shScoreStr} ${shWord}`)}</span>
+          <span class="hc-regime tone-${esc(regTone)}" data-hc-regime>${esc(regimeShort)}</span>
+          <span class="hc-pill hc-long tone-${esc(lhTone)}" data-hc-long>${esc(en ? `Long 3-8Q ${lhScoreStr} ${lhWord}` : `3-8Q ${lhScoreStr} ${lhWord}`)}</span>
+          ${fwdTagText ? `<span class="hc-fwd-tag" data-hc-fwd-tag title="${esc(fwdReadout)}">${esc(fwdTagText)}</span>` : ''}
+        </div>
+        <button type="button" class="hc-toggle-btn" data-hc-toggle aria-expanded="false">${esc(expandTxt)}</button>
+      </div>
+      <div class="hc-drawer" data-hc-drawer hidden>
+        <div class="hc-headline">${esc(en ? (dh.headlineEn || '') : (dh.headlineZh || ''))}</div>
+        <div class="hc-grid">
+          <div class="hc-col">
+            <div class="hc-col-head">
+              <span class="hc-col-title">${en ? 'Short Horizon · 0–2Q Execution' : '短期执行轴 · 0–2Q 现货与交付'}</span>
+              <span class="hc-pill tone-${esc(shTone)}">${esc(`${shScoreStr} ${en ? (sh.labelEn || shWord) : (sh.labelZh || shWord)}`)}</span>
+            </div>
+            <div class="hc-signal-list">${renderSignalList(shSignals)}</div>
+          </div>
+          <div class="hc-col">
+            <div class="hc-col-head">
+              <span class="hc-col-title">${en ? 'Long Horizon · 3–8Q Capital Cycle' : '长期资本轴 · 3–8Q 现金与折旧'}</span>
+              <span class="hc-pill tone-${esc(lhTone)}">${esc(`${lhScoreStr} ${en ? (lh.labelEn || lhWord) : (lh.labelZh || lhWord)}`)}</span>
+            </div>
+            <div class="hc-signal-list">${renderSignalList(lhSignals)}</div>
+          </div>
+        </div>
+        ${fwdReadout ? `
+          <div class="hc-fwd-callout" data-hc-fwd-callout>
+            <div class="hc-fwd-top">
+              <span class="hc-fwd-title">${en ? 'Forward Curve Counter-Check (SemiAnalysis H100 1Y vs. Live OD)' : '远期曲线反证校验（SemiAnalysis H100 1Y 合约 vs 实时现货）'}</span>
+              <span class="hc-fwd-pill tone-${esc(fc.tone || 'watch')}">${esc(en ? (fc.statusLabelEn || 'Forward Check') : (fc.statusLabelZh || '远期校验'))}</span>
+            </div>
+            <div class="hc-fwd-body">
+              ${esc(fwdReadout)}${spotUsd != null && fwd1yUsd != null ? ` <strong>(${en ? '1Y' : '1年长约'} $${fwd1yUsd.toFixed(2)} vs ${en ? 'OD' : '现货'} $${spotUsd.toFixed(2)}${spot90d != null && fwd90d != null ? ` · 90D ${fmtSigned(spot90d, 1)} vs ${fmtSigned(fwd90d, 1)}` : ''})</strong>` : ''}
+            </div>
+            ${neoGateSummary ? `<div class="hc-fwd-gate">${esc(neoGateSummary)}</div>` : ''}
+          </div>` : ''}
+      </div>`;
+
+    const toggleBtn = strip.querySelector('[data-hc-toggle]');
+    const drawer = strip.querySelector('[data-hc-drawer]');
+    if (toggleBtn && drawer) {
+      toggleBtn.addEventListener('click', () => {
+        const isOpen = !drawer.hidden;
+        drawer.hidden = isOpen;
+        toggleBtn.setAttribute('aria-expanded', String(!isOpen));
+        toggleBtn.textContent = isOpen ? expandTxt : collapseTxt;
+        strip.classList.toggle('is-open', !isOpen);
+      });
+    }
+
+    if (beforeEl && beforeEl.parentElement === macroEl) {
+      macroEl.insertBefore(strip, beforeEl);
+    } else {
+      macroEl.prepend(strip);
+    }
+    return strip;
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. PUBLIC API: renderPipelineHero(container, store, callbacks)
   // ═══════════════════════════════════════════════════════════════════════════
 
   function renderPipelineHero(container, store, callbacks) {
     if (!container || !store) return;
+    if (container.parentElement) {
+      renderDualHorizonCompass(container.parentElement, container, store);
+    }
     const cb = callbacks || {};
     const demand = extractDemand(store);
     const supply = extractSupply(store);
@@ -976,7 +1154,17 @@
             <span class="story-anchor-tag">白话翻译</span>
             <span>${s4AnchorHtml}</span>
           </div>
+          <div class="story-fp-bar">
+            <span class="story-fp-label">${en ? 'Owned-Cluster Cost Lens:' : '自建算力池口径：'}</span>
+            <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 4 Fixed-Pool Economics Toggle' : 'Scene 4 固定池成本口径切换'}" data-s4-fp-toggle>
+              <button type="button" class="story-fp-btn active" data-fp-mode="elastic">${en ? 'Default (60%)' : '默认对比 (60%)'}</button>
+              <button type="button" class="story-fp-btn" data-fp-mode="fixed_full">${en ? 'Fixed Pool Full (36.7%)' : '固定池全摊 (36.7%)'}</button>
+              <button type="button" class="story-fp-btn" data-fp-mode="rd_reclass">${en ? 'R&D Reclass Illusion' : 'R&D分摊幻觉'}</button>
+              <button type="button" class="story-fp-btn" data-fp-mode="agentic_24x7">${en ? 'Agentic 24×7 (60%)' : 'Agentic 24×7 (60%)'}</button>
+            </div>
+          </div>
           <div class="story-chart-box ledger" data-story-chart="scene4-ledger"></div>
+          <div class="story-fp-callout" data-s4-fp-callout></div>
           <div class="story-barbell-strip">
             <div class="story-barbell-col">
               <div class="story-barbell-hdr">
@@ -1229,36 +1417,178 @@
       });
     }
 
-    // ── Mount Scene 4 Chart: Per-$1 Token Profit/Loss Ledger Bars ──
+    // ── Mount Scene 4 Chart: Per-$1 Token Profit/Loss Ledger Bars + M3 Fixed-Pool Toggle ──
     const s4El = container.querySelector('[data-story-chart="scene4-ledger"]');
+    const s4CalloutEl = container.querySelector('[data-s4-fp-callout]');
+    const s4FpBtns = container.querySelectorAll('[data-s4-fp-toggle] [data-fp-mode]');
     if (s4El) {
-      const ledgerRows = app.models
+      const fpModels = app.models
         .map(m => {
           const hw = (m.hardware && (m.hardware.b300 || m.hardware.b200)) || null;
           if (!hw || !hw.owned || !hw.rental) return null;
           const ownedPct = num(hw.owned.gm60Pct, null);
           const rentalPct = num(hw.rental.gm60Pct, null);
           if (ownedPct == null || rentalPct == null) return null;
+          const fullPct = num(hw.owned.fixedPoolFullGmPct, null);
+          const rdPct = num(hw.owned.fixedPoolRdReclassGmPct, null);
+          const gapPp = num(hw.owned.cogsRdIllusionGapPp, (rdPct != null && fullPct != null) ? (rdPct - fullPct) : null);
+          const ag = hw.owned.agentic_24x7 || {};
+          const agFullPct = num(ag.fixedPoolFullGmPct, ownedPct);
+          const agGapClosedPp = num(ag.idleGapClosedPp, null);
           const hwShort = String(hw.label || 'B300').replace(/^HGX\s+/i, '');
           return {
             label: shortModelName(m.name),
-            sub: `#${m.rank} · 占比 ${fmt(m.sharePct, 1, '', '%')} · ${hwShort}`,
+            rank: m.rank,
+            sharePct: num(m.sharePct, 0),
+            hwShort,
+            sub: en
+              ? `#${m.rank} · Share ${fmt(m.sharePct, 1, '', '%')} · ${hwShort}`
+              : `#${m.rank} · 占比 ${fmt(m.sharePct, 1, '', '%')} · ${hwShort}`,
             ownedPct,
             rentalPct,
-            ownedDollar: ownedPct / 100,
-            rentalDollar: rentalPct / 100,
+            fullPct,
+            rdPct,
+            gapPp,
+            agFullPct,
+            agGapClosedPp,
           };
         })
         .filter(Boolean);
 
-      if (C && typeof C.renderLedgerBars === 'function') {
-        C.renderLedgerBars(s4El, {
-          rows: ledgerRows,
-          emptyText: '暂无可绘制的头部模型盈亏账本数据',
+      const gapVals = fpModels.map(r => r.gapPp).filter(v => v != null && Number.isFinite(v));
+      const minGap = gapVals.length ? Math.min(...gapVals) : null;
+      const maxGap = gapVals.length ? Math.max(...gapVals) : null;
+      const spotModel = fpModels.reduce((best, cur) => {
+        if (cur.gapPp == null) return best;
+        if (!best || cur.gapPp > best.gapPp) return cur;
+        return best;
+      }, null);
+
+      const renderScene4Mode = mode => {
+        const curEn = isEnLang();
+        s4FpBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-fp-mode') === mode));
+
+        let ledgerRows;
+        let ledgerOpts = {
+          emptyText: curEn ? 'No top-model margin ledger data available' : '暂无可绘制的头部模型盈亏账本数据',
+        };
+
+        if (mode === 'fixed_full') {
+          ledgerRows = fpModels.map(r => ({
+            label: r.label,
+            sub: r.sub,
+            ownedPct: r.ownedPct,
+            rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
+            ownedDollar: r.ownedPct / 100,
+            rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
+          }));
+          ledgerOpts.ownedLabel = curEn ? 'Owned Elastic 60% (Top)' : '自建弹性 60%（上条）';
+          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full COGS 36.7% (Bottom · 8h@80%+16h@15%)' : '固定池全摊 36.7%（下条 · 8h@80%+16h@15%）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned Cluster Net Margin per $1 Token ($ · Peak-Trough Drag)' : '横轴：自建固定池峰谷全摊 vs 弹性 60% 每 $1 净盈亏 ($)';
+        } else if (mode === 'rd_reclass') {
+          ledgerRows = fpModels.map(r => ({
+            label: r.label,
+            sub: r.gapPp != null ? `${r.sub} · ${curEn ? 'Illusion' : '幻觉'} +${r.gapPp.toFixed(1)}pp` : r.sub,
+            ownedPct: r.rdPct != null ? r.rdPct : r.ownedPct,
+            rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
+            ownedDollar: (r.rdPct != null ? r.rdPct : r.ownedPct) / 100,
+            rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
+          }));
+          ledgerOpts.ownedLabel = curEn ? 'R&D-Reclassified GM (Top · 80% Idle→R&D)' : 'R&D分摊账面毛利（上条 · 80%闲卡转研发）';
+          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full COGS 36.7% (Bottom · True Burden)' : '固定池全摊 36.7%（下条 · 真实推理负担）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: COGS-to-R&D Reclassification Illusion per $1 Token ($)' : '横轴：闲卡转 R&D 会计幻觉 vs 全额 COGS 每 $1 净盈亏 ($)';
+        } else if (mode === 'agentic_24x7') {
+          ledgerRows = fpModels.map(r => ({
+            label: r.label,
+            sub: r.agGapClosedPp != null ? `${r.sub} · ${curEn ? 'Closes' : '修复'} +${r.agGapClosedPp.toFixed(1)}pp` : r.sub,
+            ownedPct: r.agFullPct != null ? r.agFullPct : r.ownedPct,
+            rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
+            ownedDollar: (r.agFullPct != null ? r.agFullPct : r.ownedPct) / 100,
+            rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
+          }));
+          ledgerOpts.ownedLabel = curEn ? 'Agentic 24×7 Smoothed 60% (Top · 16h@50%)' : 'Agentic 24×7 填谷 60%（上条 · 夜间50%）';
+          ledgerOpts.rentalLabel = curEn ? 'Diurnal Fixed Pool 36.7% (Bottom · 16h@15%)' : '人类昼夜固定池 36.7%（下条 · 夜间15%）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Agentic 24×7 Off-Peak Load Smoothing per $1 Token ($)' : '横轴：Agentic 24×7 削峰填谷 vs 昼夜固定池每 $1 净盈亏 ($)';
+        } else {
+          // Default 'elastic' — strictly identical to v4.3 2-legend rule
+          ledgerRows = fpModels.map(r => ({
+            label: r.label,
+            sub: r.sub,
+            ownedPct: r.ownedPct,
+            rentalPct: r.rentalPct,
+            ownedDollar: r.ownedPct / 100,
+            rentalDollar: r.rentalPct / 100,
+          }));
+        }
+
+        if (C && typeof C.renderLedgerBars === 'function') {
+          C.renderLedgerBars(s4El, Object.assign({ rows: ledgerRows }, ledgerOpts));
+          if (curEn && global.MonitorI18n && typeof global.MonitorI18n.applyDom === 'function') {
+            global.MonitorI18n.applyDom(s4El);
+          }
+        } else {
+          renderLedgerFallback(s4El, ledgerRows);
+        }
+
+        // Render M3 Fixed-Pool callout & live delta strip
+        if (s4CalloutEl) {
+          const rangeStr = (minGap != null && maxGap != null)
+            ? `+${minGap.toFixed(1)}pp ~ +${maxGap.toFixed(1)}pp`
+            : '—';
+          const spotHtml = spotModel && spotModel.fullPct != null && spotModel.rdPct != null && spotModel.gapPp != null
+            ? (curEn
+              ? `<strong>${esc(spotModel.label)}</strong>: ${spotModel.fullPct.toFixed(1)}% full COGS vs. ${spotModel.rdPct.toFixed(1)}% R&amp;D-reclass → <span class="fp-hi neg">illusion +${spotModel.gapPp.toFixed(1)}pp</span>${spotModel.agGapClosedPp != null ? `; Agentic 24×7 closes <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)}pp</span>` : ''}.`
+              : `<strong>${esc(spotModel.label)}</strong>：${spotModel.fullPct.toFixed(1)}% 全摊 vs ${spotModel.rdPct.toFixed(1)}% R&amp;D分摊 → <span class="fp-hi neg">幻觉 +${spotModel.gapPp.toFixed(1)}pp</span>${spotModel.agGapClosedPp != null ? `；Agentic 24×7 削峰填谷修复 <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)}pp</span>` : ''}。`)
+            : '';
+
+          if (mode === 'elastic') {
+            s4CalloutEl.className = 'story-fp-callout is-compact';
+            s4CalloutEl.innerHTML = `
+              <span class="fp-tag">${curEn ? 'M3 FIXED-POOL LENS' : 'M3 固定池视角'}</span>
+              <span class="fp-body">${curEn
+                ? `Elastic 60% hides diurnal trough idle drag: under 8h@80%+16h@15% fixed clusters (36.7% avg), reclassifying idle GPUs to R&amp;D inflates owned GM by <strong>${esc(rangeStr)}</strong>. ${spotHtml}`
+                : `弹性 60% 口径会遮蔽昼夜潮汐闲置成本：按 8h@80%+16h@15%（均效 36.7%）固定池测算，将闲卡划转 R&amp;D 可虚增自建毛利 <strong>${esc(rangeStr)}</strong>。${spotHtml}`}</span>
+              <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'C2 Fixed-Pool Matrix →' : '查看 C2 固定池明细 →'}</button>`;
+          } else {
+            const modeTitle = mode === 'fixed_full'
+              ? (curEn ? 'Fixed-Pool Full COGS (36.7% 24h Avg · 8h@80% + 16h@15%)' : '固定池全额 COGS（24h 均效 36.7% · 8h@80% + 16h@15%）')
+              : mode === 'rd_reclass'
+                ? (curEn ? `COGS-vs-R&D Reclassification Illusion (${rangeStr})` : `COGS vs R&D 会计重分类幻觉（${rangeStr}）`)
+                : (curEn ? 'Agentic 24×7 Load Smoothing (60% Avg · 8h@80% + 16h@50%)' : 'Agentic 24×7 夜间填谷修复（均效 60% · 8h@80% + 16h@50%）');
+
+            const chipsHtml = fpModels
+              .filter(r => r.fullPct != null && r.rdPct != null && r.gapPp != null)
+              .slice(0, 5)
+              .map(r => {
+                if (mode === 'agentic_24x7') {
+                  return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${r.fullPct.toFixed(1)}% → ${r.agFullPct.toFixed(1)}% <em class="pos">(+${(r.agGapClosedPp != null ? r.agGapClosedPp : (r.agFullPct - r.fullPct)).toFixed(1)}pp)</em></span>`;
+                }
+                return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${r.fullPct.toFixed(1)}% vs ${r.rdPct.toFixed(1)}% <em class="neg">(+${r.gapPp.toFixed(1)}pp)</em></span>`;
+              }).join('');
+
+            s4CalloutEl.className = `story-fp-callout is-expanded mode-${esc(mode)}`;
+            s4CalloutEl.innerHTML = `
+              <div class="fp-exp-head">
+                <span class="fp-tag">${esc(modeTitle)}</span>
+                <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'Inspect C2 Fixed Pool →' : '直达 C2 固定池全表 →'}</button>
+              </div>
+              <div class="fp-exp-text">${spotHtml}</div>
+              ${chipsHtml ? `<div class="fp-chip-row">${chipsHtml}</div>` : ''}`;
+          }
+
+          s4CalloutEl.querySelectorAll('[data-deep]').forEach(btn => {
+            btn.addEventListener('click', () => onDeepDive(btn.getAttribute('data-deep')));
+          });
+        }
+      };
+
+      s4FpBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderScene4Mode(btn.getAttribute('data-fp-mode') || 'elastic');
         });
-      } else {
-        renderLedgerFallback(s4El, ledgerRows);
-      }
+      });
+
+      renderScene4Mode('elastic');
     }
 
     // ── Mount Compact Fracture Alert Strip in Story Mode (Full 4-card sparkline grid lives in Full Research Sandbox) ──
@@ -1275,24 +1605,21 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 3. PUBLIC API: renderSeesawSimulator(container, store)
+  // 3. PUBLIC API: renderSeesawSimulator(container, store, opts)
+  //    4-Vintage Cannibalization Seesaw (HGX B200 [DEFAULT] / B300 / H200 / H100)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  function renderSeesawSimulator(container, store) {
+  function renderSeesawSimulator(container, store, opts) {
     if (!container || !store) return;
 
     const b1Cards = (store.lineB && store.lineB.b1PricingDesk && store.lineB.b1PricingDesk.cards) || {};
-    const b200Card = b1Cards.B200 || {};
-    const pb = b200Card.payback || {};
+    const vc = (store.lineB && store.lineB.vintageCannibalization) || {};
+    const vcList = Array.isArray(vc.vintages) ? vc.vintages : [];
+    const vcByGpu = {};
+    vcList.forEach(v => {
+      if (v && v.gpu) vcByGpu[String(v.gpu).toUpperCase()] = v;
+    });
 
-    const capexUsd = num(pb.capexUsd, 70000);
-    const fixedOpexUsdHr = num(pb.fixedOpexUsdHr, 0.65);
-    const redlineMonths = num(pb.redlineMonths, 36);
-    const liveRent = num(pb.rateUsdHr, num(b200Card.median, 8.6));
-    const defaultRent = Number(Math.max(3.5, Math.min(12.0, liveRent)).toFixed(2));
-    const defaultUtil = 70;
-
-    // Extract live B200-benchmarked Top-9 models (exact rev100UsdHr; algebraic fallback from gm60Pct & rental cost if absent)
     const c2 = (store.lineC && store.lineC.c2Profitability) || {};
     const rawModels = c2.models || [];
     const extractModelSpec = (m, hwKey) => {
@@ -1316,66 +1643,139 @@
       };
     };
 
-    let simModels = rawModels.map(m => extractModelSpec(m, 'b200')).filter(Boolean);
-    let simHwUsed = 'HGX B200';
-    if (!simModels.length) {
-      simModels = rawModels.map(m => extractModelSpec(m, 'b300')).filter(Boolean);
-      simHwUsed = 'HGX B300';
-    }
-    const omittedCount = Math.max(0, rawModels.length - simModels.length);
+    const VINTAGE_ORDER = ['B200', 'B300', 'H200', 'H100'];
+    const DEFAULT_SPEC = {
+      B200: { hwKey: 'b200', label: 'HGX B200', capex: 70000, opex: 0.65, min: 3.50, max: 12.00, fallbackLive: 8.99, mild: 6.50, clear: 4.50, weak: 6.00 },
+      B300: { hwKey: 'b300', label: 'HGX B300', capex: 82000, opex: 0.65, min: 4.00, max: 18.00, fallbackLive: 10.35, mild: 8.00, clear: 6.00, weak: 8.00 },
+      H200: { hwKey: 'h200', label: 'HGX H200', capex: 52000, opex: 0.50, min: 0.50, max: 8.00, fallbackLive: 5.40, mild: 3.00, clear: 1.60, weak: 2.50 },
+      H100: { hwKey: 'h100', label: 'HGX H100', capex: 45000, opex: 0.50, min: 0.20, max: 6.50, fallbackLive: 4.46, mild: 2.50, clear: 0.40, weak: 1.80 },
+    };
 
-    const presets = [
-      { id: 'live', label: `当前实测 ($${defaultRent.toFixed(2)} / 70%)`, rent: defaultRent, util: 70 },
-      { id: 'mild', label: '温和回落 ($6.50 / 70%)', rent: 6.50, util: 70 },
-      { id: 'clear', label: '深度出清 ($4.50 / 70%)', rent: 4.50, util: 70 },
-      { id: 'weak', label: '需求走弱 ($6.00 / 50%)', rent: 6.00, util: 50 },
+    const buildVintageProfile = gpu => {
+      const base = DEFAULT_SPEC[gpu] || DEFAULT_SPEC.B200;
+      const vRow = vcByGpu[gpu] || {};
+      const card = b1Cards[gpu] || {};
+      const pb = card.payback || {};
+      const capexUsd = num(vRow.capexUsd, num(pb.capexUsd, base.capex));
+      const fixedOpexUsdHr = num(vRow.fixedOpexUsdHr, num(pb.fixedOpexUsdHr, base.opex));
+      const redlineMonths = num(pb.redlineMonths, 36);
+      const liveRaw = num(vRow.liveTier1RentUsdHr, num(pb.rateUsdHr, num(card.median, base.fallbackLive)));
+      const defaultRent = Number(Math.max(base.min, Math.min(base.max, liveRaw)).toFixed(2));
+      let simModels = rawModels.map(m => extractModelSpec(m, base.hwKey)).filter(Boolean);
+      let simHwUsed = vRow.label || base.label;
+      if (!simModels.length && gpu === 'B200') {
+        simModels = rawModels.map(m => extractModelSpec(m, 'b300')).filter(Boolean);
+        simHwUsed = 'HGX B300';
+      }
+      const status = String(vRow.status || (gpu === 'B300' ? 'CANNIBALIZER' : (gpu === 'B200' ? 'SQUEEZED_TRANSITION' : 'STRANDED_FRONTIER_INFERENCE')));
+      const statusTone = status === 'CANNIBALIZER' ? 'positive' : (status === 'SQUEEZED_TRANSITION' ? 'watch' : 'danger');
+      const statusLabelZh = vRow.statusLabelZh || (status === 'CANNIBALIZER' ? '新代吞噬者' : (status === 'SQUEEZED_TRANSITION' ? '承压过渡' : '前沿推理搁浅'));
+      const statusLabelEn = vRow.statusLabelEn || (status === 'CANNIBALIZER' ? 'Profitable Cannibalizer' : (status === 'SQUEEZED_TRANSITION' ? 'Squeezed Transition' : 'Stranded Frontier Inference'));
+      return {
+        gpu,
+        hwKey: base.hwKey,
+        label: base.label,
+        simHwUsed,
+        capexUsd,
+        fixedOpexUsdHr,
+        redlineMonths,
+        minRent: base.min,
+        maxRent: base.max,
+        defaultRent,
+        mildRent: base.mild,
+        clearRent: base.clear,
+        weakRent: base.weak,
+        simModels,
+        omittedCount: Math.max(0, rawModels.length - simModels.length),
+        status,
+        statusTone,
+        statusLabelZh,
+        statusLabelEn,
+        medianRentalGm60Pct: num(vRow.medianRentalGm60Pct, null),
+        medianAppBreakevenRent60UsdHr: num(vRow.medianAppBreakevenRent60UsdHr, null),
+        unviableAtAppBreakeven: Boolean(vRow.unviableAtAppBreakeven),
+        revEfficiencyVsB300Pct: num(vRow.revEfficiencyVsB300Pct, null),
+      };
+    };
+
+    const profiles = {};
+    VINTAGE_ORDER.forEach(g => {
+      profiles[g] = buildVintageProfile(g);
+    });
+
+    const reqInit = opts && opts.initialGpu ? String(opts.initialGpu).toUpperCase() : 'B200';
+    let activeGpu = profiles[reqInit] ? reqInit : 'B200';
+    const defaultUtil = 70;
+    const en0 = isEnLang();
+    const initP = profiles[activeGpu];
+
+    const presetDefsFor = (p, isEn) => [
+      { id: 'live', label: isEn ? `Live ($${p.defaultRent.toFixed(2)} / 70%)` : `当前实测 ($${p.defaultRent.toFixed(2)} / 70%)`, rent: p.defaultRent, util: 70 },
+      { id: 'mild', label: isEn ? `Softening ($${p.mildRent.toFixed(2)} / 70%)` : `温和回落 ($${p.mildRent.toFixed(2)} / 70%)`, rent: p.mildRent, util: 70 },
+      { id: 'clear', label: isEn ? `Clearing ($${p.clearRent.toFixed(2)} / 70%)` : `深度出清 ($${p.clearRent.toFixed(2)} / 70%)`, rent: p.clearRent, util: 70 },
+      { id: 'weak', label: isEn ? `Weak Util ($${p.weakRent.toFixed(2)} / 50%)` : `需求走弱 ($${p.weakRent.toFixed(2)} / 50%)`, rent: p.weakRent, util: 50 },
     ];
 
     container.innerHTML = `
-      <div class="seesaw-shell" data-seesaw-root>
-        <div class="seesaw-top-bar">
-          <span class="seesaw-badge">基于当前实测吞吐与硬件成本的压力推演 · 单卡 $${(capexUsd / 1000).toFixed(0)}K · 运维 $${fixedOpexUsdHr.toFixed(2)}/h · ${esc(simHwUsed)} (${simModels.length}款实测模型)</span>
-          <div class="seesaw-presets" role="group" aria-label="快速情景预设">
-            ${presets.map((p, idx) => `
-              <button type="button" class="seesaw-preset-btn${idx === 0 ? ' active' : ''}" data-seesaw-preset="${p.id}" data-rent="${p.rent.toFixed(2)}" data-util="${p.util}">${esc(p.label)}</button>
-            `).join('')}
+      <div class="seesaw-shell" data-seesaw-root data-active-gpu="${esc(activeGpu)}">
+        <div class="seesaw-vintage-bar" data-seesaw-vintage-bar>
+          <div class="seesaw-vintage-group" role="group" aria-label="${en0 ? 'GPU Vintage Selector' : '四代 GPU 切换器'}">
+            ${VINTAGE_ORDER.map(g => {
+              const p = profiles[g];
+              const gmStr = p.medianRentalGm60Pct != null
+                ? `${p.medianRentalGm60Pct >= 0 ? '+' : '−'}${Math.abs(p.medianRentalGm60Pct).toFixed(0)}%`
+                : '';
+              return `
+                <button type="button"
+                  class="seesaw-vintage-btn tone-${esc(p.statusTone)}${g === activeGpu ? ' active' : ''}"
+                  data-seesaw-gpu="${esc(g)}">
+                  <span class="sv-name">${esc(p.label)}</span>
+                  ${gmStr ? `<span class="sv-gm ${p.medianRentalGm60Pct >= 0 ? 'pos' : 'neg'}">${esc(gmStr)}</span>` : ''}
+                </button>`;
+            }).join('')}
           </div>
+          <span class="seesaw-lifecycle-badge tone-${esc(initP.statusTone)}" data-seesaw-lifecycle></span>
+        </div>
+
+        <div class="seesaw-top-bar">
+          <span class="seesaw-badge" data-seesaw-spec-badge>—</span>
+          <div class="seesaw-presets" role="group" aria-label="${en0 ? 'Quick Scenarios' : '快速情景预设'}" data-seesaw-presets></div>
         </div>
 
         <div class="seesaw-controls">
           <div class="seesaw-slider-group">
             <div class="seesaw-slider-hdr">
-              <label class="seesaw-slider-lbl">B200 租金 ($/GPU·小时)</label>
-              <span class="seesaw-slider-val" data-seesaw-rent-val>$${defaultRent.toFixed(2)}/hr</span>
+              <label class="seesaw-slider-lbl" data-seesaw-rent-lbl>${en0 ? `${initP.gpu} Rental ($/GPU·hr)` : `${initP.gpu} 租金 ($/GPU·小时)`}</label>
+              <span class="seesaw-slider-val" data-seesaw-rent-val>$${initP.defaultRent.toFixed(2)}/hr</span>
             </div>
-            <input type="range" class="seesaw-range" data-seesaw-rent min="3.50" max="12.00" step="0.10" value="${defaultRent.toFixed(2)}" aria-label="B200 租金美元每小时">
-            <div class="seesaw-scale-ticks"><span>$3.50 (深度出清)</span><span>$${defaultRent.toFixed(2)} (当前)</span><span>$12.00 (过热)</span></div>
+            <input type="range" class="seesaw-range" data-seesaw-rent min="${initP.minRent.toFixed(2)}" max="${initP.maxRent.toFixed(2)}" step="0.10" value="${initP.defaultRent.toFixed(2)}" aria-label="${en0 ? 'GPU rental USD per hour' : 'GPU 租金美元每小时'}">
+            <div class="seesaw-scale-ticks" data-seesaw-rent-ticks></div>
           </div>
 
           <div class="seesaw-slider-group">
             <div class="seesaw-slider-hdr">
-              <label class="seesaw-slider-lbl">机房利用率 (%)</label>
+              <label class="seesaw-slider-lbl">${en0 ? 'Cluster Utilization (%)' : '机房利用率 (%)'}</label>
               <span class="seesaw-slider-val" data-seesaw-util-val>${defaultUtil}%</span>
             </div>
-            <input type="range" class="seesaw-range" data-seesaw-util min="40" max="90" step="5" value="${defaultUtil}" aria-label="机房利用率百分比">
-            <div class="seesaw-scale-ticks"><span>40% (需求走弱)</span><span>70% (基准)</span><span>90% (满载)</span></div>
+            <input type="range" class="seesaw-range" data-seesaw-util min="40" max="90" step="5" value="${defaultUtil}" aria-label="${en0 ? 'Cluster utilization percent' : '机房利用率百分比'}">
+            <div class="seesaw-scale-ticks"><span>${en0 ? '40% (Weak)' : '40% (需求走弱)'}</span><span>${en0 ? '70% (Base)' : '70% (基准)'}</span><span>${en0 ? '90% (Full)' : '90% (满载)'}</span></div>
           </div>
         </div>
 
         <div class="seesaw-stage">
           <div class="seesaw-regime infra" data-seesaw-regime>—</div>
-          <svg class="seesaw-svg" viewBox="0 0 580 112" role="img" aria-label="算力云与应用层价值跷跷板">
+          <svg class="seesaw-svg" viewBox="0 0 580 112" role="img" aria-label="${en0 ? 'Neocloud vs. App Layer Value Seesaw' : '算力云与应用层价值跷跷板'}">
             <line x1="36" y1="102" x2="544" y2="102" stroke="#b8ae9b" stroke-width="1.2"/>
             <polygon points="290,66 266,102 314,102" fill="#1c1a17"/>
             <g class="seesaw-beam-g" data-seesaw-beam transform="rotate(0 290 66)">
               <line x1="78" y1="66" x2="502" y2="66" stroke="#1c1a17" stroke-width="5" stroke-linecap="round"/>
               <!-- Left Pan: Infra Cloud -->
               <rect x="64" y="34" width="136" height="28" rx="2" fill="#fbf9f4" stroke="#16425b" stroke-width="1.8" data-seesaw-left-box/>
-              <text x="132" y="46" text-anchor="middle" font-size="10" font-family="var(--font-sans)" font-weight="700" fill="#16425b">算力云 · 回本周期</text>
+              <text x="132" y="46" text-anchor="middle" font-size="10" font-family="var(--font-sans)" font-weight="700" fill="#16425b" data-seesaw-svg-left-title>${en0 ? 'Neocloud · Payback' : '算力云 · 回本周期'}</text>
               <text x="132" y="58" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="#1c1a17" data-seesaw-svg-left>—</text>
               <!-- Right Pan: App Layer -->
               <rect x="380" y="34" width="136" height="28" rx="2" fill="#fbf9f4" stroke="#155e63" stroke-width="1.8" data-seesaw-right-box/>
-              <text x="448" y="46" text-anchor="middle" font-size="9.6" font-family="var(--font-sans)" font-weight="700" fill="#155e63">应用层 · B200 租卡毛利</text>
+              <text x="448" y="46" text-anchor="middle" font-size="9.6" font-family="var(--font-sans)" font-weight="700" fill="#155e63" data-seesaw-svg-right-title>${en0 ? `App · ${initP.gpu} Rental GM` : `应用层 · ${initP.gpu} 租卡毛利`}</text>
               <text x="448" y="58" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="#1c1a17" data-seesaw-svg-right>—</text>
               <!-- Center pivot pin -->
               <circle cx="290" cy="66" r="5" fill="#8b2635" stroke="#fbf9f4" stroke-width="1.5"/>
@@ -1383,22 +1783,24 @@
           </svg>
         </div>
 
+        <div class="seesaw-unviable-callout" data-seesaw-unviable hidden></div>
+
         <div class="seesaw-pans-grid">
           <div class="seesaw-pan pan-infra" data-seesaw-pan-left>
             <div class="seesaw-pan-hdr">
-              <span class="seesaw-pan-title">左盘 · B200 算力云回本周期</span>
-              <span class="seesaw-pan-sub">经济红线 ${redlineMonths.toFixed(0)} 个月</span>
+              <span class="seesaw-pan-title" data-seesaw-left-title>${en0 ? `Left · ${initP.gpu} Neocloud Payback` : `左盘 · ${initP.gpu} 算力云回本周期`}</span>
+              <span class="seesaw-pan-sub" data-seesaw-redline-sub>${en0 ? `${initP.redlineMonths.toFixed(0)}-mo Redline` : `经济红线 ${initP.redlineMonths.toFixed(0)} 个月`}</span>
             </div>
             <div class="seesaw-big-num" data-seesaw-payback>—</div>
             <div class="payback-gauge-wrap">
               <div class="payback-track">
                 <div class="payback-fill" data-seesaw-payback-fill style="width:0%"></div>
-                <div class="payback-redline" style="left:60%" title="${redlineMonths}个月经济红线"></div>
+                <div class="payback-redline" style="left:60%" title="${initP.redlineMonths}${en0 ? '-mo economic redline' : '个月经济红线'}"></div>
               </div>
               <div class="payback-redline-lbl">
-                <span>0月</span>
-                <span class="red-mark">▲ ${redlineMonths.toFixed(0)}月红线</span>
-                <span>60月+</span>
+                <span>${en0 ? '0m' : '0月'}</span>
+                <span class="red-mark">▲ ${initP.redlineMonths.toFixed(0)}${en0 ? 'm Redline' : '月红线'}</span>
+                <span>${en0 ? '60m+' : '60月+'}</span>
               </div>
             </div>
             <div class="seesaw-formula-note" data-seesaw-payback-note>—</div>
@@ -1406,7 +1808,7 @@
 
           <div class="seesaw-pan pan-app" data-seesaw-pan-right>
             <div class="seesaw-pan-hdr">
-              <span class="seesaw-pan-title" data-seesaw-right-title>右盘 · B200 租卡毛利 (${defaultUtil}% 利用率)</span>
+              <span class="seesaw-pan-title" data-seesaw-right-title>${en0 ? `Right · ${initP.gpu} Rental GM (${defaultUtil}% Util)` : `右盘 · ${initP.gpu} 租卡毛利 (${defaultUtil}% 利用率)`}</span>
               <span class="seesaw-pan-sub" data-seesaw-pos-count>—</span>
             </div>
             <div class="seesaw-big-num" data-seesaw-margin>—</div>
@@ -1415,26 +1817,34 @@
         </div>
 
         <div class="seesaw-breakeven-bar" data-seesaw-breakeven>—</div>
-        <div class="story-caveat" style="margin-top:8px">
-          ${Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en')
-            ? `<strong>Explicit Model Assumptions (C5):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(capexUsd / 1000).toFixed(0)}k</strong> (8-GPU HGX B200 server/network/cooling amortized); fixed opex <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> (power/colo/ops); economic redline <strong>${redlineMonths.toFixed(0)} mo</strong> (3-year flagship depreciation); base utilization <strong>70%</strong> (steady-state Neocloud billable range, excl. 10%–14% debt interest).`
-            : `<strong>显式模型假设与取值理由（C5）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(capexUsd / 1000).toFixed(0)}k</strong>（按 8 卡 HGX B200 服务器/网络/液冷均摊）；运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong>（含电力/托管/运维固定成本）；经济红线 <strong>${redlineMonths.toFixed(0)} 个月</strong>（对应旗舰 GPU 约 3 年代际换代与残值衰减周期）；基准利用率 <strong>70%</strong>（专业算力云稳态计费区间，不含 10%–14% 债务利息）。`}
-        </div>
+        <div class="story-caveat" style="margin-top:8px" data-seesaw-caveat></div>
       </div>`;
 
     // Scoped DOM handles (zero global ID collisions even with multiple simulator instances!)
+    const rootEl = container.querySelector('[data-seesaw-root]');
+    const vintageBtns = container.querySelectorAll('[data-seesaw-gpu]');
+    const lifecycleEl = container.querySelector('[data-seesaw-lifecycle]');
+    const specBadgeEl = container.querySelector('[data-seesaw-spec-badge]');
+    const presetsWrap = container.querySelector('[data-seesaw-presets]');
+    const rentLblEl = container.querySelector('[data-seesaw-rent-lbl]');
+    const rentTicksEl = container.querySelector('[data-seesaw-rent-ticks]');
     const rentInput = container.querySelector('[data-seesaw-rent]');
     const utilInput = container.querySelector('[data-seesaw-util]');
     const rentValEl = container.querySelector('[data-seesaw-rent-val]');
     const utilValEl = container.querySelector('[data-seesaw-util-val]');
     const regimeEl = container.querySelector('[data-seesaw-regime]');
     const beamEl = container.querySelector('[data-seesaw-beam]');
+    const svgLeftTitle = container.querySelector('[data-seesaw-svg-left-title]');
+    const svgRightTitle = container.querySelector('[data-seesaw-svg-right-title]');
     const svgLeftText = container.querySelector('[data-seesaw-svg-left]');
     const svgRightText = container.querySelector('[data-seesaw-svg-right]');
     const svgLeftBox = container.querySelector('[data-seesaw-left-box]');
     const svgRightBox = container.querySelector('[data-seesaw-right-box]');
+    const unviableEl = container.querySelector('[data-seesaw-unviable]');
     const panLeft = container.querySelector('[data-seesaw-pan-left]');
     const panRight = container.querySelector('[data-seesaw-pan-right]');
+    const leftTitleEl = container.querySelector('[data-seesaw-left-title]');
+    const rightTitleEl = container.querySelector('[data-seesaw-right-title]');
     const paybackEl = container.querySelector('[data-seesaw-payback]');
     const paybackFill = container.querySelector('[data-seesaw-payback-fill]');
     const paybackNote = container.querySelector('[data-seesaw-payback-note]');
@@ -1442,25 +1852,98 @@
     const posCountEl = container.querySelector('[data-seesaw-pos-count]');
     const modelsEl = container.querySelector('[data-seesaw-models]');
     const breakevenEl = container.querySelector('[data-seesaw-breakeven]');
-    const presetBtns = container.querySelectorAll('[data-seesaw-preset]');
+    const caveatEl = container.querySelector('[data-seesaw-caveat]');
+
+    function mountVintageChrome(gpu) {
+      activeGpu = profiles[gpu] ? gpu : 'B200';
+      const p = profiles[activeGpu];
+      const isEn = isEnLang();
+      if (rootEl) rootEl.setAttribute('data-active-gpu', activeGpu);
+
+      vintageBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-seesaw-gpu') === activeGpu));
+
+      if (lifecycleEl) {
+        const effStr = p.revEfficiencyVsB300Pct != null
+          ? (isEn ? ` · ${p.revEfficiencyVsB300Pct.toFixed(1)}% of B300` : ` · B300效率 ${p.revEfficiencyVsB300Pct.toFixed(1)}%`)
+          : '';
+        lifecycleEl.className = `seesaw-lifecycle-badge tone-${p.statusTone}`;
+        lifecycleEl.textContent = `${isEn ? p.statusLabelEn : p.statusLabelZh}${effStr}`;
+      }
+
+      if (specBadgeEl) {
+        specBadgeEl.textContent = isEn
+          ? `Live throughput & hardware cost stress test · Capex $${(p.capexUsd / 1000).toFixed(0)}K · Opex $${p.fixedOpexUsdHr.toFixed(2)}/h · ${p.simHwUsed} (${p.simModels.length} models)`
+          : `基于当前实测吞吐与硬件成本的压力推演 · 单卡 $${(p.capexUsd / 1000).toFixed(0)}K · 运维 $${p.fixedOpexUsdHr.toFixed(2)}/h · ${p.simHwUsed} (${p.simModels.length}款实测模型)`;
+      }
+
+      const presets = presetDefsFor(p, isEn);
+      if (presetsWrap) {
+        presetsWrap.innerHTML = presets.map((pr, idx) => `
+          <button type="button" class="seesaw-preset-btn${idx === 0 ? ' active' : ''}" data-seesaw-preset="${pr.id}" data-rent="${pr.rent.toFixed(2)}" data-util="${pr.util}">${esc(pr.label)}</button>
+        `).join('');
+        presetsWrap.querySelectorAll('[data-seesaw-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            rentInput.value = btn.getAttribute('data-rent');
+            utilInput.value = btn.getAttribute('data-util');
+            update();
+          });
+        });
+      }
+
+      rentInput.min = p.minRent.toFixed(2);
+      rentInput.max = p.maxRent.toFixed(2);
+      rentInput.value = p.defaultRent.toFixed(2);
+      utilInput.value = String(defaultUtil);
+
+      if (rentLblEl) {
+        rentLblEl.textContent = isEn ? `${p.gpu} Rental ($/GPU·hr)` : `${p.gpu} 租金 ($/GPU·小时)`;
+      }
+      if (rentTicksEl) {
+        rentTicksEl.innerHTML = isEn
+          ? `<span>$${p.minRent.toFixed(2)} (Clearing)</span><span>$${p.defaultRent.toFixed(2)} (Live)</span><span>$${p.maxRent.toFixed(2)} (Peak)</span>`
+          : `<span>$${p.minRent.toFixed(2)} (深度出清)</span><span>$${p.defaultRent.toFixed(2)} (当前)</span><span>$${p.maxRent.toFixed(2)} (过热)</span>`;
+      }
+      if (svgLeftTitle) {
+        svgLeftTitle.textContent = isEn ? 'Neocloud · Payback' : '算力云 · 回本周期';
+      }
+      if (svgRightTitle) {
+        svgRightTitle.textContent = isEn ? `App · ${p.gpu} Rental GM` : `应用层 · ${p.gpu} 租卡毛利`;
+      }
+      if (leftTitleEl) {
+        leftTitleEl.textContent = isEn ? `Left · ${p.gpu} Neocloud Payback` : `左盘 · ${p.gpu} 算力云回本周期`;
+      }
+      if (caveatEl) {
+        const scopeNote = isEn ? (vc.scopeNoteEn || '') : (vc.scopeNote || '');
+        caveatEl.innerHTML = isEn
+          ? `<strong>Explicit Model Assumptions (C5 · ${esc(p.label)}):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong> (8-GPU ${esc(p.label)} server/network/cooling amortized); fixed opex <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong> (power/colo/ops); economic redline <strong>${p.redlineMonths.toFixed(0)} mo</strong> (3-year flagship depreciation); base utilization <strong>70%</strong>.${scopeNote ? ` ${esc(scopeNote)}` : ''}`
+          : `<strong>显式模型假设与取值理由（C5 · ${esc(p.label)}）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong>（按 8 卡 ${esc(p.label)} 服务器/网络/液冷均摊）；运维 <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>（含电力/托管/运维固定成本）；经济红线 <strong>${p.redlineMonths.toFixed(0)} 个月</strong>（对应旗舰 GPU 约 3 年代际换代与残值衰减周期）；基准利用率 <strong>70%</strong>（不含 10%–14% 债务利息）。${scopeNote ? ` ${esc(scopeNote)}` : ''}`;
+      }
+    }
 
     function update() {
+      const p = profiles[activeGpu];
+      const isEn = isEnLang();
       const rent = Number(rentInput.value);
       const utilPct = Number(utilInput.value);
       const util = utilPct / 100;
+      const capexUsd = p.capexUsd;
+      const fixedOpexUsdHr = p.fixedOpexUsdHr;
+      const redlineMonths = p.redlineMonths;
+      const simModels = p.simModels;
 
       rentValEl.textContent = `$${rent.toFixed(2)}/hr`;
       utilValEl.textContent = `${utilPct}%`;
 
       // Highlight matching preset button
-      presetBtns.forEach(btn => {
-        const pr = Number(btn.getAttribute('data-rent'));
-        const pu = Number(btn.getAttribute('data-util'));
-        btn.classList.toggle('active', Math.abs(pr - rent) < 0.051 && pu === utilPct);
-      });
+      if (presetsWrap) {
+        presetsWrap.querySelectorAll('[data-seesaw-preset]').forEach(btn => {
+          const pr = Number(btn.getAttribute('data-rent'));
+          const pu = Number(btn.getAttribute('data-util'));
+          btn.classList.toggle('active', Math.abs(pr - rent) < 0.051 && pu === utilPct);
+        });
+      }
 
-      // 1. Left Pan: Exact B200 Payback Formula (matches backend monthsByUtil to 0.1m!)
-      // Fixed opex runs 24/7 while rental revenue earns on utilized hours:
+      // 1. Left Pan: Exact Payback Formula (zero NaN/Infinity leakage)
       const netHr = rent * util - fixedOpexUsdHr;
       const paybackMonths = netHr > 0.01 ? (capexUsd / (netHr * 730)) : Infinity;
       const overRedline = !Number.isFinite(paybackMonths) || paybackMonths > redlineMonths;
@@ -1469,11 +1952,13 @@
         : (paybackMonths >= 26 ? 'warn' : 'pos');
 
       const pbLabel = Number.isFinite(paybackMonths)
-        ? `${paybackMonths.toFixed(1)} 个月`
-        : '无法回本 (现金流为负)';
+        ? (isEn ? `${paybackMonths.toFixed(1)} mo` : `${paybackMonths.toFixed(1)} 个月`)
+        : (isEn ? 'No payback (negative cash)' : '无法回本 (现金流为负)');
       paybackEl.textContent = pbLabel;
       paybackEl.className = `seesaw-big-num ${pbCls}`;
-      svgLeftText.textContent = Number.isFinite(paybackMonths) ? `${paybackMonths.toFixed(1)} 个月` : '∞ (亏现金)';
+      svgLeftText.textContent = Number.isFinite(paybackMonths)
+        ? (isEn ? `${paybackMonths.toFixed(1)} mo` : `${paybackMonths.toFixed(1)} 个月`)
+        : (isEn ? '∞ (Neg Cash)' : '∞ (亏现金)');
       svgLeftBox.setAttribute('stroke', pbCls === 'neg' ? '#9e2a2b' : (pbCls === 'warn' ? '#9a580b' : '#1b5e3f'));
 
       const gaugePct = Number.isFinite(paybackMonths) ? Math.min(100, (paybackMonths / 60) * 100) : 100;
@@ -1482,10 +1967,14 @@
 
       panLeft.className = `seesaw-pan pan-infra${pbCls === 'neg' ? ' is-danger' : (pbCls === 'pos' ? ' is-good' : '')}`;
       paybackNote.textContent = netHr > 0
-        ? `小时净现流 $${netHr.toFixed(2)} = 租金 $${rent.toFixed(2)} × ${utilPct}% − 运维 $${fixedOpexUsdHr.toFixed(2)}（${overRedline ? '⚠ 已突破 36 月经济红线' : '处于 36 月红线内'}）`
-        : `⚠ 租金收入 ($${(rent * util).toFixed(2)}/h) 低于固定运维 ($${fixedOpexUsdHr.toFixed(2)}/h)，每运行一小时净亏现金`;
+        ? (isEn
+          ? `Net cash $${netHr.toFixed(2)}/h = Rent $${rent.toFixed(2)} × ${utilPct}% − Opex $${fixedOpexUsdHr.toFixed(2)} (${overRedline ? `⚠ Exceeds ${redlineMonths}m redline` : `Inside ${redlineMonths}m redline`})`
+          : `小时净现流 $${netHr.toFixed(2)} = 租金 $${rent.toFixed(2)} × ${utilPct}% − 运维 $${fixedOpexUsdHr.toFixed(2)}（${overRedline ? `⚠ 已突破 ${redlineMonths} 月经济红线` : `处于 ${redlineMonths} 月红线内`}）`)
+        : (isEn
+          ? `⚠ Rental rev ($${(rent * util).toFixed(2)}/h) is below fixed opex ($${fixedOpexUsdHr.toFixed(2)}/h) — negative cash every hour`
+          : `⚠ 租金收入 ($${(rent * util).toFixed(2)}/h) 低于固定运维 ($${fixedOpexUsdHr.toFixed(2)}/h)，每运行一小时净亏现金`);
 
-      // 2. Right Pan: Exact Top-9 OpenRouter Rental Margins on B200
+      // 2. Right Pan: Exact Top-9 OpenRouter Rental Margins on selected GPU vintage
       const computedModels = simModels.map(m => {
         const gmPct = (1 - rent / (m.rev100 * util)) * 100;
         return { ...m, gmPct };
@@ -1497,7 +1986,9 @@
 
       marginEl.textContent = medGm != null ? `${medGm >= 0 ? '+' : '−'}${Math.abs(medGm).toFixed(1)}%` : '—';
       marginEl.className = `seesaw-big-num ${appCls}`;
-      posCountEl.textContent = `${posCount}/${computedModels.length} 款模型租卡盈利`;
+      posCountEl.textContent = isEn
+        ? `${posCount}/${computedModels.length} models profitable`
+        : `${posCount}/${computedModels.length} 款模型租卡盈利`;
       svgRightText.textContent = medGm != null ? `${medGm >= 0 ? '+' : '−'}${Math.abs(medGm).toFixed(1)}%` : '—';
       svgRightBox.setAttribute('stroke', medGm != null && medGm >= 0 ? '#1b5e3f' : '#9e2a2b');
       panRight.className = `seesaw-pan pan-app${medGm != null && medGm >= 0 ? ' is-good' : ' is-danger'}`;
@@ -1511,7 +2002,7 @@
         const barLeft = isPos ? zeroPos : (zeroPos - barW);
         return `
           <div class="seesaw-model-row">
-            <span class="seesaw-model-name" title="${esc(m.name)} (满载产值 $${m.rev100.toFixed(2)}/h)">${esc(m.name)}</span>
+            <span class="seesaw-model-name" title="${esc(m.name)} (${isEn ? 'Full-load rev' : '满载产值'} $${m.rev100.toFixed(2)}/h)">${esc(m.name)}</span>
             <div class="seesaw-bar-track">
               <div class="seesaw-bar-zero"></div>
               <div class="seesaw-bar-fill ${isPos ? 'pos' : 'neg'}" style="left:${barLeft.toFixed(1)}%;width:${barW.toFixed(1)}%"></div>
@@ -1520,75 +2011,109 @@
           </div>`;
       }).join('');
 
-      // 3. Exact Break-Even B200 Rent Threshold at current utilization
+      // 3. Exact Break-Even Rent Threshold & Crimson Unviable Callout (e.g. H100 BE $0.40/h <= $0.50/h opex)
       const medRev100 = medianOf(simModels.map(m => m.rev100));
-      if (medRev100 != null) {
-        const isEn = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
-        const beRent = medRev100 * util;
-        const beNetHr = beRent * util - fixedOpexUsdHr;
-        const bePayback = beNetHr > 0.01 ? (capexUsd / (beNetHr * 730)) : Infinity;
-        const bePbStr = Number.isFinite(bePayback)
-          ? (isEn ? `${bePayback.toFixed(1)} mo` : `${bePayback.toFixed(1)} 个月`)
-          : (isEn ? 'no payback' : '无法回本');
-        const omNote = omittedCount > 0
-          ? (isEn ? ` (Based on ${simModels.length} top open models with ${simHwUsed} benchmarks)` : `（注：基于 ${simModels.length} 款具备 ${simHwUsed} 实测吞吐的头部开源模型）`)
-          : '';
-        breakevenEl.innerHTML = isEn
-          ? `<strong>Breakeven Inflection:</strong> At <strong>${utilPct}%</strong> utilization, top open-model B200 median rental margin turns positive below <strong>$${beRent.toFixed(2)}/h</strong>; Neocloud payback stretches to <strong>${bePbStr}</strong>.${esc(omNote)}`
-          : `<strong>盈亏拐点测算：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 B200 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利正式翻正；届时算力云单卡回本将拉长至 <strong>${bePbStr}</strong>。${esc(omNote)}`;
+      const beRent60 = p.medianAppBreakevenRent60UsdHr != null
+        ? p.medianAppBreakevenRent60UsdHr
+        : (medRev100 != null ? medRev100 * 0.6 : null);
+      const beRent = medRev100 != null ? medRev100 * util : null;
+      const beNetHr = beRent != null ? (beRent * util - fixedOpexUsdHr) : null;
+      const bePayback = (beNetHr != null && beNetHr > 0.01) ? (capexUsd / (beNetHr * 730)) : Infinity;
+      const isPhysicallyUnviable = Boolean(
+        p.unviableAtAppBreakeven
+        || (beRent60 != null && beRent60 <= fixedOpexUsdHr + 1e-6)
+        || (beNetHr != null && beNetHr <= 0)
+      );
+
+      if (unviableEl) {
+        if (isPhysicallyUnviable && beRent60 != null) {
+          unviableEl.hidden = false;
+          unviableEl.innerHTML = isEn
+            ? `<strong>⚠ Physically Unviable (${esc(p.gpu)} Stranded Frontier Inference):</strong> App breakeven rent <strong>$${beRent60.toFixed(2)}/h</strong> is below power &amp; fixed opex <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — Neocloud hardware payback is physically impossible (at ${utilPct}% util, breakeven $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h leaves negative cash). <em>Note: Hopper retains residual value for non-FP4 training &amp; fine-tuning.</em>`
+            : `<strong>⚠ 物理不可行（${esc(p.gpu)} 前沿推理搁浅）：</strong>应用保本租金 <strong>$${beRent60.toFixed(2)}/h</strong> 低于电费运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — 算力云物理无法回本（${utilPct}% 利用率下保本租金 $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h，小时净现流为负）。<em>注：Hopper 在非 FP4 训练/微调仍具残值。</em>`;
+        } else {
+          unviableEl.hidden = true;
+          unviableEl.innerHTML = '';
+        }
       }
 
-      // 4. Seesaw Tilt Angle & Regime Stamp
+      if (medRev100 != null && beRent != null) {
+        const bePbStr = Number.isFinite(bePayback)
+          ? (isEn ? `${bePayback.toFixed(1)} mo` : `${bePayback.toFixed(1)} 个月`)
+          : (isEn ? 'physically impossible (below opex)' : '物理无法回本（低于电费运维）');
+        const omNote = p.omittedCount > 0
+          ? (isEn ? ` (Based on ${simModels.length} top open models with ${p.simHwUsed} benchmarks)` : `（注：基于 ${simModels.length} 款具备 ${p.simHwUsed} 实测吞吐的头部开源模型）`)
+          : '';
+        breakevenEl.innerHTML = isEn
+          ? `<strong>Breakeven Inflection (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, top open-model ${esc(p.gpu)} median rental margin turns positive below <strong>$${beRent.toFixed(2)}/h</strong>; Neocloud payback becomes <strong>${bePbStr}</strong>.${esc(omNote)}`
+          : `<strong>盈亏拐点测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 ${esc(p.gpu)} 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利正式翻正；届时算力云单卡回本将变为 <strong>${bePbStr}</strong>。${esc(omNote)}`;
+      }
+
+      // 4. Seesaw Tilt Angle & Regime Stamp (native ZH & EN)
       let tiltDeg = 0;
       let regimeText = '';
       let regimeCls = 'infra';
-      if (overRedline && (medGm == null || medGm < 0)) {
+      if (isPhysicallyUnviable && (medGm == null || medGm < 0)) {
+        tiltDeg = -11;
+        regimeCls = 'squeeze';
+        regimeText = isEn
+          ? `⚠ Frontier Inference Stranded (${p.gpu}): Rental margin ${medGm != null ? `${medGm.toFixed(0)}%` : '—'} — breakeven rent falls below fixed opex`
+          : `⚠ 前沿推理搁浅（${p.gpu}）：应用保本租金击穿电费运维，老卡前沿推理已被新代深度蚕食`;
+      } else if (overRedline && (medGm == null || medGm < 0)) {
         tiltDeg = 0;
         regimeCls = 'squeeze';
-        regimeText = '⚠ 双杀警示：利用率偏低同时拖垮算力回本（>36月）与租卡推理毛利';
+        regimeText = isEn
+          ? '⚠ Double Squeeze: Low utilization breaches 36m payback AND depresses rental margins'
+          : '⚠ 双杀警示：利用率偏低同时拖垮算力回本（>36月）与租卡推理毛利';
       } else if (medGm != null && medGm >= 0 && overRedline) {
         tiltDeg = 11;
         regimeCls = 'app';
-        regimeText = '拐点达成：算力云跌破 36 月回本红线，租卡推理翻正，红利正式切向应用层';
+        regimeText = isEn
+          ? `Inflection Reached (${p.gpu}): Cloud breaches 36m payback while app rental GM turns positive`
+          : '拐点达成：算力云跌破 36 月回本红线，租卡推理翻正，红利正式切向应用层';
       } else if (medGm != null && medGm >= 0) {
         tiltDeg = 6;
         regimeCls = 'app';
-        regimeText = '双赢甜蜜区：租卡推理中位毛利翻正，同时算力云仍在 36 月红线内健康回本';
+        regimeText = isEn
+          ? `Win-Win Zone (${p.gpu}): Rental inference GM is positive while Neocloud stays inside 36m payback`
+          : '双赢甜蜜区：租卡推理中位毛利翻正，同时算力云仍在 36 月红线内健康回本';
       } else if (posCount >= 2) {
         tiltDeg = -4;
         regimeCls = 'transition';
-        regimeText = `过渡拉锯区：已有 ${posCount}/${computedModels.length} 款头部模型翻正，但中位毛利仍受算力租金挤压`;
+        regimeText = isEn
+          ? `Transition Tug-of-War (${p.gpu}): ${posCount}/${computedModels.length} top models profitable, median still squeezed`
+          : `过渡拉锯区：已有 ${posCount}/${computedModels.length} 款头部模型翻正，但中位毛利仍受算力租金挤压`;
       } else {
         tiltDeg = -10;
         regimeCls = 'infra';
-        regimeText = '算力云占优：基础设施赚取超额租金，应用层租卡推理普遍承压';
+        regimeText = isEn
+          ? `Infra Favored (${p.gpu}): Compute landlords capture excess rent while app rental margins stay negative`
+          : '算力云占优：基础设施赚取超额租金，应用层租卡推理普遍承压';
       }
 
-      const rightTitleEl = container.querySelector('[data-seesaw-right-title]');
       if (rightTitleEl) {
-        rightTitleEl.textContent = `右盘 · B200 租卡毛利 (${utilPct}% 利用率)`;
+        rightTitleEl.textContent = isEn
+          ? `Right · ${p.gpu} Rental GM (${utilPct}% Util)`
+          : `右盘 · ${p.gpu} 租卡毛利 (${utilPct}% 利用率)`;
       }
       regimeEl.textContent = regimeText;
       regimeEl.className = `seesaw-regime ${regimeCls}`;
       beamEl.setAttribute('transform', `rotate(${tiltDeg} 290 66)`);
-      if (global.MonitorI18n && global.MonitorI18n.getLang() === 'en') {
-        global.MonitorI18n.applyDom(container);
-      }
     }
+
+    vintageBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        mountVintageChrome(btn.getAttribute('data-seesaw-gpu') || 'B200');
+        update();
+      });
+    });
 
     rentInput.addEventListener('input', update);
     rentInput.addEventListener('change', update);
     utilInput.addEventListener('input', update);
     utilInput.addEventListener('change', update);
 
-    presetBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        rentInput.value = btn.getAttribute('data-rent');
-        utilInput.value = btn.getAttribute('data-util');
-        update();
-      });
-    });
-
+    mountVintageChrome(activeGpu);
     update();
   }
 
@@ -1982,6 +2507,7 @@
   }
 
   global.MonitorStory = {
+    renderDualHorizonCompass,
     renderPipelineHero,
     renderKillSwitchMeters,
     renderStoryBriefing,

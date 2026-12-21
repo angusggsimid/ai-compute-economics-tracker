@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Headless Chromium smoke gate for the v4 AI Compute Economics Monitor.
+"""Headless Chromium smoke gate for the v5 AI Compute Economics Monitor.
 
-Verifies BOTH Dual-Reading Modes:
-  1. Default Story Mode (故事简报): 5-Stage Value Pipeline hero, 5 visual story scenes
-     with annotated live SVG charts (non-zero width), everyday-language anchors, and
-     live Interactive Seesaw Simulator reactivity.
-  2. Full Research Mode (完整研报): All Line A / B / C / Sandbox interactive modules,
-     tooltips, 17-column CSV receipt download, B5 SEC links, Full Mode Seesaw slot,
-     zero SVG NaN coordinates, zero console/page errors, and zero horizontal overflow.
+Verifies BOTH Dual-Reading Modes (incl. v5 Static Kernel Tracks A+B+C + Citadel enhancements):
+  1. Default Story Mode (故事简报): Dual-Horizon Compass Strip (<=48px collapsed, 8 signals +
+     forward curve counter-check), 5-Stage Value Pipeline hero (strictly 5 stages), 5 visual
+     story scenes with annotated live SVG charts, Scene 04 M3 Fixed-Pool toggle, and Scene 05
+     4-Vintage Cannibalization Seesaw (B200/B300/H200/H100 + H100 unviable callout).
+  2. Full Research Mode (完整研报): All Line A / B / C / Sandbox interactive modules incl.
+     A3 Drift/Friction, A4 Bullwhip/Memory, B2 Term Structure, B4b Depreciation Cliff (8Q,
+     3Y>4Y>5Y>6Y monotonic), B5 Role-Flips, C2 4-Vintage + Fixed-Pool (`?c2u=fixed`),
+     C3 Bennet Waterfall + Implied Spend, C4 VC Tide, S1 5-Pair Scarcity Matrix (zero stock/PE),
+     S4 8-Item Scorecard, Coverage Drawer (27 indicators, Manual 3, 12 rejected, 3 tabs),
+     Bilingual EN zero-CJK gate & desktop topbar <=56px single-row, zero SVG NaN, zero errors.
 
 Tests live/ephemeral HTTP delivery across 1440x900 desktop & 390x844 mobile viewports
 as well as standalone offline `file://` (`html_dashboard/ai_compute_economics_monitor.html`).
@@ -309,6 +313,110 @@ def run_smoke(custom_url: str | None = None) -> int:
             )
 
             # -----------------------------------------------------------------
+            # 1A-v5. Story Mode v5 Regression & Semantic Checks
+            # -----------------------------------------------------------------
+            zh_story_topbar_h = page.evaluate("document.querySelector('.topbar')?.getBoundingClientRect().height || 999")
+            record("v5_story_topbar_zh_single_row", zh_story_topbar_h <= 56.5, f"h={zh_story_topbar_h:.1f}px")
+
+            dh_collapsed = page.evaluate(
+                """() => {
+                    const strip = document.querySelector('.horizon-compass-strip');
+                    const stages = document.querySelectorAll('#pipeline-hero-slot .pipe-stage').length;
+                    const drawer = strip ? strip.querySelector('[data-hc-drawer]') : null;
+                    return {
+                        exists: Boolean(strip),
+                        height: strip ? strip.getBoundingClientRect().height : 999,
+                        drawerHidden: Boolean(drawer && drawer.hidden),
+                        stageCount: stages,
+                    };
+                }"""
+            )
+            record(
+                "v5_story_dual_horizon_collapsed_le48_and_5_stages",
+                dh_collapsed["exists"]
+                and dh_collapsed["height"] <= 48.5
+                and dh_collapsed["drawerHidden"]
+                and dh_collapsed["stageCount"] == 5,
+                json.dumps(dh_collapsed),
+            )
+
+            # Expand Dual-Horizon Compass -> 8 signals + forward curve counter-check
+            page.click(".horizon-compass-strip [data-hc-toggle]")
+            dh_expanded = page.evaluate(
+                """() => {
+                    const drawer = document.querySelector('.horizon-compass-strip [data-hc-drawer]');
+                    const sigs = drawer ? drawer.querySelectorAll('.hc-signal-row[data-hc-signal]').length : 0;
+                    const fwdEl = drawer ? drawer.querySelector('[data-hc-fwd-callout]') : null;
+                    const fwdTxt = fwdEl ? (fwdEl.innerText || '').trim() : '';
+                    return {
+                        visible: Boolean(drawer && !drawer.hidden),
+                        sigs,
+                        hasFwd: Boolean(fwdEl) && fwdTxt.includes('SemiAnalysis') && fwdTxt.includes('$'),
+                        fwdSample: fwdTxt.slice(0, 120),
+                    };
+                }"""
+            )
+            record(
+                "v5_story_dual_horizon_expand_8_signals_fwd",
+                dh_expanded["visible"] and dh_expanded["sigs"] == 8 and dh_expanded["hasFwd"],
+                json.dumps(dh_expanded, ensure_ascii=False),
+            )
+            page.click(".horizon-compass-strip [data-hc-toggle]")
+
+            # Scene 04 M3 Fixed-Pool toggle (elastic / fixed_full / rd_reclass / agentic_24x7)
+            s4_fp_results: dict[str, Any] = {}
+            for fp_mode in ("fixed_full", "rd_reclass", "agentic_24x7", "elastic"):
+                page.click(f"#story-scene-4 [data-s4-fp-toggle] [data-fp-mode='{fp_mode}']")
+                s4_fp_results[fp_mode] = page.evaluate(
+                    """() => {
+                        const svgOk = Boolean(document.querySelector("#story-scene-4 [data-story-chart='scene4-ledger'] svg"));
+                        const hasNan = (document.querySelector("#story-scene-4 [data-story-chart='scene4-ledger'] svg")?.outerHTML || '').includes('NaN');
+                        const calloutTxt = (document.querySelector('#story-scene-4 [data-s4-fp-callout]')?.innerText || '').trim();
+                        const legends = document.querySelectorAll("#story-scene-4 [data-story-chart='scene4-ledger'] .legend-item").length;
+                        return { svgOk, hasNan, legends, hasCallout: calloutTxt.length > 10 };
+                    }"""
+                )
+            record(
+                "v5_story_scene4_fixed_pool_toggles_and_2legend",
+                all(
+                    r["svgOk"] and (not r["hasNan"]) and r["hasCallout"]
+                    for r in s4_fp_results.values()
+                )
+                and s4_fp_results["elastic"]["legends"] == 2,
+                json.dumps(s4_fp_results),
+            )
+
+            # Scene 05 4-Vintage Seesaw (B200 default -> B300 / H200 / H100 unviable callout -> B200)
+            s5_default_gpu = page.locator("#story-scene-5 [data-seesaw-root]").get_attribute("data-active-gpu")
+            s5_vintage_checks: dict[str, Any] = {"default": s5_default_gpu}
+            for gpu in ("B300", "H200", "H100", "B200"):
+                page.click(f"#story-scene-5 [data-seesaw-vintage-bar] [data-seesaw-gpu='{gpu}']")
+                s5_vintage_checks[gpu] = page.evaluate(
+                    """() => {
+                        const root = document.querySelector('#story-scene-5 [data-seesaw-root]');
+                        const active = root ? root.getAttribute('data-active-gpu') : '';
+                        const margin = (root?.querySelector('[data-seesaw-margin]')?.innerText || '').trim();
+                        const pb = (root?.querySelector('[data-seesaw-payback]')?.innerText || '').trim();
+                        const unv = root?.querySelector('[data-seesaw-unviable]');
+                        const unvVisible = Boolean(unv && !unv.hidden && (unv.innerText || '').trim().length > 10);
+                        const svgHtml = root?.querySelector('.seesaw-svg')?.outerHTML || '';
+                        const hasBad = /NaN|undefined/.test(margin + ' ' + pb + ' ' + svgHtml);
+                        return { active, margin, pb, unvVisible, hasBad };
+                    }"""
+                )
+            record(
+                "v5_story_scene5_4vintage_seesaw_and_h100_unviable",
+                s5_vintage_checks["default"] == "B200"
+                and all(
+                    s5_vintage_checks[g]["active"] == g and not s5_vintage_checks[g]["hasBad"]
+                    for g in ("B300", "H200", "H100", "B200")
+                )
+                and s5_vintage_checks["H100"]["unvVisible"]
+                and (not s5_vintage_checks["B200"]["unvVisible"]),
+                json.dumps(s5_vintage_checks, ensure_ascii=False),
+            )
+
+            # -----------------------------------------------------------------
             # 1B. Switch to Full Research Mode (完整研报) & run ALL 86+ checks
             # -----------------------------------------------------------------
             page.click("#view-mode-toggle button[data-view-mode='full']")
@@ -589,6 +697,200 @@ def run_smoke(custom_url: str | None = None) -> int:
             page.click("#coverage-close-btn")
             record("coverage_drawer_closes", not page.locator("#coverage-drawer").is_visible())
 
+            # -----------------------------------------------------------------
+            # 1B-v5. Full Mode v5 Regression & Semantic Checks
+            # -----------------------------------------------------------------
+            zh_full_topbar_h = page.evaluate("document.querySelector('.topbar')?.getBoundingClientRect().height || 999")
+            record("v5_full_topbar_zh_single_row", zh_full_topbar_h <= 56.5, f"h={zh_full_topbar_h:.1f}px")
+
+            # A3 View Tabs: drift & friction
+            page.click("#a3-view-tabs button[data-a3-view='drift']")
+            a3_drift_ok = (
+                page.locator("#a3-drift-panel").is_visible()
+                and page.locator("#a3-drift-panel tbody tr").count() == 4
+                and _visible_chart_has_svg(page, "#a3-census-accel-chart")
+            )
+            record("v5_full_a3_drift_panel_and_chart", a3_drift_ok)
+
+            page.click("#a3-view-tabs button[data-a3-view='friction']")
+            a3_fric_ok = (
+                page.locator("#a3-friction-panel").is_visible()
+                and page.locator("#a3-friction-panel .v5-guardrail-banner").count() == 1
+                and page.locator("#a3-friction-panel .event-card").count() >= 3
+            )
+            record("v5_full_a3_friction_panel_guardrail", a3_fric_ok)
+            page.click("#a3-view-tabs button[data-a3-view='pipeline']")
+
+            # A4 Tab Toggle: bullwhip & memory
+            page.click("#a4-tab-toggle button[data-tab='bullwhip']")
+            a4_bw_ok = (
+                page.locator("#a4-bullwhip-panel").is_visible()
+                and _visible_chart_has_svg(page, "#chart-a4-bullwhip")
+                and page.locator("#a4-bullwhip-panel tbody tr").count() == 4
+            )
+            record("v5_full_a4_bullwhip_panel_and_chart", a4_bw_ok)
+
+            page.click("#a4-tab-toggle button[data-tab='memory']")
+            a4_mem_txt = page.locator("#a4-memory-panel").inner_text()
+            a4_mem_ok = (
+                page.locator("#a4-memory-panel").is_visible()
+                and "MU GAAP GM" in a4_mem_txt
+                and "MU DIO" in a4_mem_txt
+                and page.locator("#a4-memory-panel .event-card").count() >= 2
+            )
+            record("v5_full_a4_memory_panel_3tier", a4_mem_ok)
+            page.click("#a4-tab-toggle button[data-tab='inventory']")
+
+            # B2 Term Structure Counter-Check strip
+            b2_ts_txt = page.locator("#b2-term-structure-slot").inner_text().strip()
+            record(
+                "v5_full_b2_term_structure_strip",
+                page.locator("#b2-term-structure-slot .v5-ts-box").is_visible()
+                and "H100" in b2_ts_txt
+                and "$" in b2_ts_txt
+                and page.locator("#b2-term-structure-slot .v5-ts-gpu").count() >= 3,
+                b2_ts_txt[:120],
+            )
+
+            # B4b Depreciation Cliff (8Q): 3Y > 4Y > 5Y > 6Y monotonic + big5 vs big4ExOrcl
+            page.click("#b4b-metric-tabs button[data-metric='depreciationCliff']")
+            page.click("#b4-da-group-tabs button[data-da-group='big5']")
+            b4_da_vals: dict[str, float] = {}
+            for life_y in ("3", "4", "5", "6"):
+                page.click(f"#b4-da-life-tabs button[data-da-life='{life_y}']")
+                kpi_txt = page.locator("#b4-da-kpi-strip").inner_text()
+                m_val = page.evaluate(
+                    """() => {
+                        const chips = Array.from(document.querySelectorAll('#b4-da-kpi-strip .chip'));
+                        const hit = chips.find(c => /FY28/.test(c.innerText || ''));
+                        if (!hit) return null;
+                        const m = (hit.innerText || '').match(/\\$(\\d+(?:\\.\\d+)?)B/);
+                        return m ? parseFloat(m[1]) : null;
+                    }"""
+                )
+                if isinstance(m_val, (int, float)):
+                    b4_da_vals[life_y] = float(m_val)
+            b4_da_svg_ok = _visible_chart_has_svg(page, "#chart-b4-da-cliff")
+            page.click("#b4-da-life-tabs button[data-da-life='5']")
+            page.click("#b4-da-group-tabs button[data-da-group='big4ExOrcl']")
+            big4_fy28 = page.evaluate(
+                """() => {
+                    const chips = Array.from(document.querySelectorAll('#b4-da-kpi-strip .chip'));
+                    const hit = chips.find(c => /FY28/.test(c.innerText || ''));
+                    const m = hit ? (hit.innerText || '').match(/\\$(\\d+(?:\\.\\d+)?)B/) : null;
+                    return m ? parseFloat(m[1]) : null;
+                }"""
+            )
+            page.click("#b4-da-group-tabs button[data-da-group='big5']")
+            b4_monotonic = (
+                len(b4_da_vals) == 4
+                and b4_da_vals["3"] > b4_da_vals["4"] > b4_da_vals["5"] > b4_da_vals["6"]
+                and isinstance(big4_fy28, (int, float))
+                and b4_da_vals["5"] > float(big4_fy28)
+            )
+            record(
+                "v5_full_b4b_depreciation_cliff_monotonic_and_groups",
+                b4_da_svg_ok and b4_monotonic,
+                f"byLife={b4_da_vals} big4ExOrcl_5Y={big4_fy28}",
+            )
+            page.click("#b4b-metric-tabs button[data-metric='econFcfMarginPct']")
+
+            # B5 Role-Flips Ledger
+            record(
+                "v5_full_b5_role_flips_ledger",
+                page.locator("#b5-role-flips-slot .v5-role-box").is_visible()
+                and page.locator("#b5-role-flips-slot .v5-guardrail-banner").count() == 1
+                and page.locator("#b5-role-flips-slot tbody tr").count() >= 6,
+                f"rows={page.locator('#b5-role-flips-slot tbody tr').count()}",
+            )
+
+            # C2 4-Vintage (h200/h100) + M3 Fixed-Pool tabs
+            c2_v5_ok = True
+            for hw in ("h200", "h100", "b300"):
+                page.click(f"#c2-hw-tabs button[data-hw='{hw}']")
+                if page.locator("#c2-matrix-table tbody tr").count() < 5:
+                    c2_v5_ok = False
+            for pool in ("fixed", "reclass", "agentic", "elastic"):
+                page.click(f"#c2-pool-tabs button[data-pool='{pool}']")
+                if page.locator("#c2-matrix-table tbody tr").count() < 5:
+                    c2_v5_ok = False
+            record(
+                "v5_full_c2_4vintage_and_fixed_pool_tabs",
+                c2_v5_ok and page.locator("#c2-vintage-strip .chip").count() >= 4,
+                f"vintageChips={page.locator('#c2-vintage-strip .chip').count()}",
+            )
+
+            # C3 v5 Bennet Waterfall (volume/expenditure/closed + 52W/8W) + Implied Spend 4W strip
+            c3_wf_ok = True
+            for w_mode, wins in (("volume", ("52W", "8W")), ("expenditure", ("52W", "8W")), ("closed", ("52W", "8W"))):
+                page.click(f"#c3-wf-weight-tabs button[data-wf-weight='{w_mode}']")
+                for w_win in wins:
+                    page.click(f"#c3-wf-win-tabs button[data-wf-win='{w_win}']")
+                    if not _visible_chart_has_svg(page, "#chart-c3-waterfall"):
+                        c3_wf_ok = False
+            page.click("#c3-wf-weight-tabs button[data-wf-weight='volume']")
+            page.click("#c3-wf-win-tabs button[data-wf-win='52W']")
+            c3_slot_txt = page.locator("#c3-v5-waterfall-slot").inner_text()
+            record(
+                "v5_full_c3_waterfall_and_implied_spend_strip",
+                c3_wf_ok
+                and "$" in c3_slot_txt
+                and ("4W" in c3_slot_txt or "近4周" in c3_slot_txt)
+                and page.locator("#c3-v5-waterfall-slot .v5-bridge-dashed").count() == 1,
+            )
+
+            # C4 VC Funding Tide (Non-Revenue Warning)
+            record(
+                "v5_full_c4_vc_tide_nonrev_warning",
+                page.locator("#c4-vc-tide-slot .v5-vc-box").is_visible()
+                and page.locator("#c4-vc-tide-slot .v5-nonrev-warning").count() == 1
+                and page.locator("#c4-vc-tide-slot tbody tr").count() >= 2,
+            )
+
+            # Sandbox S1 Scarcity Transfer Matrix (5 rows, zero stock/PE/buy-rating terms in data rows)
+            s1_rows = page.locator("#s1-scarcity-table tbody tr").count()
+            s1_tbody_txt = page.locator("#s1-scarcity-table tbody").inner_text()
+            s1_forbidden = [
+                tok
+                for tok in ("买入", "卖出", "强烈推荐", "目标价", "市盈率", "P/E", "Price Target", "Overweight", "Underweight", "Buy Rating", "Sell Rating")
+                if tok in s1_tbody_txt
+            ]
+            record(
+                "v5_full_sandbox_scarcity_matrix_5rows_clean",
+                page.locator("#sandbox-scarcity-matrix").is_visible()
+                and s1_rows == 5
+                and len(s1_forbidden) == 0,
+                f"rows={s1_rows} forbidden={s1_forbidden}",
+            )
+
+            # Sandbox S4 Earnings Falsification Scorecard (8 items Q1-Q8)
+            s4_tiles = page.locator("#s4-scorecard-grid .v5-sc-tile").count()
+            record(
+                "v5_full_sandbox_earnings_scorecard_8items",
+                page.locator("#sandbox-earnings-scorecard").is_visible() and s4_tiles == 8,
+                f"tiles={s4_tiles}",
+            )
+
+            # Coverage Drawer v5 counts: 27 indicators, Manual 3, 12 rejected, strictly 3 tabs
+            page.click("footer [data-open-coverage]")
+            cov_tab_cnt = page.locator("#coverage-drawer-tabs button").count()
+            cov_kpi_txt = page.locator("#coverage-kpi-strip").inner_text()
+            cov_ind_cnt = page.locator("#coverage-drawer-body .cov-item").count()
+            page.click("#coverage-drawer-tabs button[data-cov-tab='rejected']")
+            cov_rej_cnt = page.locator("#coverage-drawer-body .cov-item").count()
+            page.click("#coverage-drawer-tabs button[data-cov-tab='indicators']")
+            page.click("#coverage-close-btn")
+            record(
+                "v5_coverage_drawer_27_manual3_rej12_3tabs",
+                cov_tab_cnt == 3
+                and cov_ind_cnt == 27
+                and cov_rej_cnt == 12
+                and "27" in cov_kpi_txt
+                and ("人工核验 3" in cov_kpi_txt or "Manual 3" in cov_kpi_txt)
+                and "12" in cov_kpi_txt,
+                f"tabs={cov_tab_cnt} ind={cov_ind_cnt} rej={cov_rej_cnt} kpi={cov_kpi_txt}",
+            )
+
             page.click("#window-presets button[data-days='90']")
             page.click("#toggle-events")
 
@@ -644,7 +946,27 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and dpage.locator("#c4b-events-grid .eco-proxy-banner").count() == 1,
             )
 
-            # Bilingual EN/ZH toggle check (Story Mode EN: single-row topbar, zero CJK leaks, lossless restore to ZH)
+            # v5 URL Deep-Link Cold Hydration (?c2u=fixed & v5 params)
+            v5_deep_url = (
+                f"{url}{sep}mode=full&c2u=fixed&b4m=depreciationCliff&da_life=4"
+                "&a3v=drift&a4t=bullwhip&c3w=expenditure&c3win=8W"
+            )
+            dpage.goto(v5_deep_url, wait_until="networkidle", timeout=30000)
+            dpage.wait_for_selector("#chart-b4-da-cliff svg", timeout=15000)
+            v5_cold_nans = _count_svg_nans(dpage)
+            record(
+                "v5_url_deeplink_c2u_fixed_cold_hydration",
+                dpage.locator("#c2-pool-tabs button[data-pool='fixed'].active").count() == 1
+                and dpage.locator("#b4-da-life-tabs button[data-da-life='4'].active").count() == 1
+                and dpage.locator("#a3-drift-panel").is_visible()
+                and dpage.locator("#a4-bullwhip-panel").is_visible()
+                and dpage.locator("#c3-wf-weight-tabs button[data-wf-weight='expenditure'].active").count() == 1
+                and dpage.locator("#c3-wf-win-tabs button[data-wf-win='8W'].active").count() == 1
+                and len(v5_cold_nans) == 0,
+                f"nans={v5_cold_nans}",
+            )
+
+            # Bilingual EN/ZH toggle check (Story Mode EN: single-row topbar <=56px, zero CJK leaks incl. v5 expanded panels)
             en_url = f"{url}{sep}mode=story&lang=en"
             dpage.goto(en_url, wait_until="networkidle", timeout=30000)
             dpage.wait_for_selector("#story-briefing [data-story-chart='scene4-ledger'] svg", timeout=15000)
@@ -671,11 +993,100 @@ def run_smoke(custom_url: str | None = None) -> int:
             record(
                 "lang_en_story_zero_cjk_and_single_row_topbar",
                 en_story_check["langAttr"] == "en"
-                and en_story_check["topbarH"] <= 64
+                and en_story_check["topbarH"] <= 56.5
                 and (not en_story_check["overflow"])
                 and len(en_story_check["leaks"]) == 0,
                 json.dumps(en_story_check, ensure_ascii=False),
             )
+            # v5 EN Story interactive CJK leak gate (expand Dual-Horizon + Scene 04 rd_reclass + Scene 05 H100)
+            dpage.click(".horizon-compass-strip [data-hc-toggle]")
+            dpage.click("#story-scene-4 [data-s4-fp-toggle] [data-fp-mode='rd_reclass']")
+            dpage.click("#story-scene-5 [data-seesaw-vintage-bar] [data-seesaw-gpu='H100']")
+            en_story_v5 = dpage.evaluate(
+                """() => {
+                    const leaks = [];
+                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+                    let n;
+                    while ((n = walker.nextNode())) {
+                        const el = n.parentElement;
+                        if (!el || el.closest('script, style, #lang-toggle, .fresh-list')) continue;
+                        const st = window.getComputedStyle(el);
+                        if (st.display === 'none' || st.visibility === 'hidden') continue;
+                        if (el.offsetParent === null && !el.closest('svg')) continue;
+                        const txt = (n.nodeValue || '').trim();
+                        if (/[\\u4e00-\\u9fff]/.test(txt)) leaks.push(txt.slice(0, 80));
+                    }
+                    const unv = document.querySelector('#story-scene-5 [data-seesaw-unviable]');
+                    return {
+                        unvVisible: Boolean(unv && !unv.hidden),
+                        leaks,
+                    };
+                }"""
+            )
+            record(
+                "v5_lang_en_story_expanded_zero_cjk",
+                en_story_v5["unvVisible"] and len(en_story_v5["leaks"]) == 0,
+                json.dumps(en_story_v5, ensure_ascii=False),
+            )
+
+            # v5 EN Full Mode zero-CJK across all new v5 panels + topbar <=56px
+            en_full_url = (
+                f"{url}{sep}mode=full&lang=en&a3v=drift&a4t=bullwhip&b4m=depreciationCliff"
+                "&c2hw=h100&c2u=fixed&c3w=expenditure"
+            )
+            dpage.goto(en_full_url, wait_until="networkidle", timeout=30000)
+            dpage.wait_for_selector("#chart-b4-da-cliff svg", timeout=15000)
+            dpage.click("footer [data-open-coverage]")
+            en_full_check_1 = dpage.evaluate(
+                """() => {
+                    const topbarH = document.querySelector('.topbar')?.getBoundingClientRect().height || 999;
+                    const selectors = [
+                        '#a3-drift-panel', '#a4-bullwhip-panel', '#b2-term-structure-slot',
+                        '#b4-da-cliff-panel', '#b5-role-flips-slot', '#c2-pool-tabs', '#c2-pool-meta',
+                        '#c2-vintage-strip', '#c3-v5-waterfall-slot', '#c4-vc-tide-slot',
+                        '#sandbox-scarcity-matrix', '#sandbox-earnings-scorecard', '#coverage-kpi-strip',
+                    ];
+                    const leaks = [];
+                    for (const sel of selectors) {
+                        const root = document.querySelector(sel);
+                        if (!root) continue;
+                        const txt = (root.innerText || '').trim();
+                        if (/[\\u4e00-\\u9fff]/.test(txt)) {
+                            const hit = txt.match(/[^\\n]*[\\u4e00-\\u9fff][^\\n]*/);
+                            leaks.push(sel + ': ' + (hit ? hit[0].slice(0, 70) : 'CJK'));
+                        }
+                    }
+                    const covKpi = (document.querySelector('#coverage-kpi-strip')?.innerText || '').trim();
+                    return { topbarH, leaks, covKpi };
+                }"""
+            )
+            dpage.click("#coverage-close-btn")
+            dpage.click("#a3-view-tabs button[data-a3-view='friction']")
+            dpage.click("#a4-tab-toggle button[data-tab='memory']")
+            en_full_check_2 = dpage.evaluate(
+                """() => {
+                    const leaks = [];
+                    for (const sel of ['#a3-friction-panel', '#a4-memory-panel']) {
+                        const root = document.querySelector(sel);
+                        if (!root) continue;
+                        const txt = (root.innerText || '').trim();
+                        if (/[\\u4e00-\\u9fff]/.test(txt)) {
+                            const hit = txt.match(/[^\\n]*[\\u4e00-\\u9fff][^\\n]*/);
+                            leaks.push(sel + ': ' + (hit ? hit[0].slice(0, 70) : 'CJK'));
+                        }
+                    }
+                    return { leaks };
+                }"""
+            )
+            en_full_leaks = en_full_check_1["leaks"] + en_full_check_2["leaks"]
+            record(
+                "v5_lang_en_full_v5_panels_zero_cjk_and_topbar_le56",
+                en_full_check_1["topbarH"] <= 56.5
+                and "Manual 3" in en_full_check_1["covKpi"]
+                and len(en_full_leaks) == 0,
+                json.dumps({"topbarH": en_full_check_1["topbarH"], "leaks": en_full_leaks, "covKpi": en_full_check_1["covKpi"]}, ensure_ascii=False),
+            )
+
             # Toggle back to Simplified Chinese via UI button
             dpage.click("#lang-toggle button[data-lang='zh']")
             dpage.wait_for_timeout(200)
@@ -711,12 +1122,36 @@ def run_smoke(custom_url: str | None = None) -> int:
             )
             record("mobile_390_story_zero_svg_nans", len(m_story_nans) == 0, json.dumps(m_story_nans))
 
+            # Mobile 390px Story Mode v5 interactive overflow check
+            mpage.click(".horizon-compass-strip [data-hc-toggle]")
+            mpage.click("#story-scene-4 [data-s4-fp-toggle] [data-fp-mode='fixed_full']")
+            mpage.click("#story-scene-5 [data-seesaw-vintage-bar] [data-seesaw-gpu='H100']")
+            m_story_v5_overflow = mpage.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2")
+            m_story_v5_nans = _count_svg_nans(mpage)
+            record(
+                "v5_mobile_390_story_v5_no_overflow",
+                (not m_story_v5_overflow) and len(m_story_v5_nans) == 0,
+                f"overflow={m_story_v5_overflow} nans={m_story_v5_nans}",
+            )
+
             # Switch to Full Mode on 390px mobile
             mpage.click("#view-mode-toggle button[data-view-mode='full']")
             mpage.wait_for_selector("#a1-taiwan-chart svg", timeout=15000)
             overflow_mobile_full = mpage.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2")
             m_full_nans = _count_svg_nans(mpage)
             record("mobile_390_no_horizontal_overflow", not overflow_mobile_full)
+
+            # Mobile 390px Full Mode v5 panels overflow check
+            mpage.click("#a3-view-tabs button[data-a3-view='drift']")
+            mpage.click("#a4-tab-toggle button[data-tab='bullwhip']")
+            mpage.click("#b4b-metric-tabs button[data-metric='depreciationCliff']")
+            m_full_v5_overflow = mpage.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2")
+            m_full_v5_nans = _count_svg_nans(mpage)
+            record(
+                "v5_mobile_390_full_v5_no_overflow",
+                (not m_full_v5_overflow) and len(m_full_v5_nans) == 0,
+                f"overflow={m_full_v5_overflow} nans={m_full_v5_nans}",
+            )
             record("mobile_390_zero_console_errors", len(m_console_errors) == 0, "; ".join(m_console_errors[:5]))
             record("mobile_390_zero_page_errors", len(m_page_errors) == 0, "; ".join(m_page_errors[:5]))
             record("mobile_390_zero_svg_nans", len(m_full_nans) == 0, json.dumps(m_full_nans))
@@ -760,6 +1195,21 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and _visible_chart_has_svg(fpage, "#b6-spreads-chart")
                 and _visible_chart_has_svg(fpage, "#c1-chart")
                 and _visible_chart_has_svg(fpage, "#sandbox-chart"),
+            )
+            fpage.click("#b4b-metric-tabs button[data-metric='depreciationCliff']")
+            f_v5_nans = _count_svg_nans(fpage)
+            record(
+                "v5_standalone_file_uri_v5_panels_render",
+                fpage.locator(".horizon-compass-strip").count() == 1
+                and _visible_chart_has_svg(fpage, "#chart-b4-da-cliff")
+                and _visible_chart_has_svg(fpage, "#chart-c3-waterfall")
+                and fpage.locator("#b2-term-structure-slot .v5-ts-box").is_visible()
+                and fpage.locator("#b5-role-flips-slot .v5-role-box").is_visible()
+                and fpage.locator("#c4-vc-tide-slot .v5-vc-box").is_visible()
+                and fpage.locator("#s1-scarcity-table tbody tr").count() == 5
+                and fpage.locator("#s4-scorecard-grid .v5-sc-tile").count() == 8
+                and len(f_v5_nans) == 0,
+                f"nans={f_v5_nans}",
             )
             record("standalone_file_uri_zero_console_errors", len(f_console_errors) == 0, "; ".join(f_console_errors[:5]))
             record("standalone_file_uri_zero_page_errors", len(f_page_errors) == 0, "; ".join(f_page_errors[:5]))

@@ -17,12 +17,15 @@ License: Epoch AI open databases (epoch.ai/data); attribution required.
 
 from __future__ import annotations
 
+import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
 import re
 import statistics
+import subprocess
 import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -34,6 +37,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "epoch_chip_sales.json"
 DC_OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "epoch_data_centers.json"
+DC_ARCHIVE_DIR = ROOT / "tracker_data" / "archive" / "epoch_dc_snapshots"
 
 SOURCE_URL = "https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv"
 DC_TIMELINES_URL = "https://epoch.ai/data/data_centers/data_center_timelines.csv"
@@ -94,8 +98,199 @@ def _http_get_bytes(url: str, timeout: int = 30) -> bytes:
 def _write_json_atomic(path: Path, payload: Dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
     temporary.replace(path)
+
+
+def _write_gzip_json_atomic(path: Path, payload: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    raw = (json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    temporary.write_bytes(gzip.compress(raw, compresslevel=6, mtime=0))
+    temporary.replace(path)
+
+
+def _compact_campus_timelines(
+    by_dc: Dict[str, List[Tuple[str, float, float, float]]],
+    min_step_mw: float = 10.0,
+) -> Dict[str, List[List[Any]]]:
+    """Keep compact step-change milestones (>= min_step_mw) per campus for D2b slippage tracking."""
+    out: Dict[str, List[List[Any]]] = {}
+    for dc_name in sorted(by_dc):
+        pts = by_dc[dc_name]
+        if not pts:
+            continue
+        kept: List[List[Any]] = []
+        last_it: Optional[float] = None
+        last_tot: Optional[float] = None
+        for idx, (d_str, it_mw, tot_mw, _h100e) in enumerate(pts):
+            is_last = idx == len(pts) - 1
+            if last_it is None:
+                if it_mw > 0 or tot_mw > 0 or is_last:
+                    kept.append([d_str, round(it_mw, 1), round(tot_mw, 1)])
+                    last_it, last_tot = it_mw, tot_mw
+                continue
+            if (
+                abs(it_mw - last_it) >= min_step_mw
+                or abs(tot_mw - (last_tot or 0.0)) >= min_step_mw
+                or (is_last and (round(it_mw, 1) != kept[-1][1] or round(tot_mw, 1) != kept[-1][2]))
+            ):
+                kept.append([d_str, round(it_mw, 1), round(tot_mw, 1)])
+                last_it, last_tot = it_mw, tot_mw
+        if kept:
+            out[dc_name] = kept
+    return out
+
+
+def archive_epoch_dc_snapshot(
+    dc_payload: Dict[str, Any],
+    *,
+    archive_dir: Path = DC_ARCHIVE_DIR,
+    snapshot_date: Optional[str] = None,
+    force: bool = False,
+    max_unchanged_days: int = 30,
+) -> Dict[str, Any]:
+    """Persist a change-triggered immutable gzipped snapshot into `epoch_dc_snapshots/`.
+
+    Writes `YYYY-MM-DD.json.gz` + updates `index.json` only when:
+    - no prior archive snapshot exists, OR
+    - `sourceSha256.timelines` / `sourceSha256.dataCenters` changed vs latest archive entry, OR
+    - `>= max_unchanged_days` elapsed since the latest archived snapshot (or `force=True`).
+    Never overwrites an existing `YYYY-MM-DD.json.gz` file.
+    """
+    snap_date = (snapshot_date or str(dc_payload.get("asOfDate") or "")[:10]).strip()
+    if len(snap_date) != 10:
+        snap_date = datetime.now(timezone.utc).date().isoformat()
+
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    index_path = archive_dir / "index.json"
+    if index_path.exists():
+        try:
+            index_doc = json.loads(index_path.read_text(encoding="utf-8"))
+        except Exception:
+            index_doc = {"snapshots": []}
+    else:
+        index_doc = {"snapshots": []}
+
+    snapshots: List[Dict[str, Any]] = list(index_doc.get("snapshots") or [])
+    snapshots.sort(key=lambda s: str(s.get("snapshotDate") or ""))
+
+    target_file = archive_dir / f"{snap_date}.json.gz"
+    if target_file.exists():
+        return {"written": False, "reason": "already_exists", "snapshotDate": snap_date, "file": target_file.name}
+
+    sha_map = dc_payload.get("sourceSha256") or {}
+    sha_tl = sha_map.get("timelines")
+    sha_dc = sha_map.get("dataCenters")
+
+    if snapshots and not force:
+        last = snapshots[-1]
+        sha_changed = (sha_tl != last.get("timelinesSha256")) or (sha_dc != last.get("dataCentersSha256"))
+        try:
+            days_since = (date.fromisoformat(snap_date) - date.fromisoformat(str(last.get("snapshotDate") or ""))).days
+        except ValueError:
+            days_since = max_unchanged_days
+        if not sha_changed and days_since < max_unchanged_days:
+            return {
+                "written": False,
+                "reason": "unchanged_within_interval",
+                "snapshotDate": snap_date,
+                "daysSinceLast": days_since,
+            }
+
+    snapshot_obj: Dict[str, Any] = {
+        "snapshotDate": snap_date,
+        "asOfDate": dc_payload.get("asOfDate"),
+        "fetchedAt": dc_payload.get("fetchedAt"),
+        "sourceSha256": {"timelines": sha_tl, "dataCenters": sha_dc},
+        "totalCampusCount": dc_payload.get("totalCampusCount"),
+        "summary": dc_payload.get("summary") or {},
+        "quarterlySeries": dc_payload.get("quarterlySeries") or [],
+        "campuses": dc_payload.get("campuses") or [],
+    }
+    if dc_payload.get("campusTimelines"):
+        snapshot_obj["campusTimelines"] = dc_payload["campusTimelines"]
+
+    _write_gzip_json_atomic(target_file, snapshot_obj)
+
+    entry = {
+        "snapshotDate": snap_date,
+        "file": target_file.name,
+        "asOfDate": dc_payload.get("asOfDate"),
+        "timelinesSha256": sha_tl,
+        "dataCentersSha256": sha_dc,
+        "totalCampusCount": dc_payload.get("totalCampusCount"),
+        "operationalItPowerGw": (dc_payload.get("summary") or {}).get("operationalItPowerGw"),
+        "pipeline18mAddedItPowerGw": (dc_payload.get("summary") or {}).get("pipeline18mAddedItPowerGw"),
+    }
+    by_date = {str(s.get("snapshotDate")): s for s in snapshots if s.get("snapshotDate")}
+    by_date[snap_date] = entry
+    ordered_snaps = [by_date[k] for k in sorted(by_date)]
+    _write_json_atomic(
+        index_path,
+        {
+            "schemaVersion": 1,
+            "updatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "snapshotCount": len(ordered_snaps),
+            "snapshots": ordered_snaps,
+        },
+    )
+    return {"written": True, "reason": "archived", "snapshotDate": snap_date, "file": target_file.name}
+
+
+def seed_archive_from_git_history(
+    *,
+    repo_root: Path = ROOT,
+    archive_dir: Path = DC_ARCHIVE_DIR,
+    rel_path: str = "tracker_data/backfills/epoch_data_centers.json",
+) -> Dict[str, Any]:
+    """Read-only git history seed for `epoch_dc_snapshots/` (unique sourceSha256 change points only)."""
+    proc = subprocess.run(
+        ["git", "-C", str(repo_root), "log", "--format=%H %cs", "--", rel_path],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {"seeded": 0, "skipped": 0, "error": proc.stderr.strip() or "no_git_history"}
+
+    commits = [line.strip().split() for line in reversed(proc.stdout.strip().splitlines()) if line.strip()]
+    seeded = 0
+    skipped = 0
+    written_dates: List[str] = []
+
+    for parts in commits:
+        if len(parts) < 2:
+            continue
+        commit_hash, commit_date = parts[0], parts[1]
+        show = subprocess.run(
+            ["git", "-C", str(repo_root), "show", f"{commit_hash}:{rel_path}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if show.returncode != 0 or not show.stdout.strip():
+            continue
+        try:
+            payload = json.loads(show.stdout)
+        except json.JSONDecodeError:
+            continue
+        res = archive_epoch_dc_snapshot(
+            payload,
+            archive_dir=archive_dir,
+            snapshot_date=commit_date,
+            force=False,
+        )
+        if res.get("written"):
+            seeded += 1
+            written_dates.append(commit_date)
+        else:
+            skipped += 1
+
+    return {"seeded": seeded, "skipped": skipped, "writtenDates": written_dates}
 
 
 def _quarter_from_chip_row(row: Dict[str, Any]) -> Optional[str]:
@@ -437,6 +632,8 @@ def fetch_and_build_data_centers(as_of: Optional[date] = None) -> Tuple[Dict[str
     completed_quarters = [q for q in quarterly_series if not q["isFuture"]]
     latest_completed_q = completed_quarters[-1] if completed_quarters else None
 
+    campus_timelines = _compact_campus_timelines(by_dc, min_step_mw=10.0)
+
     result = {
         "asOfDate": as_of_iso,
         "pipeline18mCutoffDate": pipeline_18m_iso,
@@ -462,11 +659,24 @@ def fetch_and_build_data_centers(as_of: Optional[date] = None) -> Tuple[Dict[str
         "topOwners": top_owners,
         "quarterlySeries": quarterly_series,
         "campuses": sorted(campuses_out, key=lambda c: (-c["operationalItMw"], -c["pipeline18mItMw"])),
+        "campusTimelines": campus_timelines,
     }
     return result, raw_tl, raw_dc
 
 
-def main() -> int:
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Ingest Epoch AI chip sales & 101 frontier AI data centers.")
+    parser.add_argument(
+        "--seed-from-git",
+        action="store_true",
+        help="Seed tracker_data/archive/epoch_dc_snapshots/ from git history without network fetch.",
+    )
+    args = parser.parse_args(argv)
+    if args.seed_from_git:
+        res = seed_archive_from_git_history()
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+
     fetched_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
     # 1. A2: Epoch AI Chip Sales Timelines
@@ -534,6 +744,9 @@ def main() -> int:
             "blocking": False,
         }
     _write_json_atomic(DC_OUTPUT_PATH, dc_payload)
+    archive_result: Dict[str, Any] = {"written": False, "reason": "skipped_non_fresh"}
+    if dc_status == "fresh" and dc_payload.get("publishable"):
+        archive_result = archive_epoch_dc_snapshot(dc_payload)
 
     chips = sorted({str(r.get("Chip type")) for r in rows})
     failed_sources = list(chip_payload["quality"]) + list(dc_payload.get("quality") or [])
@@ -549,6 +762,8 @@ def main() -> int:
         "dataCentersCount": dc_payload.get("totalCampusCount"),
         "operationalItPowerGw": (dc_payload.get("summary") or {}).get("operationalItPowerGw"),
         "pipeline18mAddedItPowerGw": (dc_payload.get("summary") or {}).get("pipeline18mAddedItPowerGw"),
+        "campusTimelinesCount": len(dc_payload.get("campusTimelines") or {}),
+        "archiveSnapshot": archive_result,
         "failedSources": failed_sources,
         "blocking": False,
     }, ensure_ascii=False))
@@ -556,4 +771,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

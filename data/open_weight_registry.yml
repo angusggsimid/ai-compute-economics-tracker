@@ -1,0 +1,160 @@
+# Curated static fallback registry for OpenRouter open-weight vs closed-weight classification.
+# Used as Tier-3 fallback in engine/v5_market.py after:
+#   Tier 1: live OpenRouter /api/v1/models `isOpenWeight` persisted in openrouter_price_ledger.json
+#   Tier 2: non-empty `huggingFaceId` in openrouter_price_ledger.json
+# Covers the 22 delisted / historical Top-9 OpenRouter slugs from 52W audit (2025-12-15..2026-12-07)
+# plus explicit family prefix overrides (`openai/gpt-oss-*`, `google/gemma-*`, `stealth/*`, `openrouter/*`).
+#
+# Schema:
+#   is_open_weight: true | false | null (null => stealth_unknown; excluded from closed vs open pure-price buckets)
+#   family: canonical model family label
+#   notes: auditable provenance note (HuggingFace repo or official release policy)
+
+version: "2026-12-21.1"
+
+prefix_rules:
+  - prefix: "openai/gpt-oss-"
+    is_open_weight: true
+    family: "openai-gpt-oss"
+    notes: "OpenAI open-weight GPT-OSS series published on Hugging Face"
+  - prefix: "google/gemma-"
+    is_open_weight: true
+    family: "google-gemma"
+    notes: "Google Gemma open-weight series published on Hugging Face"
+  - prefix: "stealth/"
+    is_open_weight: null
+    family: "stealth-unknown"
+    notes: "Anonymous OpenRouter stealth evaluation slugs; weight openness undisclosed"
+  - prefix: "openrouter/"
+    is_open_weight: null
+    family: "openrouter-stealth"
+    notes: "OpenRouter anonymous/router alpha slugs; weight openness undisclosed"
+
+slugs:
+  # ── 22 Historical / Delisted Top-9 OpenRouter Slugs (52W audit 2025-12-15..2026-12-07) ──
+  "arcee-ai/trinity-large-preview:free":
+    is_open_weight: true
+    family: "arcee-trinity"
+    notes: "Arcee AI Trinity Large open-weight series (HuggingFace arcee-ai/Trinity-*)"
+  "arcee-ai/trinity-large-preview":
+    is_open_weight: true
+    family: "arcee-trinity"
+    notes: "Bare alias of arcee-ai/trinity-large-preview:free"
+
+  "google/gemini-2.0-flash-001":
+    is_open_weight: false
+    family: "google-gemini"
+    notes: "Proprietary Google Gemini 2.0 Flash API model"
+  "google/gemini-2.5-flash":
+    is_open_weight: false
+    family: "google-gemini"
+    notes: "Proprietary Google Gemini 2.5 Flash API model"
+  "google/gemini-2.5-pro":
+    is_open_weight: false
+    family: "google-gemini"
+    notes: "Proprietary Google Gemini 2.5 Pro API model"
+
+  "meta/muse-ember-1.1-20261208:free":
+    is_open_weight: false
+    family: "meta-muse-closed"
+    notes: "Proprietary Meta Muse Ember series (OpenRouter meta/muse-ember is_open_weight=false)"
+  "meta/muse-ember-1.1":
+    is_open_weight: false
+    family: "meta-muse-closed"
+    notes: "Bare alias of meta/muse-ember-1.1-20261208:free"
+
+  "minimax/minimax-m2.1":
+    is_open_weight: true
+    family: "minimax-m2"
+    notes: "Open-weight MiniMax M2.1 (HuggingFace MiniMaxAI/MiniMax-M2.1 verified in historical snapshots)"
+
+  "openrouter/hunter-alpha":
+    is_open_weight: null
+    family: "openrouter-stealth"
+    notes: "Anonymous OpenRouter alpha slug; weight openness undisclosed"
+  "openrouter/owl-alpha":
+    is_open_weight: null
+    family: "openrouter-stealth"
+    notes: "Anonymous OpenRouter alpha slug; weight openness undisclosed"
+
+  "qwen/qwen3.6-plus-preview:free":
+    is_open_weight: false
+    family: "qwen-plus-closed"
+    notes: "Proprietary Alibaba Qwen Plus commercial API series (OpenRouter qwen/qwen3.6-plus is_open_weight=false)"
+  "qwen/qwen3.6-plus-preview":
+    is_open_weight: false
+    family: "qwen-plus-closed"
+    notes: "Bare alias of qwen/qwen3.6-plus-preview:free"
+
+  "stealth/crouton-alpha":
+    is_open_weight: null
+    family: "stealth-unknown"
+    notes: "Anonymous stealth benchmark slug on OpenRouter"
+  "stealth/ox-alpha":
+    is_open_weight: null
+    family: "stealth-unknown"
+    notes: "Anonymous stealth benchmark slug on OpenRouter"
+  "stealth/space-bunny-alpha":
+    is_open_weight: null
+    family: "stealth-unknown"
+    notes: "Anonymous stealth benchmark slug on OpenRouter"
+
+  "stepfun/step-3.5-flash":
+    is_open_weight: true
+    family: "stepfun-step"
+    notes: "Open-weight StepFun Step 3.5 Flash (HuggingFace stepfun-ai/Step-3.5-Flash verified in historical snapshots)"
+  "stepfun/step-3.5-flash:free":
+    is_open_weight: true
+    family: "stepfun-step"
+    notes: "Free tier variant of stepfun/step-3.5-flash (HuggingFace stepfun-ai/Step-3.5-Flash)"
+
+  "tencent/hy3-preview-20260421":
+    is_open_weight: true
+    family: "tencent-hunyuan"
+    notes: "Open-weight Tencent Hy3 preview (HuggingFace tencent/Hy3-preview verified in historical snapshots)"
+  "tencent/hy3-preview-20260421:free":
+    is_open_weight: true
+    family: "tencent-hunyuan"
+    notes: "Free tier variant of tencent/hy3-preview-20260421 (HuggingFace tencent/Hy3-preview)"
+  "tencent/hy3-preview":
+    is_open_weight: true
+    family: "tencent-hunyuan"
+    notes: "Bare alias of tencent/hy3-preview-20260421"
+
+  "x-ai/grok-4.1-fast":
+    is_open_weight: false
+    family: "xai-grok"
+    notes: "Proprietary xAI Grok 4.1 Fast API model"
+  "x-ai/grok-code-fast-1":
+    is_open_weight: false
+    family: "xai-grok"
+    notes: "Proprietary xAI Grok Code Fast 1 API model"
+
+  "xiaomi/mimo-v2-flash-20251210:free":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Open-weight Xiaomi MiMo-V2-Flash series"
+  "xiaomi/mimo-v2-flash-20251210":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Bare alias of xiaomi/mimo-v2-flash-20251210:free"
+  "xiaomi/mimo-v2-pro-20260318":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Open-weight Xiaomi MiMo-V2-Pro series (consistent with MiMo-V2.5-Pro / MiMo-V2.6-Pro open weights)"
+  "xiaomi/mimo-v2.5-20260422":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Open-weight Xiaomi MiMo-V2.5 (HuggingFace XiaomiMiMo/MiMo-V2.5 verified in historical snapshots)"
+  "xiaomi/mimo-v2.5":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Bare alias of xiaomi/mimo-v2.5-20260422"
+  "xiaomi/mimo-v2.5-pro-20260422":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Open-weight Xiaomi MiMo-V2.5-Pro (HuggingFace XiaomiMiMo/MiMo-V2.5-Pro verified in historical snapshots)"
+  "xiaomi/mimo-v2.5-pro":
+    is_open_weight: true
+    family: "xiaomi-mimo"
+    notes: "Bare alias of xiaomi/mimo-v2.5-pro-20260422"
