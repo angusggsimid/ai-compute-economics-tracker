@@ -451,12 +451,14 @@ compute_role_flips:
     previous_role_state: buyer
     flip_severity: watch
     direction_impact: loosening
-    capacity_scope_note: "FY26 CAPEX incl. finance lease principal narrowed to $135-145B (prior $130-145B) with tighter capital discipline."
+    capacity_scope_note: "2026 财年含融资租赁资本开支指引收窄至 $135–145B（原 $130–145B），资本纪律趋严。"
+    capacity_scope_note_en: "FY26 CAPEX incl. finance lease principal narrowed to $135–145B (prior $130–145B) with tighter capital discipline."
     affected_gw_ref: null
     disclosure_tier: EARNINGS_RELEASE
     source_url: https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm
     source_excerpt: "We anticipate 2026 capital expenditures, including principal payments on finance leases, to be in the range of $135-145 billion, narrowed from our prior outlook of $130-145 billion."
-    falsification_trigger: "若后续季报重回 CAPEX 指引上修超 $150B 或外部算力租赁激增，则撤销 efficiency_pivot 状态。"
+    falsification_trigger: "若后续季报重回资本开支指引上修超 $150B 或外部算力租赁激增，则撤销「效率转向」状态。"
+    falsification_trigger_en: "Revert efficiency pivot if subsequent filings raise CAPEX guidance above $150B or expand external GPU leasing."
     verified_date: 2026-12-21
 
   - flip_id: microsoft_cy2026_capex_trim_buyer
@@ -468,12 +470,14 @@ compute_role_flips:
     previous_role_state: buyer
     flip_severity: watch
     direction_impact: neutral
-    capacity_scope_note: "CY26 CAPEX incl. finance leases trimmed $175B -> $170B, yet Commercial RPO surged +73% YoY to $677B (still structural net buyer)."
+    capacity_scope_note: "2026 日历年含租赁资本开支微调 $175B → $170B，但商业在手订单同比飙升 +73% 至 $677B，仍属结构性净买方。"
+    capacity_scope_note_en: "CY26 CAPEX incl. finance leases trimmed $175B -> $170B, yet Commercial RPO surged +73% YoY to $677B (still structural net buyer)."
     affected_gw_ref: null
     disclosure_tier: EARNINGS_RELEASE
     source_url: https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1
     source_excerpt: "Management calendar 2026 capex including finance leases updated to $170B (prior $175B)."
-    falsification_trigger: "若连续两季下调 CY26/FY27 含租赁 CAPEX 指引或公开退租第三方算力集群，则切换至 efficiency_pivot / reallocator_seller。"
+    falsification_trigger: "若连续两季下调含租赁资本开支指引或公开退租第三方算力集群，则切换至「效率转向 / 转租卖方」。"
+    falsification_trigger_en: "Switch to efficiency pivot / reallocator if CAPEX incl. leases is trimmed for 2 consecutive quarters or third-party clusters are released."
     verified_date: 2026-12-21
 
   - flip_id: alphabet_2026_q3_cloud_backlog_buyer
@@ -485,12 +489,14 @@ compute_role_flips:
     previous_role_state: buyer
     flip_severity: neutral
     direction_impact: tightening
-    capacity_scope_note: "Google Cloud backlog reached $560.8B (10-Q) with Q3 cloud revenue +103% YoY; FY26 cash CAPEX raised to $195-205B."
+    capacity_scope_note: "Google Cloud 在手订单达 $560.8B（10-Q），Q3 云营收同比 +103%；全年现金开支指引上调至 $195–205B。"
+    capacity_scope_note_en: "Google Cloud backlog reached $560.8B (10-Q) with Q3 cloud revenue +103% YoY; FY26 cash CAPEX raised to $195–205B."
     affected_gw_ref: null
     disclosure_tier: SEC_10Q_10K
     source_url: https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm
     source_excerpt: "As of September 30, 2026, we had $567.7 billion of remaining performance obligations (\"revenue backlog\"), of which $560.8 billion related to Google Cloud."
-    falsification_trigger: "若 Google Cloud backlog 增速显著转平或 FY27 CAPEX 指引出现同比收缩，则触发状态重评。"
+    falsification_trigger: "若 Google Cloud 在手订单增速显著转平或 2027 财年开支指引出现同比收缩，则触发状态重评。"
+    falsification_trigger_en: "Re-evaluate if Google Cloud backlog growth flattens materially or FY27 CAPEX guidance contracts YoY."
     verified_date: 2026-12-21
 
   - flip_id: amazon_2026_q3_aws_capex_buyer
@@ -502,12 +508,14 @@ compute_role_flips:
     previous_role_state: buyer
     flip_severity: neutral
     direction_impact: tightening
-    capacity_scope_note: "CY26 cash CAPEX reaffirmed at ~$220B (ex finance leases); AWS reached $184B ARR (+39.3% YoY)."
+    capacity_scope_note: "重申 2026 日历年现金资本开支约 $220B（不含融资租赁）；AWS 年化收入突破 $184B（同比 +39.3%）。"
+    capacity_scope_note_en: "CY26 cash CAPEX reaffirmed at ~$220B (ex finance leases); AWS reached $184B ARR (+39.3% YoY)."
     affected_gw_ref: null
     disclosure_tier: EARNINGS_RELEASE
     source_url: https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm
     source_excerpt: "We continue to expect 2026 cash capital expenditures to be approximately $220 billion."
-    falsification_trigger: "若 AWS 增速显著放缓且现金 CAPEX 指引低于 $200B，则转入 efficiency_pivot 观察。"
+    falsification_trigger: "若 AWS 增速显著放缓且现金开支指引低于 $200B，则转入「效率转向」观察。"
+    falsification_trigger_en: "Move to efficiency pivot watch if AWS growth slows materially and cash CAPEX guidance falls below $200B."
     verified_date: 2026-12-21
 
   - flip_id: anthropic_2026_424b4_frontier_buyer
@@ -519,12 +527,14 @@ compute_role_flips:
     previous_role_state: buyer
     flip_severity: neutral
     direction_impact: tightening
-    capacity_scope_note: "IPO 424B4 disclosed ~$81B annualized run-rate revenue as of Oct 31, 2026 (+$10B MoM), expanding multi-cloud compute commitments across AWS & GCP."
+    capacity_scope_note: "招股书 424B4 披露截至 2026 年 10 月末年化收入约 $81B（单月增 $10B），持续扩张 AWS 与 GCP 多云算力承诺。"
+    capacity_scope_note_en: "IPO 424B4 disclosed ~$81B annualized run-rate revenue as of Oct 31, 2026 (+$10B MoM), expanding multi-cloud compute commitments across AWS & GCP."
     affected_gw_ref: null
     disclosure_tier: SEC_10Q_10K
     source_url: https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm
     source_excerpt: "Additionally, our Run-Rate Revenue was approximately $81 billion as of October 31, 2026, up $10 billion from September 30, 2026."
-    falsification_trigger: "若后续季报披露算力采购承诺缩减或将多余算力集群对外转租，则切换至 efficiency_pivot 或 reallocator_seller。"
+    falsification_trigger: "若后续季报披露算力采购承诺缩减或将多余算力集群对外转租，则切换至「效率转向」或「转租卖方」。"
+    falsification_trigger_en: "Switch to efficiency pivot or reallocator if subsequent filings cut compute commitments or sublease excess clusters."
     verified_date: 2026-12-21
 
   - flip_id: g42_stargate_uae_sovereign_backstop
@@ -536,12 +546,14 @@ compute_role_flips:
     previous_role_state: null
     flip_severity: structural
     direction_impact: tightening
-    capacity_scope_note: "1 GW AI compute cluster built by G42 within the 5 GW UAE-U.S. AI Campus in Abu Dhabi (initial 200 MW phase targeting 2026), operated with OpenAI and Oracle."
+    capacity_scope_note: "阿布扎比 5 GW 阿美 AI 园区内由 G42 承建 1 GW 算力集群（首批 200 MW 面向 2026 年），联合 OpenAI 与甲骨文运营。"
+    capacity_scope_note_en: "1 GW AI compute cluster built by G42 within the 5 GW UAE-U.S. AI Campus in Abu Dhabi (initial 200 MW phase targeting 2026), operated with OpenAI and Oracle."
     affected_gw_ref: 1.0
     disclosure_tier: OFFICIAL_IR_BLOG
     source_url: https://openai.com/index/introducing-stargate-uae/
     source_excerpt: "G42, OpenAI, Oracle, NVIDIA, SoftBank Group, and Cisco announced Stargate UAE, a 1-gigawatt AI compute cluster within the 5-gigawatt UAE-U.S. AI Campus in Abu Dhabi with an initial 200-megawatt phase targeting 2026."
-    falsification_trigger: "若 Stargate UAE 首批 200 MW 并网大幅延期、出口许可冻结或主权出资缩减，则下调 sovereign_backstop 托底评级。"
+    falsification_trigger: "若 Stargate UAE 首批 200 MW 并网大幅延期、出口许可冻结或主权出资缩减，则下调「主权托底」评级。"
+    falsification_trigger_en: "Downgrade sovereign backstop if initial 200 MW energization slips materially, export licenses freeze, or sovereign funding is cut."
     verified_date: 2026-12-21
 
 # ── Line C4d / M4: Primary VC Funding Tide (Non-Revenue Circular Demand Proxy) ──
@@ -579,27 +591,33 @@ memory_spot_contract_snapshots:
   - snapshot_id: trendforce_2026_11_nand_spot_contract_gap
     as_of_date: 2026-11-18
     memory_type: NAND_Flash
-    spot_chg_note: "NAND Flash spot prices fell sharply amid sluggish consumer demand and channel inventory clearing."
-    contract_chg_note: "North American AI data center enterprise SSD contract demand stayed firm, leaving spot >20% below contract."
+    spot_chg_note: "消费级需求偏弱叠加渠道清库存，NAND 闪存现货价格显著回落。"
+    spot_chg_note_en: "NAND Flash spot prices fell sharply amid sluggish consumer demand and channel inventory clearing."
+    contract_chg_note: "北美 AI 数据中心企业级固态硬盘（eSSD）合约需求仍坚挺，现货较合约折价扩大至 >20%。"
+    contract_chg_note_en: "North American AI data center enterprise SSD contract demand stayed firm, leaving spot >20% below contract."
     spread_direction: spot_below_contract_widening
     coverage_tier: manual
     disclosure_tier: OFFICIAL_IR_BLOG
     source_url: https://www.trendforce.com/news/2026/11/18/insights-memory-spot-price-update-nand-spot-contract-price-gap-exceeds-20-amid-weak-demand/
     source_excerpt: "TrendForce (Nov 18, 2026): NAND Flash spot-contract price gap exceeded 20% amid weak consumer demand and channel inventory clearing, weighing on subsequent contract negotiations despite resilient North American AI eSSD demand."
     falsification_trigger: "若后续季度 NAND 现货价格企稳回升并收窄与合约价差至 <10%，则撤销现货拖累合约的退潮预警。"
+    falsification_trigger_en: "Clear fade warning if NAND spot stabilizes and narrows the spot-to-contract discount below 10%."
     verified_date: 2026-12-21
 
   - snapshot_id: micron_2026_q4_xbrl_hbm_gm_anchor
     as_of_date: 2026-12-03
     memory_type: DRAM_HBM
-    spot_chg_note: "Legacy consumer DDR4 spot faced downward channel pressure while HBM/server RDIMM stayed allocation-constrained."
-    contract_chg_note: "Micron GAAP gross margin reached 86.72% (period ended 2026-12-03, DIO 118.4 days), confirming extreme server/HBM contract scarcity."
+    spot_chg_note: "传统消费级 DDR4 现货渠道承压，而 HBM 与服务器内存条（RDIMM）仍受产能配额约束。"
+    spot_chg_note_en: "Legacy consumer DDR4 spot faced downward channel pressure while HBM/server RDIMM stayed allocation-constrained."
+    contract_chg_note: "美光单季 GAAP 毛利率达 86.72%（截至 2026-12-03，存货周转 118.4 天），印证服务器与 HBM 合约仍极度稀缺。"
+    contract_chg_note_en: "Micron GAAP gross margin reached 86.72% (period ended 2026-12-03, DIO 118.4 days), confirming extreme server/HBM contract scarcity."
     spread_direction: contract_premium_extreme
     coverage_tier: manual
     disclosure_tier: SEC_10Q_10K
     source_url: https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json
     source_excerpt: "Micron Technology SEC XBRL (period ended 2026-12-03, filed 2026-12-18): Revenue $63.61B, Gross Profit $55.17B (86.72% GAAP GM), Inventory DIO 118.4 days."
-    falsification_trigger: "若 MU 单季 GAAP 毛利率环比回落 >=200 bps 且 DIO 连续两季走高，确认存储稀缺税开始退潮。"
+    falsification_trigger: "若美光单季 GAAP 毛利率环比回落 ≥200 基点且存货周转天数连续两季走高，确认存储稀缺税开始退潮。"
+    falsification_trigger_en: "Confirm memory scarcity fade if Micron GAAP GM drops >=200 bps QoQ with 2 consecutive quarters of rising DIO."
     verified_date: 2026-12-21
 
 # ── Line A3 / S3: Physical Construction & Grid Interconnection Friction Events ──
@@ -611,11 +629,13 @@ physical_friction_events:
     friction_type: grid_interconnection_delay
     status: active_delay
     affected_mw_ref: null
-    scope_note: "Texas Governor directed PUCT & ERCOT to audit all data centers in ERCOT Batch Zero (~474 GW gross queue requests, ~90% data centers) before approving additional grid connections."
+    scope_note: "德州州长要求电力监管机构（PUCT 与 ERCOT）在批复新并网前，对 Batch Zero 队列全部数据中心开展全面资格核查（总申报队列约 474 GW，其中约 90% 为数据中心）。"
+    scope_note_en: "Texas Governor directed PUCT & ERCOT to audit all data centers in ERCOT Batch Zero (~474 GW gross queue requests, ~90% data centers) before approving additional grid connections."
     disclosure_tier: REGULATORY_FILING
     source_url: https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit
     source_excerpt: "On August 3, 2026, Governor Greg Abbott directed the PUCT and ERCOT to conduct a comprehensive verification and audit of all data centers advancing through ERCOT's interconnection process before additional projects receive final approval."
-    falsification_trigger: "若 PUCT/ERCOT 完成全面核查并恢复大批量新建数据中心常规并网批复，则状态更新为 resolved。"
+    falsification_trigger: "若 PUCT/ERCOT 完成全面核查并恢复大批量新建数据中心常规并网批复，则状态更新为「已缓解」。"
+    falsification_trigger_en: "Mark resolved once PUCT/ERCOT complete the audit and resume routine bulk data center interconnection approvals."
     verified_date: 2026-12-21
 
   - event_id: ercot_2026_llwg_batch_zero_framework
@@ -624,11 +644,13 @@ physical_friction_events:
     friction_type: grid_queue_milestone
     status: active_delay
     affected_mw_ref: null
-    scope_note: "ERCOT Large Load Working Group (LLWG) Batch Zero Eligibility Verification filters speculative duplicate applications from firm studied large loads."
+    scope_note: "ERCOT 大负荷工作组（LLWG）启用 Batch Zero 资格核验机制，将具备实质落地条件的数据中心负荷与重复/投机性申报队列剥离。"
+    scope_note_en: "ERCOT Large Load Working Group (LLWG) Batch Zero Eligibility Verification filters speculative duplicate applications from firm studied large loads."
     disclosure_tier: REGULATORY_FILING
     source_url: https://www.ercot.com/committees/tac/llwg
     source_excerpt: "ERCOT Large Load Working Group (LLWG) administers the Batch Zero interconnection review process separating firm studied large-load data center projects from unbacked speculative queue requests."
     falsification_trigger: "若 ERCOT 公布 Batch Zero 正式批复的实装并网规模超预期且排队审批周期明显缩短，则下调并网摩擦强度。"
+    falsification_trigger_en: "Lower friction severity if ERCOT Batch Zero approves firm capacity above expectations with shorter queue turnaround."
     verified_date: 2026-12-21
 
   - event_id: pjm_2026_load_forecast_dc_clusters
@@ -637,9 +659,11 @@ physical_friction_events:
     friction_type: grid_queue_milestone
     status: active_delay
     affected_mw_ref: null
-    scope_note: "PJM 2026 Load Forecast Report documents localized data center cluster load surges driving upward system peak revisions and tight capacity auctions across Northern Virginia and adjacent zones."
+    scope_note: "PJM 2026 年负荷预测报告显示，北弗吉尼亚及周边数据中心集群拉动区域峰值负荷持续上修，容量拍卖出清保持偏紧。"
+    scope_note_en: "PJM 2026 Load Forecast Report documents localized data center cluster load surges driving upward system peak revisions and tight capacity auctions across Northern Virginia and adjacent zones."
     disclosure_tier: REGULATORY_FILING
     source_url: https://www.pjm.com/-/media/DotCom/library/reports-notices/load-forecast/2026-load-report.pdf
     source_excerpt: "PJM 2026 Load Forecast Report incorporates dedicated hourly data center load modeling across Dominion, AEP, ComEd, and ATSI zones as hyperscaler demand reshapes long-term peak and capacity requirements."
     falsification_trigger: "若后续 PJM 负荷预测大幅下调数据中心峰值增量或容量拍卖出清价回落，则反映物理电网瓶颈缓解。"
+    falsification_trigger_en: "Signal grid easing if future PJM forecasts cut data center peak additions or capacity auction clearing prices retreat."
     verified_date: 2026-12-21

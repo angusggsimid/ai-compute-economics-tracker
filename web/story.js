@@ -509,7 +509,7 @@
     const fwdTagText = backwPct != null
       ? (en
         ? `1Y Backw. ${backwPct >= 0 ? '+' : ''}${backwPct.toFixed(1)}%`
-        : `1Y贴水 ${backwPct >= 0 ? '+' : ''}${backwPct.toFixed(1)}%`)
+        : `现货溢价 ${backwPct >= 0 ? '+' : ''}${backwPct.toFixed(1)}%`)
       : '';
 
     const shSignals = Array.isArray(sh.signals) ? sh.signals : [];
@@ -556,7 +556,7 @@
     const neoGateSummary = (neoPassParts.length || neoFailParts.length)
       ? (en
         ? `Neocloud Reserved (n≥${neoGateMin} gate): ${neoPassParts.length ? neoPassParts.join(' · ') : 'none passed'}${neoFailParts.length ? ` | Gated: ${neoFailParts.join(', ')}` : ''}`
-        : `Neocloud 保留价（n≥${neoGateMin} 供应商门禁）：${neoPassParts.length ? neoPassParts.join(' · ') : '暂无达标'}${neoFailParts.length ? ` ｜ 样本不足已屏蔽：${neoFailParts.join('、')}` : ''}`)
+        : `算力云长约价（至少 ${neoGateMin} 家供应商门禁）：${neoPassParts.length ? neoPassParts.join(' · ') : '暂无达标'}${neoFailParts.length ? ` ｜ 样本不足已屏蔽：${neoFailParts.join('、')}` : ''}`)
       : '';
 
     const spotUsd = num(fc.spotUsdHr, null);
@@ -578,10 +578,10 @@
       <div class="hc-bar">
         <div class="hc-left">
           <span class="hc-kicker">${en ? 'DUAL-HORIZON' : '双期限罗盘'}</span>
-          <span class="hc-pill hc-short tone-${esc(shTone)}" data-hc-short>${esc(en ? `Short 0-2Q ${shScoreStr} ${shWord}` : `0-2Q ${shScoreStr} ${shWord}`)}</span>
+          <span class="hc-pill hc-short tone-${esc(shTone)}" data-hc-short>${esc(en ? `Short 0-2Q ${shScoreStr} ${shWord}` : `近期 0–2季 ${shScoreStr} ${shWord}`)}</span>
           <span class="hc-regime tone-${esc(regTone)}" data-hc-regime>${esc(regimeShort)}</span>
-          <span class="hc-pill hc-long tone-${esc(lhTone)}" data-hc-long>${esc(en ? `Long 3-8Q ${lhScoreStr} ${lhWord}` : `3-8Q ${lhScoreStr} ${lhWord}`)}</span>
-          ${fwdTagText ? `<span class="hc-fwd-tag" data-hc-fwd-tag title="${esc(fwdReadout)}">${esc(fwdTagText)}</span>` : ''}
+          <span class="hc-pill hc-long tone-${esc(lhTone)}" data-hc-long>${esc(en ? `Long 3-8Q ${lhScoreStr} ${lhWord}` : `远期 3–8季 ${lhScoreStr} ${lhWord}`)}</span>
+          ${fwdTagText ? `<span class="hc-fwd-tag" data-hc-fwd-tag data-tip="${esc(fwdReadout)}">${esc(fwdTagText)}</span>` : ''}
         </div>
         <button type="button" class="hc-toggle-btn" data-hc-toggle aria-expanded="false">${esc(expandTxt)}</button>
       </div>
@@ -590,14 +590,14 @@
         <div class="hc-grid">
           <div class="hc-col">
             <div class="hc-col-head">
-              <span class="hc-col-title">${en ? 'Short Horizon · 0–2Q Execution' : '短期执行轴 · 0–2Q 现货与交付'}</span>
+              <span class="hc-col-title">${en ? 'Short Horizon · 0–2Q Execution' : '短期执行轴 · 0–2 季现货与交付'}</span>
               <span class="hc-pill tone-${esc(shTone)}">${esc(`${shScoreStr} ${en ? (sh.labelEn || shWord) : (sh.labelZh || shWord)}`)}</span>
             </div>
             <div class="hc-signal-list">${renderSignalList(shSignals)}</div>
           </div>
           <div class="hc-col">
             <div class="hc-col-head">
-              <span class="hc-col-title">${en ? 'Long Horizon · 3–8Q Capital Cycle' : '长期资本轴 · 3–8Q 现金与折旧'}</span>
+              <span class="hc-col-title">${en ? 'Long Horizon · 3–8Q Capital Cycle' : '长期资本轴 · 3–8 季现金与折旧'}</span>
               <span class="hc-pill tone-${esc(lhTone)}">${esc(`${lhScoreStr} ${en ? (lh.labelEn || lhWord) : (lh.labelZh || lhWord)}`)}</span>
             </div>
             <div class="hc-signal-list">${renderSignalList(lhSignals)}</div>
@@ -606,11 +606,11 @@
         ${fwdReadout ? `
           <div class="hc-fwd-callout" data-hc-fwd-callout>
             <div class="hc-fwd-top">
-              <span class="hc-fwd-title">${en ? 'Forward Curve Counter-Check (SemiAnalysis H100 1Y vs. Live OD)' : '远期曲线反证校验（SemiAnalysis H100 1Y 合约 vs 实时现货）'}</span>
+              <span class="hc-fwd-title">${en ? 'Forward Curve Counter-Check (SemiAnalysis H100 1Y vs. Live OD)' : '远期曲线反证校验（H100 1 年期合约 vs 实时现货）'}</span>
               <span class="hc-fwd-pill tone-${esc(fc.tone || 'watch')}">${esc(en ? (fc.statusLabelEn || 'Forward Check') : (fc.statusLabelZh || '远期校验'))}</span>
             </div>
             <div class="hc-fwd-body">
-              ${esc(fwdReadout)}${spotUsd != null && fwd1yUsd != null ? ` <strong>(${en ? '1Y' : '1年长约'} $${fwd1yUsd.toFixed(2)} vs ${en ? 'OD' : '现货'} $${spotUsd.toFixed(2)}${spot90d != null && fwd90d != null ? ` · 90D ${fmtSigned(spot90d, 1)} vs ${fmtSigned(fwd90d, 1)}` : ''})</strong>` : ''}
+              ${esc(fwdReadout)}${spotUsd != null && fwd1yUsd != null ? ` <strong>(${en ? '1Y' : '1年长约'} $${fwd1yUsd.toFixed(2)} vs ${en ? 'OD' : '现货'} $${spotUsd.toFixed(2)}${spot90d != null && fwd90d != null ? ` · ${en ? '90D' : '近90天'} ${fmtSigned(spot90d, 1)} vs ${fmtSigned(fwd90d, 1)}` : ''})</strong>` : ''}
             </div>
             ${neoGateSummary ? `<div class="hc-fwd-gate">${esc(neoGateSummary)}</div>` : ''}
           </div>` : ''}
@@ -1473,42 +1473,47 @@
           emptyText: curEn ? 'No top-model margin ledger data available' : '暂无可绘制的头部模型盈亏账本数据',
         };
 
+        const compactSub = (r, suffix) => {
+          const base = String(r.sub || '').replace(/\s*·\s*B300/i, '').replace(/占比\s*/, '占');
+          return suffix ? `${base} · ${suffix}` : base;
+        };
+
         if (mode === 'fixed_full') {
           ledgerRows = fpModels.map(r => ({
             label: r.label,
-            sub: r.sub,
+            sub: compactSub(r, ''),
             ownedPct: r.ownedPct,
             rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
             ownedDollar: r.ownedPct / 100,
             rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
           }));
           ledgerOpts.ownedLabel = curEn ? 'Owned Elastic 60% (Top)' : '自建弹性 60%（上条）';
-          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full COGS 36.7% (Bottom · 8h@80%+16h@15%)' : '固定池全摊 36.7%（下条 · 8h@80%+16h@15%）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned Cluster Net Margin per $1 Token ($ · Peak-Trough Drag)' : '横轴：自建固定池峰谷全摊 vs 弹性 60% 每 $1 净盈亏 ($)';
+          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full 36.7% (Bottom · 8h@80%+16h@15%)' : '固定池全摊 36.7%（下条 · 昼夜潮汐全摊）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned Cluster Net Margin per $1 Token ($ · Peak-Trough Drag)' : '横轴：自建固定池全摊 vs 弹性 60% 每 $1 净盈亏 ($)';
         } else if (mode === 'rd_reclass') {
           ledgerRows = fpModels.map(r => ({
             label: r.label,
-            sub: r.gapPp != null ? `${r.sub} · ${curEn ? 'Illusion' : '幻觉'} +${r.gapPp.toFixed(1)}pp` : r.sub,
+            sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Gap' : '虚增'}+${r.gapPp.toFixed(1)}pp` : ''),
             ownedPct: r.rdPct != null ? r.rdPct : r.ownedPct,
             rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
             ownedDollar: (r.rdPct != null ? r.rdPct : r.ownedPct) / 100,
             rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
           }));
-          ledgerOpts.ownedLabel = curEn ? 'R&D-Reclassified GM (Top · 80% Idle→R&D)' : 'R&D分摊账面毛利（上条 · 80%闲卡转研发）';
-          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full COGS 36.7% (Bottom · True Burden)' : '固定池全摊 36.7%（下条 · 真实推理负担）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: COGS-to-R&D Reclassification Illusion per $1 Token ($)' : '横轴：闲卡转 R&D 会计幻觉 vs 全额 COGS 每 $1 净盈亏 ($)';
+          ledgerOpts.ownedLabel = curEn ? 'R&D-Reclassified GM (Top · 80% Idle→R&D)' : '闲卡转研发账面毛利（上条 · 80%闲卡转研发）';
+          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full 36.7% (Bottom · True Burden)' : '固定池全摊 36.7%（下条 · 真实推理负担）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Idle-to-R&D Accounting Illusion per $1 Token ($)' : '横轴：闲卡转研发账面毛利 vs 固定池全摊每 $1 净盈亏 ($)';
         } else if (mode === 'agentic_24x7') {
           ledgerRows = fpModels.map(r => ({
             label: r.label,
-            sub: r.agGapClosedPp != null ? `${r.sub} · ${curEn ? 'Closes' : '修复'} +${r.agGapClosedPp.toFixed(1)}pp` : r.sub,
+            sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'Lift' : '填谷'}+${r.agGapClosedPp.toFixed(1)}pp` : ''),
             ownedPct: r.agFullPct != null ? r.agFullPct : r.ownedPct,
             rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
             ownedDollar: (r.agFullPct != null ? r.agFullPct : r.ownedPct) / 100,
             rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
           }));
-          ledgerOpts.ownedLabel = curEn ? 'Agentic 24×7 Smoothed 60% (Top · 16h@50%)' : 'Agentic 24×7 填谷 60%（上条 · 夜间50%）';
+          ledgerOpts.ownedLabel = curEn ? 'Agentic 24×7 Smoothed 60% (Top · 16h@50%)' : '全天候 Agent 填谷 60%（上条 · 夜间50%）';
           ledgerOpts.rentalLabel = curEn ? 'Diurnal Fixed Pool 36.7% (Bottom · 16h@15%)' : '人类昼夜固定池 36.7%（下条 · 夜间15%）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Agentic 24×7 Off-Peak Load Smoothing per $1 Token ($)' : '横轴：Agentic 24×7 削峰填谷 vs 昼夜固定池每 $1 净盈亏 ($)';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Agentic 24×7 Off-Peak Load Smoothing per $1 Token ($)' : '横轴：全天候 Agent 削峰填谷 vs 昼夜固定池每 $1 净盈亏 ($)';
         } else {
           // Default 'elastic' — strictly identical to v4.3 2-legend rule
           ledgerRows = fpModels.map(r => ({
@@ -1544,17 +1549,17 @@
           if (mode === 'elastic') {
             s4CalloutEl.className = 'story-fp-callout is-compact';
             s4CalloutEl.innerHTML = `
-              <span class="fp-tag">${curEn ? 'M3 FIXED-POOL LENS' : 'M3 固定池视角'}</span>
+              <span class="fp-tag">${curEn ? 'FIXED-POOL LENS' : '固定池视角'}</span>
               <span class="fp-body">${curEn
                 ? `Elastic 60% hides diurnal trough idle drag: under 8h@80%+16h@15% fixed clusters (36.7% avg), reclassifying idle GPUs to R&amp;D inflates owned GM by <strong>${esc(rangeStr)}</strong>. ${spotHtml}`
-                : `弹性 60% 口径会遮蔽昼夜潮汐闲置成本：按 8h@80%+16h@15%（均效 36.7%）固定池测算，将闲卡划转 R&amp;D 可虚增自建毛利 <strong>${esc(rangeStr)}</strong>。${spotHtml}`}</span>
+                : `弹性 60% 口径会遮蔽昼夜潮汐闲置成本：按白天8小时80% + 夜间16小时15%（均效 36.7%）固定池测算，把闲卡划入研发可虚增自建毛利 <strong>${esc(rangeStr)}</strong>。${spotHtml}`}</span>
               <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'C2 Fixed-Pool Matrix →' : '查看 C2 固定池明细 →'}</button>`;
           } else {
             const modeTitle = mode === 'fixed_full'
-              ? (curEn ? 'Fixed-Pool Full COGS (36.7% 24h Avg · 8h@80% + 16h@15%)' : '固定池全额 COGS（24h 均效 36.7% · 8h@80% + 16h@15%）')
+              ? (curEn ? 'Fixed-Pool Full Cost (36.7% 24h Avg · 8h@80% + 16h@15%)' : '固定池全额分摊（24小时均效 36.7% · 白天80% / 夜间15%）')
               : mode === 'rd_reclass'
-                ? (curEn ? `COGS-vs-R&D Reclassification Illusion (${rangeStr})` : `COGS vs R&D 会计重分类幻觉（${rangeStr}）`)
-                : (curEn ? 'Agentic 24×7 Load Smoothing (60% Avg · 8h@80% + 16h@50%)' : 'Agentic 24×7 夜间填谷修复（均效 60% · 8h@80% + 16h@50%）');
+                ? (curEn ? `Idle-to-R&D Accounting Margin Illusion (${rangeStr})` : `闲卡转研发的账面毛利幻觉（${rangeStr}）`)
+                : (curEn ? 'Agentic 24×7 Load Smoothing (60% Avg · 8h@80% + 16h@50%)' : '全天候 Agent 削峰填谷修复（均效 60% · 夜间升至 50%）');
 
             const chipsHtml = fpModels
               .filter(r => r.fullPct != null && r.rdPct != null && r.gapPp != null)
@@ -2030,7 +2035,7 @@
           unviableEl.hidden = false;
           unviableEl.innerHTML = isEn
             ? `<strong>⚠ Physically Unviable (${esc(p.gpu)} Stranded Frontier Inference):</strong> App breakeven rent <strong>$${beRent60.toFixed(2)}/h</strong> is below power &amp; fixed opex <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — Neocloud hardware payback is physically impossible (at ${utilPct}% util, breakeven $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h leaves negative cash). <em>Note: Hopper retains residual value for non-FP4 training &amp; fine-tuning.</em>`
-            : `<strong>⚠ 物理不可行（${esc(p.gpu)} 前沿推理搁浅）：</strong>应用保本租金 <strong>$${beRent60.toFixed(2)}/h</strong> 低于电费运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — 算力云物理无法回本（${utilPct}% 利用率下保本租金 $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h，小时净现流为负）。<em>注：Hopper 在非 FP4 训练/微调仍具残值。</em>`;
+            : `<strong>⚠ 跌破电费运维底线（${esc(p.gpu)} 前沿推理搁浅）：</strong>应用保本租金 <strong>$${beRent60.toFixed(2)}/h</strong> 低于电费运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — 算力云已无法回本（${utilPct}% 利用率下保本租金 $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h，小时净现流为负）。<em>注：Hopper 在非 FP4 训练/微调仍具残值。</em>`;
         } else {
           unviableEl.hidden = true;
           unviableEl.innerHTML = '';

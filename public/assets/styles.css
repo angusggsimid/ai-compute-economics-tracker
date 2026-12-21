@@ -2248,10 +2248,42 @@ tbody tr.row-summary { background: var(--surface-alt); font-weight: 700; border-
 .v5-meta-txt.warn { color: #b85d19; font-weight: 600; }
 .v5-cell-sub {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--ink-3);
   margin-top: 2px;
   white-space: nowrap;
+}
+.nowrap { white-space: nowrap !important; }
+.v5-da-axis-note {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin: 2px 0 4px;
+  line-height: 1.4;
+}
+#c2-matrix-table {
+  table-layout: auto;
+  width: 100%;
+}
+#c2-matrix-table th, #c2-matrix-table td {
+  padding: 6px 5px;
+  font-size: 11.5px;
+}
+#c2-matrix-table td:nth-child(1) {
+  white-space: normal;
+  line-height: 1.35;
+  min-width: 130px;
+}
+#c2-matrix-table td:nth-child(2) {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+#c2-matrix-table td:nth-child(3), #c2-matrix-table td:nth-child(4) {
+  min-width: 82px;
+}
+#c2-matrix-table td:nth-child(6) {
+  font-size: 10.5px;
+  white-space: normal;
+  max-width: 88px;
 }
 .v5-cell-sub.warn { color: #b85d19; font-weight: 600; }
 .v5-cell-sub.pos { color: var(--green); font-weight: 600; }

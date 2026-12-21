@@ -351,7 +351,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                     return {
                         visible: Boolean(drawer && !drawer.hidden),
                         sigs,
-                        hasFwd: Boolean(fwdEl) && fwdTxt.includes('SemiAnalysis') && fwdTxt.includes('$'),
+                        hasFwd: Boolean(fwdEl) && (fwdTxt.includes('SemiAnalysis') || fwdTxt.includes('H100')) && fwdTxt.includes('$'),
                         fwdSample: fwdTxt.slice(0, 120),
                     };
                 }"""
@@ -734,8 +734,8 @@ def run_smoke(custom_url: str | None = None) -> int:
             a4_mem_txt = page.locator("#a4-memory-panel").inner_text()
             a4_mem_ok = (
                 page.locator("#a4-memory-panel").is_visible()
-                and "MU GAAP GM" in a4_mem_txt
-                and "MU DIO" in a4_mem_txt
+                and ("美光毛利率" in a4_mem_txt or "MU GAAP GM" in a4_mem_txt)
+                and ("美光存货周转" in a4_mem_txt or "MU DIO" in a4_mem_txt)
                 and page.locator("#a4-memory-panel .event-card").count() >= 2
             )
             record("v5_full_a4_memory_panel_3tier", a4_mem_ok)
@@ -762,7 +762,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                 m_val = page.evaluate(
                     """() => {
                         const chips = Array.from(document.querySelectorAll('#b4-da-kpi-strip .chip'));
-                        const hit = chips.find(c => /FY28/.test(c.innerText || ''));
+                        const hit = chips.find(c => /(FY28|2028年折旧)/.test(c.innerText || ''));
                         if (!hit) return null;
                         const m = (hit.innerText || '').match(/\\$(\\d+(?:\\.\\d+)?)B/);
                         return m ? parseFloat(m[1]) : null;
@@ -776,7 +776,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             big4_fy28 = page.evaluate(
                 """() => {
                     const chips = Array.from(document.querySelectorAll('#b4-da-kpi-strip .chip'));
-                    const hit = chips.find(c => /FY28/.test(c.innerText || ''));
+                    const hit = chips.find(c => /(FY28|2028年折旧)/.test(c.innerText || ''));
                     const m = hit ? (hit.innerText || '').match(/\\$(\\d+(?:\\.\\d+)?)B/) : null;
                     return m ? parseFloat(m[1]) : null;
                 }"""

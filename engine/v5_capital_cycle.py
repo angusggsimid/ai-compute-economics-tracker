@@ -780,7 +780,7 @@ def build_a4_bullwhip_tab(sec_supply_raw: Optional[Dict[str, Any]]) -> Dict[str,
 
     if vol_yoy_now is not None and vol_yoy_now >= 15.0 and len(crack_signals) >= 2:
         status = "BULLWHIP_CRACK"
-        status_zh = "设备失速 · 牛鞭预警"
+        status_zh = "设备失速 · 扩产收缩预警"
         status_en = "Bullwhip Crack · Equip Stall"
         tone = "danger"
     elif eq_yoy_now is not None and eq_yoy_now >= 25.0 and eq_acc_now is not None and eq_acc_now > 0:
@@ -800,7 +800,7 @@ def build_a4_bullwhip_tab(sec_supply_raw: Optional[Dict[str, Any]]) -> Dict[str,
         "statusLabelEn": status_en,
         "tone": tone,
         "latestQuarter": latest_row["calendarQuarter"] if latest_row else None,
-        "formulaNoteZh": "牛鞭弹性 E = 1/(g0+δ)：当扩产斜率 10% 时，终端需求增速放缓 5pp 可致新增产能设备缺口收缩 33%–50%。",
+        "formulaNoteZh": "扩产设备弹性：当扩产斜率 10% 时，终端需求增速放缓 5 个百分点可致新增产能设备订单收缩 33%–50%。",
         "formulaNoteEn": "Bullwhip elasticity E = 1/(g0+δ): at 10% expansion slope, a 5pp demand slowdown cuts incremental equipment demand by 33%-50%.",
         "excludedVolumeTickers": ["AVGO"],
         "volumeGroupTickers": list(VOLUME_GROUP_TICKERS),
@@ -1628,8 +1628,8 @@ def build_gpu_term_structure_check(
             fwd_txt = f"{fwd_90d_chg:+.1f}%" if fwd_90d_chg is not None else "N/A"
             sp_txt = f"{spot_90d_chg:+.1f}%" if spot_90d_chg is not None else "N/A"
             reading_zh = (
-                f"H100 现货 ${spot_usd:.2f} vs 1Y合约 ${fwd_1y_usd:.2f}（Backwardation {backwardation_pct:+.1f}%）；"
-                f"现货90D {sp_txt} 远强于 1Y合约90D {fwd_txt}，印证短期紧缺但远期定价仍克制。"
+                f"H100 现货 ${spot_usd:.2f} vs 1 年合约 ${fwd_1y_usd:.2f}（现货较长约溢价 {backwardation_pct:+.1f}%）；"
+                f"现货近90天 {sp_txt} 远强于 1 年合约近90天 {fwd_txt}，印证短期紧缺但远期定价仍克制。"
             )
             reading_en = (
                 f"H100 spot ${spot_usd:.2f} vs 1Y contract ${fwd_1y_usd:.2f} (backwardation {backwardation_pct:+.1f}%); "
@@ -1781,7 +1781,7 @@ def build_dual_horizon_compass(
             "labelZh": "B200 现货与成交",
             "labelEn": "B200 Spot & Realized",
             "score": s2_score,
-            "reading": f"B200 Tier-1 挂牌30D {t1_txt} vs Ornn 30D {ornn_txt}",
+            "reading": f"B200 头部云挂牌30天 {t1_txt} vs 实成交30天 {ornn_txt}",
             "readingEn": f"B200 Tier-1 list 30D {t1_txt} vs Ornn 30D {ornn_txt}",
             "anchor": "section-b2",
         })
@@ -1905,10 +1905,10 @@ def build_dual_horizon_compass(
 
         long_signals.append({
             "id": "L1_STARTS_GRID",
-            "labelZh": "土建二阶导与并网排期",
+            "labelZh": "土建动量与并网排期",
             "labelEn": "Starts 2nd Deriv & Grid",
             "score": l1_score,
-            "reading": f"美办公/IDC土建 MoM {off_decel or 0}连降 · 电力{pwr_decel or 0}连降{slip_note_zh}",
+            "reading": f"美办公/IDC土建 月环比 {off_decel or 0}连降 · 电力{pwr_decel or 0}连降{slip_note_zh}",
             "readingEn": f"US office/IDC MoM {off_decel or 0}m decel · power {pwr_decel or 0}m decel{slip_note_en}",
             "anchor": "section-a3",
         })
@@ -1962,7 +1962,7 @@ def build_dual_horizon_compass(
             "labelZh": "云巨头现金流与指引",
             "labelEn": "Hyperscaler CAPEX & FCF",
             "score": l2_score,
-            "reading": f"Big-4 CAPEX/OCF {capex_ocf:.1f}% · {neg_fcf_count}/4单季负FCF",
+            "reading": f"四大云厂开支÷现金流 {capex_ocf:.1f}% · {neg_fcf_count}/4 家单季现金流转负",
             "readingEn": f"Big-4 CAPEX/OCF {capex_ocf:.1f}% · {neg_fcf_count}/4 neg Q FCF",
             "anchor": "section-b4",
         })
@@ -2004,10 +2004,10 @@ def build_dual_horizon_compass(
             l3_score = 0
         long_signals.append({
             "id": "L3_DA_CLIFF",
-            "labelZh": "Big-5 折旧悬崖",
+            "labelZh": "五大云厂折旧悬崖",
             "labelEn": "Big-5 D&A Cliff",
             "score": l3_score,
-            "reading": f"Big-5 CAPEX/D&A {cap_da_x:.2f}× · FY28 5Y折旧 ${fy28_5y:.0f}B",
+            "reading": f"五大云厂开支是折旧 {cap_da_x:.2f}倍 · 2028年折旧 ${fy28_5y:.0f}B",
             "readingEn": f"Big-5 CAPEX/D&A {cap_da_x:.2f}x · FY28 5Y D&A ${fy28_5y:.0f}B",
             "anchor": "section-b4",
         })
@@ -2037,16 +2037,17 @@ def build_dual_horizon_compass(
             l4_score = 1
         else:
             l4_score = 0
-        ccc_txt = f"{ccc_d90:+.0f}bps" if ccc_d90 is not None else cred_code
-        crwv_txt = f" · CRWV {crwv_x:.2f}×" if crwv_x is not None else ""
+        ccc_txt = f"{ccc_d90:+.0f}基点" if ccc_d90 is not None else cred_code
+        ccc_txt_en = f"{ccc_d90:+.0f}bps" if ccc_d90 is not None else cred_code
+        crwv_txt = f" · CoreWeave 杠杆 {crwv_x:.2f}倍" if crwv_x is not None else ""
         crwv_txt_en = f" · CRWV {crwv_x:.2f}x" if crwv_x is not None else ""
         long_signals.append({
             "id": "L4_CREDIT_LEV",
             "labelZh": "边际信用与算力杠杆",
             "labelEn": "Marginal Credit & Leverage",
             "score": l4_score,
-            "reading": f"CCC OAS 90D {ccc_txt}{crwv_txt}",
-            "readingEn": f"CCC OAS 90D {ccc_txt}{crwv_txt_en}",
+            "reading": f"高风险信用利差近90天 {ccc_txt}{crwv_txt}",
+            "readingEn": f"CCC OAS 90D {ccc_txt_en}{crwv_txt_en}",
             "anchor": "section-b6",
         })
     else:

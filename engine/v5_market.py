@@ -1298,12 +1298,14 @@ def load_and_validate_v5_curated_blocks(events_path: Path | None = None) -> dict
                 "flipSeverity": sev,
                 "directionImpact": impact,
                 "capacityScopeNote": str(item.get("capacity_scope_note") or "").strip(),
+                "capacityScopeNoteEn": str(item.get("capacity_scope_note_en") or "").strip() or None,
                 "affectedGwRef": _round_finite(item.get("affected_gw_ref"), 3),
                 "disclosureTier": tier,
                 "isMediaVerified": tier == "VERIFIED_TIER1_PRESS",
                 "sourceUrl": url,
                 "sourceExcerpt": excerpt,
                 "falsificationTrigger": trigger,
+                "falsificationTriggerEn": str(item.get("falsification_trigger_en") or "").strip() or None,
                 "verifiedDate": str(item.get("verified_date") or "").strip()[:10] or None,
             }
         )
@@ -1383,13 +1385,16 @@ def load_and_validate_v5_curated_blocks(events_path: Path | None = None) -> dict
                 "asOfDate": str(as_of)[:10],
                 "memoryType": mem_type,
                 "spotChgNote": spot_note,
+                "spotChgNoteEn": str(item.get("spot_chg_note_en") or "").strip() or None,
                 "contractChgNote": contract_note,
+                "contractChgNoteEn": str(item.get("contract_chg_note_en") or "").strip() or None,
                 "spreadDirection": direction,
                 "coverageTier": "manual",
                 "disclosureTier": tier,
                 "sourceUrl": url,
                 "sourceExcerpt": excerpt,
                 "falsificationTrigger": trigger,
+                "falsificationTriggerEn": str(item.get("falsification_trigger_en") or "").strip() or None,
                 "verifiedDate": str(item.get("verified_date") or "").strip()[:10] or None,
             }
         )
@@ -1427,10 +1432,12 @@ def load_and_validate_v5_curated_blocks(events_path: Path | None = None) -> dict
                 "status": status,
                 "affectedMwRef": _round_finite(item.get("affected_mw_ref"), 1),
                 "scopeNote": str(item.get("scope_note") or "").strip(),
+                "scopeNoteEn": str(item.get("scope_note_en") or "").strip() or None,
                 "disclosureTier": tier,
                 "sourceUrl": url,
                 "sourceExcerpt": excerpt,
                 "falsificationTrigger": trigger,
+                "falsificationTriggerEn": str(item.get("falsification_trigger_en") or "").strip() or None,
                 "verifiedDate": str(item.get("verified_date") or "").strip()[:10] or None,
             }
         )
@@ -1656,7 +1663,7 @@ def build_s3_physical_friction(
     return {
         "evidenceTier": "partial_plus_manual",
         "sumForbidden": True,
-        "sumForbiddenNote": "并网排队含大量重复与投机申报，严禁跨事件加总 affectedMwRef。",
+        "sumForbiddenNote": "并网排队含大量重复与投机申报，严禁跨事件直接加总参考装机量。",
         "autoSummary": {
             "operationalItGw": op_gw,
             "pipeline18mAddedItGw": pipe_gw,
@@ -1743,17 +1750,28 @@ def build_s1_scarcity_transfer_matrix(
     pairs.append(
         {
             "id": "P1",
-            "upstreamLabel": "AI 芯片硅片 (NVDA GAAP GM%)",
+            "upstreamLabel": "AI 芯片硅片（英伟达毛利率）",
             "upstreamLabelEn": "AI Silicon (NVDA GAAP GM%)",
-            "downstreamLabel": "服务器整机 (SMCI & 台系 L4 ODM)",
+            "downstreamLabel": "服务器整机（SMCI 与台系整机厂）",
             "downstreamLabelEn": "Server ODM (SMCI & TW L4)",
-            "upstreamReading": f"NVDA {nvda_gm:.1f}% ({nvda_qoq:+.0f}bp)" if nvda_gm is not None and nvda_qoq is not None else (f"NVDA {nvda_gm:.1f}%" if nvda_gm is not None else "—"),
+            "upstreamReading": f"英伟达 {nvda_gm:.1f}% ({nvda_qoq:+.0f}基点)" if nvda_gm is not None and nvda_qoq is not None else (f"英伟达 {nvda_gm:.1f}%" if nvda_gm is not None else "—"),
+            "upstreamReadingEn": f"NVDA {nvda_gm:.1f}% ({nvda_qoq:+.0f}bp)" if nvda_gm is not None and nvda_qoq is not None else (f"NVDA {nvda_gm:.1f}%" if nvda_gm is not None else "—"),
             "downstreamReading": (
-                f"SMCI {smci_gm:.1f}% · L4 {l4_gm:.1f}%"
+                f"SMCI {smci_gm:.1f}% · 台系整机 {l4_gm:.1f}%"
                 if smci_gm is not None and l4_gm is not None
-                else (f"L4 {l4_gm:.1f}%" if l4_gm is not None else "—")
+                else (f"台系整机 {l4_gm:.1f}%" if l4_gm is not None else "—")
+            ),
+            "downstreamReadingEn": (
+                f"SMCI {smci_gm:.1f}% · L4 ODM {l4_gm:.1f}%"
+                if smci_gm is not None and l4_gm is not None
+                else (f"L4 ODM {l4_gm:.1f}%" if l4_gm is not None else "—")
             ),
             "spreadReading": (
+                f"{p1_spread_smci:.1f}–{p1_spread_l4:.1f} 百分点"
+                if p1_spread_smci is not None and p1_spread_l4 is not None
+                else (f"{p1_spread_l4:.1f} 百分点" if p1_spread_l4 is not None else "—")
+            ),
+            "spreadReadingEn": (
                 f"{p1_spread_smci:.1f}–{p1_spread_l4:.1f} pp"
                 if p1_spread_smci is not None and p1_spread_l4 is not None
                 else (f"{p1_spread_l4:.1f} pp" if p1_spread_l4 is not None else "—")
@@ -1764,7 +1782,8 @@ def build_s1_scarcity_transfer_matrix(
             "tone": p1_tone,
             "evidenceBadge": "full",
             "trend4q": _last4_sec_gm(nvda),
-            "watchFor": "NVDA 毛利率环比 ≤ -100bp 且 SMCI/L4 整机毛利扩张 ≥ +50bp 标志硅片溢价向下转移。",
+            "watchFor": "英伟达毛利率环比降 ≥100 基点且整机厂毛利扩 ≥50 基点，标志硅片溢价向下转移。",
+            "watchForEn": "NVDA GM down >=100bp QoQ with ODM GM up >=50bp signals silicon rent shifting downstream.",
             "targetAnchor": "section-a4",
         }
     )
@@ -1797,18 +1816,29 @@ def build_s1_scarcity_transfer_matrix(
     pairs.append(
         {
             "id": "P2",
-            "upstreamLabel": "HBM/存储原厂 (MU GAAP GM% · DIO)",
+            "upstreamLabel": "HBM 与存储原厂（美光毛利率·存货）",
             "upstreamLabelEn": "HBM / Memory (MU GAAP GM% · DIO)",
-            "downstreamLabel": "机柜 ODM & Big-4 折旧/营收",
+            "downstreamLabel": "机柜整机与四大云厂折旧占营收",
             "downstreamLabelEn": "Rack ODM & Big-4 D&A/Rev",
-            "upstreamReading": f"MU {mu_gm:.1f}% · DIO {mu_dio:.1f}d" if mu_gm is not None and mu_dio is not None else (f"MU {mu_gm:.1f}%" if mu_gm is not None else "—"),
+            "upstreamReading": f"美光 {mu_gm:.1f}% · 存货 {mu_dio:.1f}天" if mu_gm is not None and mu_dio is not None else (f"美光 {mu_gm:.1f}%" if mu_gm is not None else "—"),
+            "upstreamReadingEn": f"MU {mu_gm:.1f}% · DIO {mu_dio:.1f}d" if mu_gm is not None and mu_dio is not None else (f"MU {mu_gm:.1f}%" if mu_gm is not None else "—"),
             "downstreamReading": (
+                f"整机 {l4_gm:.1f}% · 四大云厂折旧/营收 {da_rev:.2f}%"
+                if l4_gm is not None and da_rev is not None
+                else (f"整机 {l4_gm:.1f}%" if l4_gm is not None else "—")
+            ),
+            "downstreamReadingEn": (
                 f"L4 {l4_gm:.1f}% · Big-4 D&A/Rev {da_rev:.2f}%"
                 if l4_gm is not None and da_rev is not None
                 else (f"L4 {l4_gm:.1f}%" if l4_gm is not None else "—")
             ),
             "spreadReading": (
-                f"{p2_spread:.1f} pp" + (" · NAND现货贴水>20%" if spot_widening else "")
+                f"{p2_spread:.1f} 百分点" + (" · NAND 现货折价>20%" if spot_widening else "")
+                if p2_spread is not None
+                else "—"
+            ),
+            "spreadReadingEn": (
+                f"{p2_spread:.1f} pp" + (" · NAND spot <-20%" if spot_widening else "")
                 if p2_spread is not None
                 else "—"
             ),
@@ -1818,7 +1848,8 @@ def build_s1_scarcity_transfer_matrix(
             "tone": p2_tone,
             "evidenceBadge": "full",
             "trend4q": _last4_sec_gm(mu),
-            "watchFor": "MU 毛利率环比 ≤ -200bp 或现货-合约倒挂加深，将率先预告存储稀缺税退潮。",
+            "watchFor": "美光毛利率环比降 ≥200 基点或现货-合约倒挂加深，将率先预告存储稀缺税退潮。",
+            "watchForEn": "MU GM down >=200bp QoQ or widening spot-contract discount signals memory tax fading.",
             "targetAnchor": "section-a4",
         }
     )
@@ -1848,24 +1879,32 @@ def build_s1_scarcity_transfer_matrix(
     pairs.append(
         {
             "id": "P3",
-            "upstreamLabel": "高速互联 & 电力散热 (L2 / GEV / VRT)",
+            "upstreamLabel": "高速互联与电力散热（PCB / GEV / VRT）",
             "upstreamLabelEn": "Interconnect & Power/Thermal (L2/GEV/VRT)",
-            "downstreamLabel": "前沿园区硅电错配 (A5 TTM)",
+            "downstreamLabel": "前沿园区硅电错配（近4季）",
             "downstreamLabelEn": "Campus Silicon-Power Mismatch (A5)",
             "upstreamReading": (
+                f"互联板 {l2_gm:.1f}% ({l2_qoq:+.0f}基点) · GEV {gev_gm:.1f}% · VRT {vrt_gm:.1f}%"
+                if l2_gm is not None and gev_gm is not None and vrt_gm is not None and l2_qoq is not None
+                else "—"
+            ),
+            "upstreamReadingEn": (
                 f"L2 {l2_gm:.1f}% ({l2_qoq:+.0f}bp) · GEV {gev_gm:.1f}% · VRT {vrt_gm:.1f}%"
                 if l2_gm is not None and gev_gm is not None and vrt_gm is not None and l2_qoq is not None
                 else "—"
             ),
-            "downstreamReading": f"A5 错配 {a5_ratio:.2f}×" if a5_ratio is not None else "—",
-            "spreadReading": f"{expand_hits}/4 环节毛利环比扩 ≥100bp",
+            "downstreamReading": f"硅电错配 {a5_ratio:.2f}倍" if a5_ratio is not None else "—",
+            "downstreamReadingEn": f"Mismatch {a5_ratio:.2f}x" if a5_ratio is not None else "—",
+            "spreadReading": f"{expand_hits}/4 环节毛利环比扩 ≥100基点",
+            "spreadReadingEn": f"{expand_hits}/4 tiers GM QoQ >=100bp",
             "status": p3_st,
             "statusLabel": p3_zh,
             "statusLabelEn": p3_en,
             "tone": p3_tone,
             "evidenceBadge": "full",
             "trend4q": _last4_sec_gm(sec_map.get("GEV")),
-            "watchFor": "L2 PCB/CCL 与 GEV/ETN 毛利率同步转平且美电力土建增速见顶，标志物理瓶颈缓解。",
+            "watchFor": "高速互联板与电力散热毛利率同步转平且美国电力土建见顶，标志物理瓶颈缓解。",
+            "watchForEn": "Flattening PCB & power/thermal GM with peaking US power starts signals physical bottleneck easing.",
             "targetAnchor": "section-a1",
         }
     )
@@ -1900,24 +1939,32 @@ def build_s1_scarcity_transfer_matrix(
     pairs.append(
         {
             "id": "P4",
-            "upstreamLabel": "裸机回本线 (B200 70% 回本月数)",
+            "upstreamLabel": "裸机回本线（B200 70% 利用率回本）",
             "upstreamLabelEn": "Bare-Metal Payback (B200 @70% util)",
-            "downstreamLabel": "算力云实成交 (Ornn OCPI vs Tier-1)",
+            "downstreamLabel": "算力云实成交 vs 头部云挂牌",
             "downstreamLabelEn": "Realized Cloud Rent (OCPI vs List)",
-            "upstreamReading": f"回本 {payback_70:.1f}M (红线 36M)" if payback_70 is not None else "—",
+            "upstreamReading": f"回本 {payback_70:.1f} 个月（红线 36 个月）" if payback_70 is not None else "—",
+            "upstreamReadingEn": f"Payback {payback_70:.1f}m (36m redline)" if payback_70 is not None else "—",
             "downstreamReading": (
-                f"Ornn ${ornn_b200:.2f}/h vs 挂牌 ${tier1_b200:.2f}/h"
+                f"实成交 ${ornn_b200:.2f}/h vs 挂牌 ${tier1_b200:.2f}/h"
                 if ornn_b200 is not None and tier1_b200 is not None
                 else "—"
             ),
-            "spreadReading": f"Shadow Basis {shadow_basis:+.1f}%" if shadow_basis is not None else "—",
+            "downstreamReadingEn": (
+                f"Ornn ${ornn_b200:.2f}/h vs List ${tier1_b200:.2f}/h"
+                if ornn_b200 is not None and tier1_b200 is not None
+                else "—"
+            ),
+            "spreadReading": f"实成交折溢价 {shadow_basis:+.1f}%" if shadow_basis is not None else "—",
+            "spreadReadingEn": f"Realized basis {shadow_basis:+.1f}%" if shadow_basis is not None else "—",
             "status": p4_st,
             "statusLabel": p4_zh,
             "statusLabelEn": p4_en,
             "tone": p4_tone,
             "evidenceBadge": "partial",
             "trend4q": [],
-            "watchFor": "B200 满载回本突破 36 个月红线或 Shadow Basis 贴水 ≤ -15%，标志 Neocloud 稀缺溢价瓦解。",
+            "watchFor": "B200 满载回本突破 36 个月红线或实成交贴水加深至 ≤-15%，标志算力云稀缺溢价瓦解。",
+            "watchForEn": "B200 payback >36m or realized discount <=-15% signals cloud scarcity rent breaking.",
             "targetAnchor": "section-b2",
         }
     )
@@ -1950,17 +1997,24 @@ def build_s1_scarcity_transfer_matrix(
     pairs.append(
         {
             "id": "P5",
-            "upstreamLabel": "批发算力租金 (C1 B200 OCPI 90D)",
+            "upstreamLabel": "批发算力租金（B200 近90天实成交）",
             "upstreamLabelEn": "Wholesale Compute (B200 OCPI 90D)",
-            "downstreamLabel": "实成交 Token & 租卡推理毛利 (C1/C2)",
+            "downstreamLabel": "实成交 Token 与租卡推理毛利",
             "downstreamLabelEn": "Realized Token & Rental Inference GM",
-            "upstreamReading": f"B200 OCPI {b200_ocpi_90:+.1f}%" if b200_ocpi_90 is not None else "—",
+            "upstreamReading": f"B200 实成交 {b200_ocpi_90:+.1f}%" if b200_ocpi_90 is not None else "—",
+            "upstreamReadingEn": f"B200 OCPI {b200_ocpi_90:+.1f}%" if b200_ocpi_90 is not None else "—",
             "downstreamReading": (
-                f"US3 OTPI {us3_90:+.1f}% · B300租卡 {b300_rent_gm:+.1f}% / B200 {b200_rent_gm:+.1f}%"
+                f"美系三厂 Token {us3_90:+.1f}% · B300租卡 {b300_rent_gm:+.1f}% / B200 {b200_rent_gm:+.1f}%"
                 if us3_90 is not None and b300_rent_gm is not None and b200_rent_gm is not None
                 else "—"
             ),
-            "spreadReading": f"剪刀差 {scissors:.2f}×" if scissors is not None else "—",
+            "downstreamReadingEn": (
+                f"US3 OTPI {us3_90:+.1f}% · B300 rent {b300_rent_gm:+.1f}% / B200 {b200_rent_gm:+.1f}%"
+                if us3_90 is not None and b300_rent_gm is not None and b200_rent_gm is not None
+                else "—"
+            ),
+            "spreadReading": f"剪刀差 {scissors:.2f}倍" if scissors is not None else "—",
+            "spreadReadingEn": f"Scissors {scissors:.2f}x" if scissors is not None else "—",
             "status": p5_st,
             "statusLabel": p5_zh,
             "statusLabelEn": p5_en,
@@ -1968,6 +2022,7 @@ def build_s1_scarcity_transfer_matrix(
             "evidenceBadge": "proxy",
             "trend4q": [],
             "watchFor": "剪刀差回落至 ≤ 0.95× 且主流卡按需推理毛利全面转正，标志价值真正迁向应用层。",
+            "watchForEn": "Scissors <=0.95x with positive mainstream rental GM marks true value migration to apps.",
             "targetAnchor": "section-c1",
         }
     )
@@ -2004,6 +2059,8 @@ def _scorecard_item(
     rule_falsified: str,
     evidence_badge: str,
     target_anchor: str,
+    rule_intact_en: str | None = None,
+    rule_falsified_en: str | None = None,
 ) -> dict[str, Any]:
     zh, en, tone = _STATUS_LABELS[status]
     return {
@@ -2017,7 +2074,9 @@ def _scorecard_item(
         "reading": reading,
         "readingEn": reading_en,
         "ruleIntact": rule_intact,
+        "ruleIntactEn": rule_intact_en or rule_intact,
         "ruleFalsified": rule_falsified,
+        "ruleFalsifiedEn": rule_falsified_en or rule_falsified,
         "evidenceBadge": evidence_badge,
         "targetAnchor": target_anchor,
     }
@@ -2136,10 +2195,11 @@ def build_s4_earnings_falsification_scorecard(
         else:
             st = "watch"
         q1 = _scorecard_item(
-            "Q1", "Big-4 CAPEX 指引方向", "Big-4 CAPEX Guidance", st,
+            "Q1", "四大云厂资本开支指引方向", "Big-4 CAPEX Guidance", st,
             f"上修 {up_cnt} 家 · 持平 {flat_cnt} 家 · 下调 {down_cnt} 家",
             f"{up_cnt} raised · {flat_cnt} flat · {down_cnt} trimmed",
             "上修 ≥2 家且下调 0 家", "下调 ≥2 家且上修 0 家", "full", "section-b4",
+            ">=2 raised and 0 trimmed", ">=2 trimmed and 0 raised",
         )
     items.append(q1)
 
@@ -2174,19 +2234,20 @@ def build_s4_earnings_falsification_scorecard(
         parts_zh = []
         parts_en = []
         if econ_fcf_ttm is not None:
-            parts_zh.append(f"TTM 扣租赁 FCF {econ_fcf_ttm:+.2f}%")
+            parts_zh.append(f"近4季扣租赁自由现金流 {econ_fcf_ttm:+.2f}%")
             parts_en.append(f"TTM ex-lease FCF {econ_fcf_ttm:+.2f}%")
         if single_q_margin is not None and neg_q_cnt is not None:
             parts_zh.append(f"单季 {single_q_margin:+.1f}% ({neg_q_cnt}/4 转负)")
             parts_en.append(f"Single-Q {single_q_margin:+.1f}% ({neg_q_cnt}/4 neg)")
         if max_da_yoy_bp is not None:
-            parts_zh.append(f"最大 D&A/Rev YoY {max_da_yoy_bp:+.0f}bp")
+            parts_zh.append(f"折旧占营收最高增 {max_da_yoy_bp:+.0f}基点")
             parts_en.append(f"Max D&A/Rev YoY {max_da_yoy_bp:+.0f}bp")
         q2 = _scorecard_item(
-            "Q2", "Big-4 扣租赁 FCF 与折旧反噬", "Big-4 Ex-Lease FCF & D&A Drag", st2,
+            "Q2", "四大云厂扣租赁自由现金流与折旧反噬", "Big-4 Ex-Lease FCF & D&A Drag", st2,
             " · ".join(parts_zh), " · ".join(parts_en),
-            "TTM 扣租赁 FCF 率 ≥ +5% 且单季未普遍转负", "单季或 TTM 扣租赁 FCF < 0% 且 ≥3/4 转负",
+            "近4季扣租赁自由现金流率 ≥ +5% 且单季未普遍转负", "单季或近4季扣租赁自由现金流 < 0% 且 ≥3/4 转负",
             "full", "section-b4",
+            "TTM ex-lease FCF >= +5% without broad single-Q deficit", "Single-Q or TTM ex-lease FCF < 0% with >=3/4 negative",
         )
     items.append(q2)
 
@@ -2212,10 +2273,11 @@ def build_s4_earnings_falsification_scorecard(
         else:
             st3 = "intact"
         q3 = _scorecard_item(
-            "Q3", "云 AI 增速与 RPO 兑现", "Cloud AI Growth & RPO", st3,
-            f"{len(latest_by_co)} 家云中位 YoY {med_yoy:+.1f}% · {len(rpo_evs)} 条 RPO 续增披露" if med_yoy is not None else f"{len(rpo_evs)} 条 RPO 披露",
+            "Q3", "云 AI 增速与在手订单兑现", "Cloud AI Growth & RPO", st3,
+            f"{len(latest_by_co)} 家云中位同比 {med_yoy:+.1f}% · {len(rpo_evs)} 条在手订单续增披露" if med_yoy is not None else f"{len(rpo_evs)} 条在手订单披露",
             f"{len(latest_by_co)} clouds median YoY {med_yoy:+.1f}% · {len(rpo_evs)} RPO filings" if med_yoy is not None else f"{len(rpo_evs)} RPO filings",
-            "主流云增速维持高位且 RPO 续增", "≥2 家大云增速跌破 20% 或 RPO 萎缩", "full", "section-b5",
+            "主流云增速维持高位且在手订单续增", "≥2 家大云增速跌破 20% 或在手订单萎缩", "full", "section-b5",
+            "Major cloud growth elevated with expanding RPO", ">=2 hyperscalers <20% YoY or contracting RPO",
         )
     items.append(q3)
 
@@ -2239,9 +2301,10 @@ def build_s4_earnings_falsification_scorecard(
             st4 = "intact"
         q4 = _scorecard_item(
             "Q4", "服务器折旧年限会计变更", "Server Useful-Life Accounting", st4,
-            f"近周期 {shortened} 家缩短 (AMZN 6Y→5Y) · {extended} 家拉长 (META 5Y→5.5Y)" if changes else "全部主要云厂年限未变",
+            f"近周期 {shortened} 家缩短（亚马逊 6年→5年）· {extended} 家拉长（Meta 5年→5.5年）" if changes else "全部主要云厂年限未变",
             f"{shortened} shortened · {extended} extended across tracked hyperscalers" if changes else "No useful-life changes",
             "无激进拉长或集中缩短", "≥2 家缩短折旧年限或集中拉长掩盖利润", "full", "section-b5",
+            "No aggressive extensions or clustered shortenings", ">=2 shortenings or clustered extensions masking margin",
         )
     items.append(q4)
 
@@ -2265,10 +2328,11 @@ def build_s4_earnings_falsification_scorecard(
         else:
             st5 = "intact"
         q5 = _scorecard_item(
-            "Q5", "寡头算力角色翻转 (M2)", "Oligopoly Compute Role Flips (M2)", st5,
+            "Q5", "算力大买家角色翻转", "Oligopoly Compute Role Flips", st5,
+            f"净买方 {buyers} · 效率转向 {pivots} · 转租卖方 {realloc} · 主权托底 {sov}",
             f"Buyer {buyers} · Pivot {pivots} · Reallocator {realloc} · Sovereign {sov}",
-            f"Buyer {buyers} · Pivot {pivots} · Reallocator {realloc} · Sovereign {sov}",
-            "零转租卖家且无效率缩表转向", "出现 ≥1 起大买家转租/削减 (reallocator_seller)", "manual", "section-b5",
+            "零转租卖方且无效率缩表转向", "出现 ≥1 家大买家转为对外转租或削减产能", "manual", "section-b5",
+            "Zero reallocator/sellers and no efficiency capex pivot", ">=1 major buyer flips to subleasing or cutting clusters",
         )
     items.append(q5)
 
@@ -2298,10 +2362,11 @@ def build_s4_earnings_falsification_scorecard(
         else:
             st6 = "intact"
         q6 = _scorecard_item(
-            "Q6", "上游芯片/HBM 稀缺毛利见顶", "Silicon & HBM Scarcity GM Peak", st6,
+            "Q6", "上游芯片与 HBM 稀缺毛利见顶", "Silicon & HBM Scarcity GM Peak", st6,
+            f"英伟达毛利率 {nvda_gm:.1f}% ({nvda_qoq:+.0f}基点) · 美光毛利率 {mu_gm:.1f}% ({mu_qoq:+.0f}基点)",
             f"NVDA GM {nvda_gm:.1f}% ({nvda_qoq:+.0f}bp) · MU GM {mu_gm:.1f}% ({mu_qoq:+.0f}bp)",
-            f"NVDA GM {nvda_gm:.1f}% ({nvda_qoq:+.0f}bp) · MU GM {mu_gm:.1f}% ({mu_qoq:+.0f}bp)",
-            "NVDA & MU 毛利稳于高位且 DIO 无急升", "双双毛利下行且 DIO 同步抬升", "full", "section-a4",
+            "英伟达与美光毛利率稳于高位且存货天数无急升", "双双毛利率下行且存货周转天数同步抬升", "full", "section-a4",
+            "NVDA & MU margins hold high with stable DIO", "Both margins fall while DIO climbs simultaneously",
         )
     items.append(q6)
 
@@ -2331,14 +2396,17 @@ def build_s4_earnings_falsification_scorecard(
             st7 = "watch"
         else:
             st7 = "intact"
-        rpo_txt = f"GEV RPO YoY {gev_rpo_yoy:+.1f}%" if gev_rpo_yoy is not None else "RPO —"
+        rpo_txt_zh = f"GEV 在手订单同比 {gev_rpo_yoy:+.1f}%" if gev_rpo_yoy is not None else "在手订单 —"
+        rpo_txt_en = f"GEV RPO YoY {gev_rpo_yoy:+.1f}%" if gev_rpo_yoy is not None else "RPO —"
         if powl_rpo_yoy is not None:
-            rpo_txt += f" · POWL {powl_rpo_yoy:+.1f}%"
+            rpo_txt_zh += f" · POWL {powl_rpo_yoy:+.1f}%"
+            rpo_txt_en += f" · POWL {powl_rpo_yoy:+.1f}%"
         q7 = _scorecard_item(
-            "Q7", "电力/散热设备订单前瞻", "Power & Thermal Equipment Orders", st7,
-            f"{rpo_txt} · 电力散热中位 YoY {med_equip_yoy:+.1f}%" if med_equip_yoy is not None else rpo_txt,
-            f"{rpo_txt} · Power/Thermal median YoY {med_equip_yoy:+.1f}%" if med_equip_yoy is not None else rpo_txt,
-            "GEV/POWL RPO YoY ≥ +15% 且设备中位 ≥ +15%", "RPO 转负或设备中位增速 < +5%", "full", "section-a4",
+            "Q7", "电力与散热设备在手订单前瞻", "Power & Thermal Equipment Orders", st7,
+            f"{rpo_txt_zh} · 设备中位同比 {med_equip_yoy:+.1f}%" if med_equip_yoy is not None else rpo_txt_zh,
+            f"{rpo_txt_en} · Power/Thermal median YoY {med_equip_yoy:+.1f}%" if med_equip_yoy is not None else rpo_txt_en,
+            "GEV/POWL 在手订单同比 ≥ +15% 且设备中位 ≥ +15%", "在手订单转负或设备中位增速 < +5%", "full", "section-a4",
+            "GEV/POWL RPO YoY >= +15% and equipment median >= +15%", "RPO turns negative or equipment median YoY < +5%",
         )
     items.append(q7)
 
@@ -2362,14 +2430,19 @@ def build_s4_earnings_falsification_scorecard(
             st8 = "watch"
         else:
             st8 = "intact"
-        r_zh = f"信用 {credit_code}" + (f" (CCC 90D {ccc_90:+.0f}bp)" if ccc_90 is not None else "")
+        cred_zh_map = {"benign": "宽松", "watch": "分化预警", "tightening": "收紧"}
+        cred_zh = cred_zh_map.get(credit_code, credit_code)
+        r_zh = f"信用{cred_zh}" + (f"（CCC 利差近90天 {ccc_90:+.0f}基点）" if ccc_90 is not None else "")
+        r_en = f"Credit {credit_code}" + (f" (CCC 90D {ccc_90:+.0f}bp)" if ccc_90 is not None else "")
         if crwv_x is not None:
-            r_zh += f" · CRWV CAPEX/OCF {crwv_x:.2f}×"
+            r_zh += f" · CoreWeave 开支÷现金流 {crwv_x:.2f}倍"
+            r_en += f" · CRWV CAPEX/OCF {crwv_x:.2f}x"
         q8 = _scorecard_item(
-            "Q8", "高杠杆 Neocloud 债务与信用 (B6)", "Neocloud Leverage & Credit (B6)", st8,
-            r_zh, r_zh.replace("信用", "Credit"),
-            "信用体制处于 benign 宽松区间", "信用收紧 (tightening) 且 CRWV CAPEX/OCF > 3.0×",
+            "Q8", "高杠杆算力云债务与信用环境", "Neocloud Leverage & Credit", st8,
+            r_zh, r_en,
+            "信用环境处于宽松区间", "信用收紧且 CoreWeave 开支÷现金流 > 3.0倍",
             "partial", "section-b6",
+            "Credit regime remains benign", "Credit tightening with CRWV CAPEX/OCF > 3.0x",
         )
     items.append(q8)
 

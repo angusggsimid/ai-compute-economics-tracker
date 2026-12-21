@@ -2447,7 +2447,7 @@
         'font-size': 9.5,
         'font-weight': 700,
         'font-family': 'var(--font-mono)',
-      }, isEn ? 'PROXY BRIDGE' : '推算参量桥'));
+      }, isEn ? 'CACHE ESTIMATE' : '缓存降本测算'));
     }
 
     // Waterfall connector lines between sequential start/delta/end bars
