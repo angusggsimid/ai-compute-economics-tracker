@@ -2,22 +2,22 @@
 
 > 每次刷新覆盖更新当月文件；历史轨迹见 history/ 目录。
 
-## Supply Price — Trend
-- 状态依据：面板已达标可连线；30D/90D 一致确认条件未满足；⚠ 跨层背离：H200 挂牌与成交方向相反，未计入确认
-- 下一个证明点：订单簿深度已积累 101 有效日（60D 对半变化 +6.8%）；关注跨层背离是否收敛。
-- 关键指标：`{"chartReadyPanels": 8, "looseningConfirmedFamilies": [], "intensifyingConfirmedFamilies": ["B200"], "divergentFamilies": ["H200"]}`
-- 阻塞项：['cross_layer_divergence_H200']
+## Supply Price — Confirmed（intensifying）
+- 状态依据：90D 跨层一致确认：B200、H100 家族涨幅 ≥15%（无成交/综合层反向背离，≥2 家族达标）；⚠ 跨层背离：H200 挂牌与成交方向相反，未计入确认
+- 下一个证明点：订单簿深度已积累 102 有效日（60D 对半变化 +7.9%）；关注跨层背离是否收敛。
+- 关键指标：`{"chartReadyPanels": 8, "looseningConfirmedFamilies": [], "intensifyingConfirmedFamilies": ["B200", "H100"], "divergentFamilies": ["H200"]}`
+- 阻塞项：无
 
 ## Capacity & Utilization — Trend
-- 状态依据：订单簿已积累 101 个有效日（≥10 达标，60D 深度变化 +6.8%）；未触发 ±25% 拐点阈值；最新 offers 336
-- 下一个证明点：已满 101 有效日（当前 60D 对半变化 +6.8%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。
-- 关键指标：`{"depthValidDates": 101, "latestTotalOffers": 336, "depthGrowthPct": 6.76, "expandingFamilies": ["B300", "H200"], "shrinkingFamilies": ["MI300X"], "latestGpuCapacity": 10074, "providerSnapshotRows": 59170, "providersCovered": 43}`
+- 状态依据：订单簿已积累 102 个有效日（≥10 达标，60D 深度变化 +7.9%）；未触发 ±25% 拐点阈值；最新 offers 351
+- 下一个证明点：已满 102 有效日（当前 60D 对半变化 +7.9%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。
+- 关键指标：`{"depthValidDates": 102, "latestTotalOffers": 351, "depthGrowthPct": 7.88, "expandingFamilies": ["B300", "H200"], "shrinkingFamilies": ["MI300X"], "latestGpuCapacity": 10148, "providerSnapshotRows": 59676, "providersCovered": 43}`
 - 阻塞项：无
 
 ## Demand & Unit Economics — Trend
 - 状态依据：OpenRouter 用量 52 个完整周（已剔除抓取窗口起点的残周）达标（≥52）；但用量为公开 proxy——契约规定 proxy 不得升级 Inflection，封顶 Trend 属纪律而非保守
 - 下一个证明点：受公开 proxy 封顶限制；继续跟踪 Ornn OTPI 成交 token 价与推理毛利空间。
-- 关键指标：`{"completeWeeks": 52, "latestWeeklyTokens": 307809951698548.0, "recentPriceCutModels": 56, "recentPriceHikeModels": 69, "recentPriceNetBreadth": 13, "otpiLabsCovered": 4, "otpiLatestDate": "2026-12-21"}`
+- 关键指标：`{"completeWeeks": 52, "latestWeeklyTokens": 307809951698548.0, "recentPriceCutModels": 54, "recentPriceHikeModels": 71, "recentPriceNetBreadth": 17, "otpiLabsCovered": 4, "otpiLatestDate": "2026-12-22"}`
 - 阻塞项：['proxy_ceiling_requires_official_usage_for_inflection']
 
 ## Commitment & Monetization — Inflection Watch（intensifying）
