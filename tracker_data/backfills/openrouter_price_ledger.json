@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": "2026-12-25T05:45:22Z",
-  "asOf": "2026-12-25",
+  "fetchedAt": "2026-12-26T05:39:33Z",
+  "asOf": "2026-12-26",
   "refreshStatus": "fresh",
   "publishable": true,
   "pointFormat": [
@@ -24,14 +24,14 @@
     "localSnapshotUniqueDates": 15
   },
   "dailyUpdate": {
-    "newModels": 0,
+    "newModels": 2,
     "priceChangesAppended": 12
   },
   "sources": {
     "models": {
       "url": "https://openrouter.ai/api/v1/models",
-      "sha256": "sha256:9d74103e542ec4f180840132d82f85b249566ab85a547221c2168e854a53efb3",
-      "snapshotPath": "tracker_snapshots/market_facts/20261225t054522z-openrouter-models-active-prices.json"
+      "sha256": "sha256:81dac720c3f808fc85a500c64f0e1c8ad7a5514253cb5e9cbd4e51dc43fbdb6d",
+      "snapshotPath": "tracker_snapshots/market_facts/20261226t053933z-openrouter-models-active-prices.json"
     }
   },
   "aliases": {
@@ -883,7 +883,6 @@
     "qwen/qwen3.8-max": "qwen/qwen3.8-max",
     "qwen/qwen3.8-max-20260803": "qwen/qwen3.8-max",
     "deepseek/deepseek-v4-flash-20260731": "deepseek/deepseek-v4-flash-0731",
-    "thinkingmachines/inkling-small-20260730": "thinkingmachines/inkling-small:batch",
     "anthropic/claude-opus-5-fast": "anthropic/claude-opus-5-fast",
     "anthropic/claude-opus-5-fast-20260723": "anthropic/claude-opus-5-fast",
     "anthropic/claude-opus-5-20260723": "anthropic/claude-opus-5",
@@ -1056,12 +1055,26 @@
     "tencent/hy4.1-flash-20261224": "tencent/hy4.1-flash",
     "scaledown/toolcall-fast": "scaledown/toolcall-fast",
     "scaledown/toolcall-fast-20261215": "scaledown/toolcall-fast",
+    "moonshotai/kimi-k3.2-flash": "moonshotai/kimi-k3.2-flash",
+    "moonshotai/kimi-k3.2-flash-20261221": "moonshotai/kimi-k3.2-flash",
+    "tencent/hy4.1-flash:tee": "tencent/hy4.1-flash:tee",
+    "thinkingmachines/inkling-small-20260730": "thinkingmachines/inkling-small:batch",
     "~recursive/flint-latest": "~recursive/flint-latest:free",
     "recursive/flint-v1.1-20261202": "recursive/flint-v1.1:free",
     "scaledown/toolcall-20261201": "scaledown/toolcall:free",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning-20260428": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
   },
   "currentModels": {
+    "moonshotai/kimi-k3.2-flash": {
+      "name": "MoonshotAI: Kimi K3.2 Flash",
+      "canonicalSlug": "moonshotai/kimi-k3.2-flash-20261221",
+      "inputUsdPer1m": 0.3,
+      "outputUsdPer1m": 1.2,
+      "inputCacheReadUsdPer1m": 0.006,
+      "inputCacheWriteUsdPer1m": null,
+      "isOpenWeight": false,
+      "huggingFaceId": null
+    },
     "tencent/hy4.1-flash": {
       "name": "Tencent: Hy4.1 flash",
       "canonicalSlug": "tencent/hy4.1-flash-20261224",
@@ -1215,9 +1228,9 @@
     "deepseek/deepseek-v4.1-flash-1214": {
       "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261214",
-      "inputUsdPer1m": 0.013,
-      "outputUsdPer1m": 0.21,
-      "inputCacheReadUsdPer1m": 0.006,
+      "inputUsdPer1m": 0.02,
+      "outputUsdPer1m": 0.1,
+      "inputCacheReadUsdPer1m": 0.018,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
       "huggingFaceId": "deepseek-ai/DeepSeek-V4.1-Flash-1214"
@@ -1735,9 +1748,9 @@
     "deepseek/deepseek-v4.1-flash-1017": {
       "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261017",
-      "inputUsdPer1m": 0.098,
-      "outputUsdPer1m": 0.294,
-      "inputCacheReadUsdPer1m": 0.0029,
+      "inputUsdPer1m": 0.045,
+      "outputUsdPer1m": 0.25,
+      "inputCacheReadUsdPer1m": 0.0025,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
       "huggingFaceId": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
@@ -2125,9 +2138,9 @@
     "~deepseek/deepseek-flash-latest": {
       "name": "DeepSeek: DeepSeek Flash Latest",
       "canonicalSlug": "~deepseek/deepseek-flash-latest",
-      "inputUsdPer1m": 0.013,
-      "outputUsdPer1m": 0.21,
-      "inputCacheReadUsdPer1m": 0.006,
+      "inputUsdPer1m": 0.02,
+      "outputUsdPer1m": 0.1,
+      "inputCacheReadUsdPer1m": 0.018,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": false,
       "huggingFaceId": null
@@ -2215,9 +2228,9 @@
     "deepseek/deepseek-v4.1-flash": {
       "name": "DeepSeek: DeepSeek V4.1 Flash",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20260910",
-      "inputUsdPer1m": 0.13,
-      "outputUsdPer1m": 0.59,
-      "inputCacheReadUsdPer1m": 0.002,
+      "inputUsdPer1m": 0.05,
+      "outputUsdPer1m": 0.24,
+      "inputCacheReadUsdPer1m": 0.018,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
       "huggingFaceId": "deepseek-ai/DeepSeek-V4.1-Flash"
@@ -2957,7 +2970,7 @@
       "canonicalSlug": "qwen/qwen3.5-plus-20260420",
       "inputUsdPer1m": 0.3,
       "outputUsdPer1m": 1.8,
-      "inputCacheReadUsdPer1m": null,
+      "inputCacheReadUsdPer1m": 0.03,
       "inputCacheWriteUsdPer1m": 0.375,
       "isOpenWeight": false,
       "huggingFaceId": null
@@ -2967,7 +2980,7 @@
       "canonicalSlug": "qwen/qwen3.6-flash",
       "inputUsdPer1m": 0.1875,
       "outputUsdPer1m": 1.125,
-      "inputCacheReadUsdPer1m": null,
+      "inputCacheReadUsdPer1m": 0.01875,
       "inputCacheWriteUsdPer1m": 0.234375,
       "isOpenWeight": false,
       "huggingFaceId": null
@@ -3085,9 +3098,9 @@
     "google/gemma-4-26b-a4b-it": {
       "name": "Google: Gemma 4 26B A4B ",
       "canonicalSlug": "google/gemma-4-26b-a4b-it-20260403",
-      "inputUsdPer1m": 0.06375,
-      "outputUsdPer1m": 0.19125,
-      "inputCacheReadUsdPer1m": 0.031875,
+      "inputUsdPer1m": 0.05625,
+      "outputUsdPer1m": 0.16875,
+      "inputCacheReadUsdPer1m": 0.028125,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
       "huggingFaceId": "google/gemma-4-26B-A4B-it"
@@ -3096,7 +3109,7 @@
       "name": "Google: Gemma 4 31B",
       "canonicalSlug": "google/gemma-4-31b-it-20260402",
       "inputUsdPer1m": 0.069,
-      "outputUsdPer1m": 0.115,
+      "outputUsdPer1m": 0.116,
       "inputCacheReadUsdPer1m": 0.034,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
@@ -3107,7 +3120,7 @@
       "canonicalSlug": "qwen/qwen3.6-plus-04-02",
       "inputUsdPer1m": 0.325,
       "outputUsdPer1m": 1.95,
-      "inputCacheReadUsdPer1m": null,
+      "inputCacheReadUsdPer1m": 0.0325,
       "inputCacheWriteUsdPer1m": 0.40625,
       "isOpenWeight": false,
       "huggingFaceId": null
@@ -3395,9 +3408,9 @@
     "qwen/qwen3.5-397b-a17b": {
       "name": "Qwen: Qwen3.5 397B A17B",
       "canonicalSlug": "qwen/qwen3.5-397b-a17b-20260216",
-      "inputUsdPer1m": 0.45,
-      "outputUsdPer1m": 3.0,
-      "inputCacheReadUsdPer1m": 0.22,
+      "inputUsdPer1m": 0.5,
+      "outputUsdPer1m": 3.6,
+      "inputCacheReadUsdPer1m": 0.3,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
       "huggingFaceId": "Qwen/Qwen3.5-397B-A17B"
@@ -4662,6 +4675,16 @@
       "isOpenWeight": false,
       "huggingFaceId": null
     },
+    "tencent/hy4.1-flash:tee": {
+      "name": "Tencent: Hy4.1 flash (TEE)",
+      "canonicalSlug": "tencent/hy4.1-flash-20261224",
+      "inputUsdPer1m": 0.15,
+      "outputUsdPer1m": 0.6,
+      "inputCacheReadUsdPer1m": 0.015,
+      "inputCacheWriteUsdPer1m": null,
+      "isOpenWeight": true,
+      "huggingFaceId": "tencent/Hy4.1-flash"
+    },
     "anthropic/claude-opus-5.6:batch": {
       "name": "Anthropic: Claude Opus 5.6 (batch)",
       "canonicalSlug": "anthropic/claude-opus-5.6-20261221",
@@ -4695,8 +4718,8 @@
     "deepseek/deepseek-v4.1-flash-1214:batch": {
       "name": "DeepSeek: DeepSeek V4.1 Flash 1214 (batch)",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261214",
-      "inputUsdPer1m": 0.025,
-      "outputUsdPer1m": 0.15,
+      "inputUsdPer1m": 0.026,
+      "outputUsdPer1m": 0.151,
       "inputCacheReadUsdPer1m": 0.001,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
@@ -4755,8 +4778,8 @@
     "amazon/ergo-1.0:batch": {
       "name": "Amazon Ergo (batch)",
       "canonicalSlug": "amazon/ergo-1.0-20261201",
-      "inputUsdPer1m": 0.5,
-      "outputUsdPer1m": 1.366,
+      "inputUsdPer1m": 0.485,
+      "outputUsdPer1m": 1.466,
       "inputCacheReadUsdPer1m": 0.015,
       "inputCacheWriteUsdPer1m": null,
       "isOpenWeight": true,
@@ -5958,7 +5981,7 @@
       "name": "Qwen2.5 72B Instruct",
       "canonicalSlug": "qwen/qwen-2.5-72b-instruct",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -6343,7 +6366,7 @@
       "name": "Cohere: Command R+ (08-2024)",
       "canonicalSlug": "cohere/command-r-plus-08-2024",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -6375,7 +6398,7 @@
       "name": "Cohere: Command R (08-2024)",
       "canonicalSlug": "cohere/command-r-08-2024",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -6771,7 +6794,7 @@
       "name": "Sao10K: Llama 3 8B Lunaris",
       "canonicalSlug": "sao10k/l3-lunaris-8b",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -6840,7 +6863,7 @@
       "name": "OpenAI: GPT-4o (2024-08-06)",
       "canonicalSlug": "openai/gpt-4o-2024-08-06",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -6990,7 +7013,7 @@
       "name": "Meta: Llama 3.1 70B Instruct",
       "canonicalSlug": "meta-llama/llama-3.1-70b-instruct",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -7108,7 +7131,7 @@
       "name": "Meta: Llama 3.1 8B Instruct",
       "canonicalSlug": "meta-llama/llama-3.1-8b-instruct",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -7361,7 +7384,7 @@
       "name": "Mistral: Mistral Nemo",
       "canonicalSlug": "mistralai/mistral-nemo",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -7610,7 +7633,7 @@
       "name": "OpenAI: GPT-4o-mini (2024-07-18)",
       "canonicalSlug": "openai/gpt-4o-mini-2024-07-18",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -7634,7 +7657,7 @@
       "name": "OpenAI: GPT-4o-mini",
       "canonicalSlug": "openai/gpt-4o-mini",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -7697,7 +7720,7 @@
       "name": "Google: Gemma 2 27B",
       "canonicalSlug": "google/gemma-2-27b-it",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -8389,7 +8412,7 @@
       "name": "DeepSeek: DeepSeek V3",
       "canonicalSlug": "deepseek/deepseek-chat-v3",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -8718,7 +8741,7 @@
       "name": "OpenAI: GPT-4o (2024-05-13)",
       "canonicalSlug": "openai/gpt-4o-2024-05-13",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -8735,7 +8758,7 @@
       "name": "OpenAI: GPT-4o",
       "canonicalSlug": "openai/gpt-4o",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -10937,7 +10960,7 @@
       "name": "MythoMax 13B",
       "canonicalSlug": "gryphe/mythomax-l2-13b",
       "firstSeen": "2024-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -11359,7 +11382,7 @@
       "name": "Meta: Llama 3.2 3B Instruct",
       "canonicalSlug": "meta-llama/llama-3.2-3b-instruct",
       "firstSeen": "2024-09-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -12352,7 +12375,7 @@
       "name": "Qwen2.5 Coder 32B Instruct",
       "canonicalSlug": "qwen/qwen-2.5-coder-32b-instruct",
       "firstSeen": "2024-11-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -12484,7 +12507,7 @@
       "name": "TheDrummer: UnslopNemo 12B",
       "canonicalSlug": "thedrummer/unslopnemo-12b",
       "firstSeen": "2024-11-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -12663,7 +12686,7 @@
       "name": "OpenAI: GPT-4o (2024-11-20)",
       "canonicalSlug": "openai/gpt-4o-2024-11-20",
       "firstSeen": "2024-11-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -12950,7 +12973,7 @@
       "name": "Amazon: Nova Lite 1.0",
       "canonicalSlug": "amazon/nova-lite-v1",
       "firstSeen": "2024-12-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -12967,7 +12990,7 @@
       "name": "Amazon: Nova Micro 1.0",
       "canonicalSlug": "amazon/nova-micro-v1",
       "firstSeen": "2024-12-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -12984,7 +13007,7 @@
       "name": "Amazon: Nova Pro 1.0",
       "canonicalSlug": "amazon/nova-pro-v1",
       "firstSeen": "2024-12-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -13017,7 +13040,7 @@
       "name": "Meta: Llama 3.3 70B Instruct",
       "canonicalSlug": "meta-llama/llama-3.3-70b-instruct",
       "firstSeen": "2024-12-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -13345,7 +13368,7 @@
       "name": "Cohere: Command R7B (12-2024)",
       "canonicalSlug": "cohere/command-r7b-12-2024",
       "firstSeen": "2024-12-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -13544,7 +13567,7 @@
       "name": "Microsoft: Phi 4",
       "canonicalSlug": "microsoft/phi-4",
       "firstSeen": "2025-01-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -14143,7 +14166,7 @@
       "name": "Perplexity: Sonar",
       "canonicalSlug": "perplexity/sonar",
       "firstSeen": "2025-01-30",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -14160,7 +14183,7 @@
       "name": "Mistral: Mistral Small 3",
       "canonicalSlug": "mistralai/mistral-small-24b-instruct-2501",
       "firstSeen": "2025-01-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -14354,7 +14377,7 @@
       "name": "Qwen: Qwen-Plus",
       "canonicalSlug": "qwen/qwen-plus-2025-01-25",
       "firstSeen": "2025-02-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -14635,7 +14658,7 @@
       "name": "AionLabs: Aion-RP 1.0 (8B)",
       "canonicalSlug": "aion-labs/aion-rp-llama-3.1-8b",
       "firstSeen": "2025-02-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -15002,7 +15025,7 @@
       "name": "Qwen: Qwen2.5 VL 72B Instruct",
       "canonicalSlug": "qwen/qwen2.5-vl-72b-instruct",
       "firstSeen": "2025-02-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -15353,7 +15376,7 @@
       "name": "Perplexity: Sonar Reasoning Pro",
       "canonicalSlug": "perplexity/sonar-reasoning-pro",
       "firstSeen": "2025-03-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -15370,7 +15393,7 @@
       "name": "Perplexity: Sonar Pro",
       "canonicalSlug": "perplexity/sonar-pro",
       "firstSeen": "2025-03-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -15387,7 +15410,7 @@
       "name": "Perplexity: Sonar Deep Research",
       "canonicalSlug": "perplexity/sonar-deep-research",
       "firstSeen": "2025-03-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -15586,7 +15609,7 @@
       "name": "TheDrummer: Skyfall 36B V2",
       "canonicalSlug": "thedrummer/skyfall-36b-v2",
       "firstSeen": "2025-03-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -15825,7 +15848,7 @@
       "name": "Google: Gemma 3 27B",
       "canonicalSlug": "google/gemma-3-27b-it",
       "firstSeen": "2025-03-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -16221,7 +16244,7 @@
       "name": "Cohere: Command A",
       "canonicalSlug": "cohere/command-a-03-2025",
       "firstSeen": "2025-03-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -16338,7 +16361,7 @@
       "name": "Mistral: Mistral Small 3.1 24B",
       "canonicalSlug": "mistralai/mistral-small-3.1-24b-instruct-2503",
       "firstSeen": "2025-03-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -16525,7 +16548,7 @@
       "name": "DeepSeek: DeepSeek V3 0324",
       "canonicalSlug": "deepseek/deepseek-chat-v3-0324",
       "firstSeen": "2025-03-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -16846,7 +16869,7 @@
       "name": "Google: Gemma 3 4B",
       "canonicalSlug": "google/gemma-3-4b-it",
       "firstSeen": "2025-03-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -16948,7 +16971,7 @@
       "name": "Google: Gemma 3 12B",
       "canonicalSlug": "google/gemma-3-12b-it",
       "firstSeen": "2025-03-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -17141,7 +17164,7 @@
       "name": "Meta: Llama 4 Maverick",
       "canonicalSlug": "meta-llama/llama-4-maverick-17b-128e-instruct",
       "firstSeen": "2025-04-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -17315,7 +17338,7 @@
       "name": "Meta: Llama 4 Scout",
       "canonicalSlug": "meta-llama/llama-4-scout-17b-16e-instruct",
       "firstSeen": "2025-04-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -17642,7 +17665,7 @@
       "name": "OpenAI: GPT-4.1",
       "canonicalSlug": "openai/gpt-4.1-2025-04-14",
       "firstSeen": "2025-04-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -17666,7 +17689,7 @@
       "name": "OpenAI: GPT-4.1 Mini",
       "canonicalSlug": "openai/gpt-4.1-mini-2025-04-14",
       "firstSeen": "2025-04-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -17690,7 +17713,7 @@
       "name": "OpenAI: GPT-4.1 Nano",
       "canonicalSlug": "openai/gpt-4.1-nano-2025-04-14",
       "firstSeen": "2025-04-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -18162,7 +18185,7 @@
       "name": "Qwen: Qwen3 30B A3B",
       "canonicalSlug": "qwen/qwen3-30b-a3b-04-28",
       "firstSeen": "2025-04-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -18319,7 +18342,7 @@
       "name": "Qwen: Qwen3 32B",
       "canonicalSlug": "qwen/qwen3-32b-04-28",
       "firstSeen": "2025-04-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -18502,7 +18525,7 @@
       "name": "Qwen: Qwen3 14B",
       "canonicalSlug": "qwen/qwen3-14b-04-28",
       "firstSeen": "2025-04-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -18685,7 +18708,7 @@
       "name": "Meta: Llama Guard 4 12B",
       "canonicalSlug": "meta-llama/llama-guard-4-12b",
       "firstSeen": "2025-04-30",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -19065,7 +19088,7 @@
       "name": "Google: Gemini 2.5 Pro Preview 06-05",
       "canonicalSlug": "google/gemini-2.5-pro-preview-06-05",
       "firstSeen": "2025-05-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -19443,7 +19466,7 @@
       "name": "DeepSeek: R1 0528",
       "canonicalSlug": "deepseek/deepseek-r1-0528",
       "firstSeen": "2025-05-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -20038,7 +20061,7 @@
       "name": "Mistral: Mistral Small 3.2 24B",
       "canonicalSlug": "mistralai/mistral-small-3.2-24b-instruct-2506",
       "firstSeen": "2025-06-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -20382,7 +20405,7 @@
       "name": "Morph: Morph V3 Large",
       "canonicalSlug": "morph/morph-v3-large",
       "firstSeen": "2025-07-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -20406,7 +20429,7 @@
       "name": "Morph: Morph V3 Fast",
       "canonicalSlug": "morph/morph-v3-fast",
       "firstSeen": "2025-07-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -20817,7 +20840,7 @@
       "name": "Reka Flash 3",
       "canonicalSlug": "rekaai/reka-flash-3",
       "firstSeen": "2025-07-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -20925,7 +20948,7 @@
       "name": "TNG: DeepSeek R1T2 Chimera",
       "canonicalSlug": "tngtech/deepseek-r1t2-chimera",
       "firstSeen": "2025-07-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -21219,7 +21242,7 @@
       "name": "Qwen: Qwen3 Coder 480B A35B",
       "canonicalSlug": "qwen/qwen3-coder-480b-a35b-07-25",
       "firstSeen": "2025-07-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -21307,7 +21330,7 @@
       "name": "ByteDance: UI-TARS 7B ",
       "canonicalSlug": "bytedance/ui-tars-1.5-7b",
       "firstSeen": "2025-07-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -21332,7 +21355,7 @@
       "name": "Google: Gemini 2.5 Flash Lite",
       "canonicalSlug": "google/gemini-2.5-flash-lite",
       "firstSeen": "2025-07-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -21509,7 +21532,7 @@
       "name": "Qwen: Qwen3 235B A22B Instruct 2507",
       "canonicalSlug": "qwen/qwen3-235b-a22b-07-25",
       "firstSeen": "2025-07-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -21883,7 +21906,7 @@
       "name": "Z.ai: GLM 4.5 Air",
       "canonicalSlug": "z-ai/glm-4.5-air",
       "firstSeen": "2025-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22059,7 +22082,7 @@
       "name": "Qwen: Qwen3 30B A3B Instruct 2507",
       "canonicalSlug": "qwen/qwen3-30b-a3b-instruct-2507",
       "firstSeen": "2025-07-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22219,7 +22242,7 @@
       "name": "Mistral: Codestral 2508",
       "canonicalSlug": "mistralai/codestral-2508",
       "firstSeen": "2025-08-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22331,7 +22354,7 @@
       "name": "OpenAI: gpt-oss-120b",
       "canonicalSlug": "openai/gpt-oss-120b",
       "firstSeen": "2025-08-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22643,7 +22666,7 @@
       "name": "OpenAI: gpt-oss-20b",
       "canonicalSlug": "openai/gpt-oss-20b",
       "firstSeen": "2025-08-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22857,7 +22880,7 @@
       "name": "Anthropic: Claude Opus 4.1",
       "canonicalSlug": "anthropic/claude-4.1-opus-20250805",
       "firstSeen": "2025-08-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22920,7 +22943,7 @@
       "name": "OpenAI: GPT-5",
       "canonicalSlug": "openai/gpt-5-2025-08-07",
       "firstSeen": "2025-08-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22958,7 +22981,7 @@
       "name": "OpenAI: GPT-5 Mini",
       "canonicalSlug": "openai/gpt-5-mini-2025-08-07",
       "firstSeen": "2025-08-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -22989,7 +23012,7 @@
       "name": "OpenAI: GPT-5 Nano",
       "canonicalSlug": "openai/gpt-5-nano-2025-08-07",
       "firstSeen": "2025-08-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -23283,7 +23306,7 @@
       "name": "DeepSeek: DeepSeek V3.1",
       "canonicalSlug": "deepseek/deepseek-chat-v3.1",
       "firstSeen": "2025-08-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -23632,7 +23655,7 @@
       "name": "Qwen: Qwen3 Coder 30B A3B Instruct",
       "canonicalSlug": "qwen/qwen3-coder-30b-a3b-instruct",
       "firstSeen": "2025-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -24149,7 +24172,7 @@
       "name": "Qwen: Qwen3 Next 80B A3B Instruct",
       "canonicalSlug": "qwen/qwen3-next-80b-a3b-instruct-2509",
       "firstSeen": "2025-09-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -24539,7 +24562,7 @@
       "name": "Qwen: Qwen3 Coder Flash",
       "canonicalSlug": "qwen/qwen3-coder-flash",
       "firstSeen": "2025-09-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -24660,7 +24683,7 @@
       "name": "DeepSeek: DeepSeek V3.1 Terminus",
       "canonicalSlug": "deepseek/deepseek-v3.1-terminus",
       "firstSeen": "2025-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -24883,7 +24906,7 @@
       "name": "Qwen: Qwen3 VL 235B A22B Instruct",
       "canonicalSlug": "qwen/qwen3-vl-235b-a22b-instruct",
       "firstSeen": "2025-09-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25114,7 +25137,7 @@
       "name": "TheDrummer: Cydonia 24B V4.1",
       "canonicalSlug": "thedrummer/cydonia-24b-v4.1",
       "firstSeen": "2025-09-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25146,7 +25169,7 @@
       "name": "Relace: Relace Apply 3",
       "canonicalSlug": "relace/relace-apply-3",
       "firstSeen": "2025-09-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25163,7 +25186,7 @@
       "name": "Anthropic: Claude Sonnet 4.5",
       "canonicalSlug": "anthropic/claude-4.5-sonnet-20250929",
       "firstSeen": "2025-09-30",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25187,7 +25210,7 @@
       "name": "DeepSeek: DeepSeek V3.2 Exp",
       "canonicalSlug": "deepseek/deepseek-v3.2-exp",
       "firstSeen": "2025-09-30",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25233,7 +25256,7 @@
       "name": "Z.ai: GLM 4.6",
       "canonicalSlug": "z-ai/glm-4.6",
       "firstSeen": "2025-10-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25509,7 +25532,7 @@
       "name": "Google: Nano Banana (Gemini 2.5 Flash Image)",
       "canonicalSlug": "google/gemini-2.5-flash-image",
       "firstSeen": "2025-10-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25635,7 +25658,7 @@
       "name": "Qwen: Qwen3 VL 30B A3B Instruct",
       "canonicalSlug": "qwen/qwen3-vl-30b-a3b-instruct",
       "firstSeen": "2025-10-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25869,7 +25892,7 @@
       "name": "Qwen: Qwen3 VL 8B Instruct",
       "canonicalSlug": "qwen/qwen3-vl-8b-instruct",
       "firstSeen": "2025-10-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -25975,7 +25998,7 @@
       "name": "Anthropic: Claude Haiku 4.5",
       "canonicalSlug": "anthropic/claude-4.5-haiku-20251001",
       "firstSeen": "2025-10-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -26434,7 +26457,7 @@
       "name": "OpenAI: gpt-oss-safeguard-20b",
       "canonicalSlug": "openai/gpt-oss-safeguard-20b",
       "firstSeen": "2025-10-30",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -26640,7 +26663,7 @@
       "name": "Perplexity: Sonar Pro Search",
       "canonicalSlug": "perplexity/sonar-pro-search",
       "firstSeen": "2025-10-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -26657,7 +26680,7 @@
       "name": "Mistral: Voxtral Small 24B 2507",
       "canonicalSlug": "mistralai/voxtral-small-24b-2507",
       "firstSeen": "2025-10-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -26846,7 +26869,7 @@
       "name": "OpenAI: GPT-5.1",
       "canonicalSlug": "openai/gpt-5.1-20251113",
       "firstSeen": "2025-11-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -26900,7 +26923,7 @@
       "name": "OpenAI: GPT-5.1-Codex",
       "canonicalSlug": "openai/gpt-5.1-codex-20251113",
       "firstSeen": "2025-11-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -26924,7 +26947,7 @@
       "name": "OpenAI: GPT-5.1-Codex-Mini",
       "canonicalSlug": "openai/gpt-5.1-codex-mini-20251113",
       "firstSeen": "2025-11-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27049,7 +27072,7 @@
       "name": "Google: Nano Banana Pro (Gemini 3 Pro Image Preview)",
       "canonicalSlug": "google/gemini-3-pro-image-preview-20251120",
       "firstSeen": "2025-11-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27158,7 +27181,7 @@
       "name": "Anthropic: Claude Opus 4.5",
       "canonicalSlug": "anthropic/claude-4.5-opus-20251124",
       "firstSeen": "2025-11-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27322,7 +27345,7 @@
       "name": "DeepSeek: DeepSeek V3.2",
       "canonicalSlug": "deepseek/deepseek-v3.2-20251201",
       "firstSeen": "2025-12-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27615,7 +27638,7 @@
       "name": "Amazon: Nova 2 Lite",
       "canonicalSlug": "amazon/nova-2-lite-v1",
       "firstSeen": "2025-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27639,7 +27662,7 @@
       "name": "Mistral: Mistral Large 3 2512",
       "canonicalSlug": "mistralai/mistral-large-2512",
       "firstSeen": "2025-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27680,7 +27703,7 @@
       "name": "Mistral: Ministral 3 14B 2512",
       "canonicalSlug": "mistralai/ministral-14b-2512",
       "firstSeen": "2025-12-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27705,7 +27728,7 @@
       "name": "Mistral: Ministral 3 8B 2512",
       "canonicalSlug": "mistralai/ministral-8b-2512",
       "firstSeen": "2025-12-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27730,7 +27753,7 @@
       "name": "Mistral: Ministral 3 3B 2512",
       "canonicalSlug": "mistralai/ministral-3b-2512",
       "firstSeen": "2025-12-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27755,7 +27778,7 @@
       "name": "OpenAI: GPT-5.1-Codex-Max",
       "canonicalSlug": "openai/gpt-5.1-codex-max-20251204",
       "firstSeen": "2025-12-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27779,7 +27802,7 @@
       "name": "Relace: Relace Search",
       "canonicalSlug": "relace/relace-search-20251208",
       "firstSeen": "2025-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27796,7 +27819,7 @@
       "name": "Z.ai: GLM 4.6V",
       "canonicalSlug": "z-ai/glm-4.6-20251208",
       "firstSeen": "2025-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27934,7 +27957,7 @@
       "name": "OpenAI: GPT-5.2 Chat",
       "canonicalSlug": "openai/gpt-5.2-chat-20251211",
       "firstSeen": "2025-12-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27958,7 +27981,7 @@
       "name": "OpenAI: GPT-5.2 Pro",
       "canonicalSlug": "openai/gpt-5.2-pro-20251211",
       "firstSeen": "2025-12-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -27975,7 +27998,7 @@
       "name": "OpenAI: GPT-5.2",
       "canonicalSlug": "openai/gpt-5.2-20251211",
       "firstSeen": "2025-12-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28079,7 +28102,7 @@
       "name": "Google: Gemini 3 Flash Preview",
       "canonicalSlug": "google/gemini-3-flash-preview-20251217",
       "firstSeen": "2025-12-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28170,7 +28193,7 @@
       "name": "Z.ai: GLM 4.7",
       "canonicalSlug": "z-ai/glm-4.7-20251222",
       "firstSeen": "2025-12-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28547,7 +28570,7 @@
       "name": "OpenAI: GPT-5.2-Codex",
       "canonicalSlug": "openai/gpt-5.2-codex-20260114",
       "firstSeen": "2026-01-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28617,7 +28640,7 @@
       "name": "OpenAI: GPT Audio",
       "canonicalSlug": "openai/gpt-audio",
       "firstSeen": "2026-01-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28634,7 +28657,7 @@
       "name": "OpenAI: GPT Audio Mini",
       "canonicalSlug": "openai/gpt-audio-mini",
       "firstSeen": "2026-01-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28651,7 +28674,7 @@
       "name": "Z.ai: GLM 4.7 Flash",
       "canonicalSlug": "z-ai/glm-4.7-flash-20260119",
       "firstSeen": "2026-01-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28750,7 +28773,7 @@
       "name": "Writer: Palmyra X5",
       "canonicalSlug": "writer/palmyra-x5-20250428",
       "firstSeen": "2026-01-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -28790,7 +28813,7 @@
       "name": "MoonshotAI: Kimi K2.5",
       "canonicalSlug": "moonshotai/kimi-k2.5-0127",
       "firstSeen": "2026-01-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29078,7 +29101,7 @@
       "name": "Free Models Router",
       "canonicalSlug": "openrouter/free",
       "firstSeen": "2026-02-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29111,7 +29134,7 @@
       "name": "Qwen: Qwen3 Coder Next",
       "canonicalSlug": "qwen/qwen3-coder-next-2025-02-03",
       "firstSeen": "2026-02-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29222,7 +29245,7 @@
       "name": "Anthropic: Claude Opus 4.6",
       "canonicalSlug": "anthropic/claude-4.6-opus-20260205",
       "firstSeen": "2026-02-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29331,7 +29354,7 @@
       "name": "Z.ai: GLM 5",
       "canonicalSlug": "z-ai/glm-5-20260211",
       "firstSeen": "2026-02-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29482,7 +29505,7 @@
       "name": "MiniMax: MiniMax M2.5",
       "canonicalSlug": "minimax/minimax-m2.5-20260211",
       "firstSeen": "2026-02-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29768,7 +29791,7 @@
       "name": "Qwen: Qwen3.5 Plus 2026-02-15",
       "canonicalSlug": "qwen/qwen3.5-plus-20260216",
       "firstSeen": "2026-02-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29792,7 +29815,7 @@
       "name": "Qwen: Qwen3.5 397B A17B",
       "canonicalSlug": "qwen/qwen3.5-397b-a17b-20260216",
       "firstSeen": "2026-02-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -29983,6 +30006,13 @@
           3.0,
           0.22,
           null
+        ],
+        [
+          "2026-12-26",
+          0.5,
+          3.6,
+          0.3,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -29992,7 +30022,7 @@
       "name": "Anthropic: Claude Sonnet 4.6",
       "canonicalSlug": "anthropic/claude-4.6-sonnet-20260217",
       "firstSeen": "2026-02-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30016,7 +30046,7 @@
       "name": "Google: Gemini 3.1 Pro Preview",
       "canonicalSlug": "google/gemini-3.1-pro-preview-20260219",
       "firstSeen": "2026-02-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30040,7 +30070,7 @@
       "name": "OpenAI: GPT-5.3-Codex",
       "canonicalSlug": "openai/gpt-5.3-codex-20260224",
       "firstSeen": "2026-02-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30064,7 +30094,7 @@
       "name": "AionLabs: Aion-2.0",
       "canonicalSlug": "aion-labs/aion-2.0-20260223",
       "firstSeen": "2026-02-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30088,7 +30118,7 @@
       "name": "Qwen: Qwen3.5-35B-A3B",
       "canonicalSlug": "qwen/qwen3.5-35b-a3b-20260224",
       "firstSeen": "2026-02-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30323,7 +30353,7 @@
       "name": "Qwen: Qwen3.5-27B",
       "canonicalSlug": "qwen/qwen3.5-27b-20260224",
       "firstSeen": "2026-02-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30404,7 +30434,7 @@
       "name": "Qwen: Qwen3.5-122B-A10B",
       "canonicalSlug": "qwen/qwen3.5-122b-a10b-20260224",
       "firstSeen": "2026-02-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30485,7 +30515,7 @@
       "name": "Qwen: Qwen3.5-Flash",
       "canonicalSlug": "qwen/qwen3.5-flash-20260224",
       "firstSeen": "2026-02-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30525,7 +30555,7 @@
       "name": "Google: Gemini 3.1 Pro Preview Custom Tools",
       "canonicalSlug": "google/gemini-3.1-pro-preview-customtools-20260219",
       "firstSeen": "2026-02-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30549,7 +30579,7 @@
       "name": "ByteDance Seed: Seed-2.0-Mini",
       "canonicalSlug": "bytedance-seed/seed-2.0-mini-20260224",
       "firstSeen": "2026-02-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30566,7 +30596,7 @@
       "name": "Google: Nano Banana 2 (Gemini 3.1 Flash Image Preview)",
       "canonicalSlug": "google/gemini-3.1-flash-image-preview-20260226",
       "firstSeen": "2026-02-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30636,7 +30666,7 @@
       "name": "Google: Gemini 3.1 Flash Lite Preview",
       "canonicalSlug": "google/gemini-3.1-flash-lite-preview-20260303",
       "firstSeen": "2026-03-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30660,7 +30690,7 @@
       "name": "OpenAI: GPT-5.4 Pro",
       "canonicalSlug": "openai/gpt-5.4-pro-20260305",
       "firstSeen": "2026-03-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30677,7 +30707,7 @@
       "name": "OpenAI: GPT-5.4",
       "canonicalSlug": "openai/gpt-5.4-20260305",
       "firstSeen": "2026-03-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30724,7 +30754,7 @@
       "name": "ByteDance Seed: Seed-2.0-Lite",
       "canonicalSlug": "bytedance-seed/seed-2.0-lite-20260309",
       "firstSeen": "2026-03-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -30741,7 +30771,7 @@
       "name": "Qwen: Qwen3.5-9B",
       "canonicalSlug": "qwen/qwen3.5-9b-20260310",
       "firstSeen": "2026-03-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31088,7 +31118,7 @@
       "name": "Mistral: Mistral Small 4",
       "canonicalSlug": "mistralai/mistral-small-2603",
       "firstSeen": "2026-03-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31113,7 +31143,7 @@
       "name": "OpenAI: GPT-5.4 Nano",
       "canonicalSlug": "openai/gpt-5.4-nano-20260317",
       "firstSeen": "2026-03-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31137,7 +31167,7 @@
       "name": "OpenAI: GPT-5.4 Mini",
       "canonicalSlug": "openai/gpt-5.4-mini-20260317",
       "firstSeen": "2026-03-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31193,7 +31223,7 @@
       "name": "MiniMax: MiniMax M2.7",
       "canonicalSlug": "minimax/minimax-m2.7-20260318",
       "firstSeen": "2026-03-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31386,7 +31416,7 @@
       "name": "NVIDIA: Nemotron 3 Super",
       "canonicalSlug": "nvidia/nemotron-3-super-120b-a12b-20230311",
       "firstSeen": "2026-03-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31555,7 +31585,7 @@
       "name": "Google: Lyria 3 Pro Preview",
       "canonicalSlug": "google/lyria-3-pro-preview-20260330",
       "firstSeen": "2026-03-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31572,7 +31602,7 @@
       "name": "Google: Lyria 3 Clip Preview",
       "canonicalSlug": "google/lyria-3-clip-preview-20260330",
       "firstSeen": "2026-03-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31605,7 +31635,7 @@
       "name": "SpaceXSI: Grok 4.20 Multi-Agent",
       "canonicalSlug": "x-ai/grok-4.20-multi-agent-20260309",
       "firstSeen": "2026-04-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31636,7 +31666,7 @@
       "name": "SpaceXSI: Grok 4.20",
       "canonicalSlug": "x-ai/grok-4.20-20260309",
       "firstSeen": "2026-04-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31667,7 +31697,7 @@
       "name": "Z.ai: GLM 5V Turbo",
       "canonicalSlug": "z-ai/glm-5v-turbo-20260401",
       "firstSeen": "2026-04-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31756,7 +31786,7 @@
       "name": "Reka Edge",
       "canonicalSlug": "rekaai/reka-edge-2603",
       "firstSeen": "2026-04-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31774,7 +31804,7 @@
       "name": "Google: Gemma 4 31B",
       "canonicalSlug": "google/gemma-4-31b-it-20260402",
       "firstSeen": "2026-04-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -31937,6 +31967,13 @@
           0.115,
           0.034,
           null
+        ],
+        [
+          "2026-12-26",
+          0.069,
+          0.116,
+          0.034,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -31962,7 +31999,7 @@
       "name": "Google: Gemma 4 26B A4B ",
       "canonicalSlug": "google/gemma-4-26b-a4b-it-20260403",
       "firstSeen": "2026-04-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -32398,6 +32435,13 @@
           0.19125,
           0.031875,
           null
+        ],
+        [
+          "2026-12-26",
+          0.05625,
+          0.16875,
+          0.028125,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -32423,7 +32467,7 @@
       "name": "Z.ai: GLM 5.1",
       "canonicalSlug": "z-ai/glm-5.1-20260406",
       "firstSeen": "2026-04-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -32721,7 +32765,7 @@
       "name": "Google: Gemma 4 26B A4B  (free)",
       "canonicalSlug": "google/gemma-4-26b-a4b-it-20260403",
       "firstSeen": "2026-04-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -32739,7 +32783,7 @@
       "name": "Google: Gemma 4 31B (free)",
       "canonicalSlug": "google/gemma-4-31b-it-20260402",
       "firstSeen": "2026-04-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -32757,7 +32801,7 @@
       "name": "Qwen: Qwen3.6 Plus",
       "canonicalSlug": "qwen/qwen3.6-plus-04-02",
       "firstSeen": "2026-04-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -32787,6 +32831,13 @@
           1.95,
           null,
           0.40625
+        ],
+        [
+          "2026-12-26",
+          0.325,
+          1.95,
+          0.0325,
+          0.40625
         ]
       ],
       "isOpenWeight": false
@@ -32811,7 +32862,7 @@
       "name": "Anthropic: Claude Opus 4.7",
       "canonicalSlug": "anthropic/claude-4.7-opus-20260416",
       "firstSeen": "2026-04-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -32835,7 +32886,7 @@
       "name": "MoonshotAI: Kimi K2.6",
       "canonicalSlug": "moonshotai/kimi-k2.6-20260420",
       "firstSeen": "2026-04-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -33168,7 +33219,7 @@
       "name": "OpenAI: GPT-5.4 Image 2",
       "canonicalSlug": "openai/gpt-5.4-image-2-20260421",
       "firstSeen": "2026-04-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -33208,7 +33259,7 @@
       "name": "Anthropic: Claude Opus Latest",
       "canonicalSlug": "~anthropic/claude-opus-latest",
       "firstSeen": "2026-04-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -33426,7 +33477,7 @@
       "name": "DeepSeek: DeepSeek V4 Pro 0423",
       "canonicalSlug": "deepseek/deepseek-v4-pro-20260423",
       "firstSeen": "2026-04-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -34060,7 +34111,7 @@
       "name": "DeepSeek: DeepSeek V4 Flash 0423",
       "canonicalSlug": "deepseek/deepseek-v4-flash-20260423",
       "firstSeen": "2026-04-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -34638,7 +34689,7 @@
       "name": "OpenAI: GPT-5.5 Pro",
       "canonicalSlug": "openai/gpt-5.5-pro-20260423",
       "firstSeen": "2026-04-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -34655,7 +34706,7 @@
       "name": "OpenAI: GPT-5.5",
       "canonicalSlug": "openai/gpt-5.5-20260423",
       "firstSeen": "2026-04-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -34679,7 +34730,7 @@
       "name": "Qwen: Qwen3.5 Plus 2026-04-20",
       "canonicalSlug": "qwen/qwen3.5-plus-20260420",
       "firstSeen": "2026-04-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -34702,6 +34753,13 @@
           1.8,
           null,
           0.375
+        ],
+        [
+          "2026-12-26",
+          0.3,
+          1.8,
+          0.03,
+          0.375
         ]
       ],
       "isOpenWeight": false
@@ -34710,7 +34768,7 @@
       "name": "Qwen: Qwen3.6 Flash",
       "canonicalSlug": "qwen/qwen3.6-flash",
       "firstSeen": "2026-04-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -34747,6 +34805,13 @@
           1.125,
           null,
           0.234375
+        ],
+        [
+          "2026-12-26",
+          0.1875,
+          1.125,
+          0.01875,
+          0.234375
         ]
       ],
       "isOpenWeight": false
@@ -34755,7 +34820,7 @@
       "name": "Qwen: Qwen3.6 35B A3B",
       "canonicalSlug": "qwen/qwen3.6-35b-a3b-20260415",
       "firstSeen": "2026-04-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -35034,7 +35099,7 @@
       "name": "Qwen: Qwen3.6 27B",
       "canonicalSlug": "qwen/qwen3.6-27b-20260422",
       "firstSeen": "2026-04-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -35346,7 +35411,7 @@
       "name": "Anthropic: Claude Haiku Latest",
       "canonicalSlug": "~anthropic/claude-haiku-latest",
       "firstSeen": "2026-04-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -35384,7 +35449,7 @@
       "name": "OpenAI: GPT Mini Latest",
       "canonicalSlug": "~openai/gpt-mini-latest",
       "firstSeen": "2026-04-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -35408,7 +35473,7 @@
       "name": "Google: Gemini Pro Latest",
       "canonicalSlug": "~google/gemini-pro-latest",
       "firstSeen": "2026-04-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -35460,7 +35525,7 @@
       "name": "MoonshotAI: Kimi Latest",
       "canonicalSlug": "~moonshotai/kimi-latest",
       "firstSeen": "2026-04-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36100,7 +36165,7 @@
       "name": "Google: Gemini Flash Latest",
       "canonicalSlug": "~google/gemini-flash-latest",
       "firstSeen": "2026-04-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36194,7 +36259,7 @@
       "name": "Anthropic: Claude Sonnet Latest",
       "canonicalSlug": "~anthropic/claude-sonnet-latest",
       "firstSeen": "2026-04-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36276,7 +36341,7 @@
       "name": "NVIDIA: Nemotron 3 Nano Omni (free)",
       "canonicalSlug": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning-20260428",
       "firstSeen": "2026-04-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36356,7 +36421,7 @@
       "name": "SpaceXSI: Grok 4.3",
       "canonicalSlug": "x-ai/grok-4.3-20260430",
       "firstSeen": "2026-05-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36419,7 +36484,7 @@
       "name": "Mistral: Mistral Medium 3.5",
       "canonicalSlug": "mistralai/mistral-medium-3.5-20260430",
       "firstSeen": "2026-05-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36437,7 +36502,7 @@
       "name": "OpenAI: GPT Chat Latest",
       "canonicalSlug": "openai/gpt-chat-latest-20260505",
       "firstSeen": "2026-05-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36493,7 +36558,7 @@
       "name": "Google: Gemini 3.1 Flash Lite",
       "canonicalSlug": "google/gemini-3.1-flash-lite-20260507",
       "firstSeen": "2026-05-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36674,7 +36739,7 @@
       "name": "Perceptron: Perceptron Mk1",
       "canonicalSlug": "perceptron/perceptron-mk1-20260512",
       "firstSeen": "2026-05-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36760,7 +36825,7 @@
       "name": "Google: Gemini 3.5 Flash",
       "canonicalSlug": "google/gemini-3.5-flash-20260519",
       "firstSeen": "2026-05-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36807,7 +36872,7 @@
       "name": "Qwen: Qwen3.7 Max",
       "canonicalSlug": "qwen/qwen3.7-max-20260520",
       "firstSeen": "2026-05-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36868,7 +36933,7 @@
       "name": "StepFun: Step 3.7 Flash",
       "canonicalSlug": "stepfun/step-3.7-flash-20260528",
       "firstSeen": "2026-05-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36916,7 +36981,7 @@
       "name": "Anthropic: Claude Opus 4.8",
       "canonicalSlug": "anthropic/claude-4.8-opus-20260528",
       "firstSeen": "2026-05-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36940,7 +37005,7 @@
       "name": "MiniMax: MiniMax M3",
       "canonicalSlug": "minimax/minimax-m3-20260531",
       "firstSeen": "2026-06-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -36965,7 +37030,7 @@
       "name": "Qwen: Qwen3.7 Plus",
       "canonicalSlug": "qwen/qwen3.7-plus-20260602",
       "firstSeen": "2026-06-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -37026,7 +37091,7 @@
       "name": "NVIDIA: Nemotron 3 Ultra (free)",
       "canonicalSlug": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
       "firstSeen": "2026-06-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -37044,7 +37109,7 @@
       "name": "NVIDIA: Nemotron 3 Ultra",
       "canonicalSlug": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
       "firstSeen": "2026-06-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -37267,7 +37332,7 @@
       "name": "Anthropic: Claude Fable Latest",
       "canonicalSlug": "~anthropic/claude-fable-latest",
       "firstSeen": "2026-06-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -37312,7 +37377,7 @@
       "name": "Anthropic: Claude Fable 5",
       "canonicalSlug": "anthropic/claude-5-fable-20260609",
       "firstSeen": "2026-06-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -37336,7 +37401,7 @@
       "name": "MoonshotAI: Kimi K2.7 Code",
       "canonicalSlug": "moonshotai/kimi-k2.7-code-20260612",
       "firstSeen": "2026-06-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -37627,7 +37692,7 @@
       "name": "Z.ai: GLM 5.2",
       "canonicalSlug": "z-ai/glm-5.2-20260616",
       "firstSeen": "2026-06-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38235,7 +38300,7 @@
       "name": "Google: Nano Banana 2 (Gemini 3.1 Flash Image)",
       "canonicalSlug": "google/gemini-3.1-flash-image-20260528",
       "firstSeen": "2026-06-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38252,7 +38317,7 @@
       "name": "Google: Nano Banana Pro (Gemini 3 Pro Image)",
       "canonicalSlug": "google/gemini-3-pro-image-20260528",
       "firstSeen": "2026-06-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38352,7 +38417,7 @@
       "name": "Sakana: Fugu Ultra",
       "canonicalSlug": "sakana/fugu-ultra-20260615",
       "firstSeen": "2026-06-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38376,7 +38441,7 @@
       "name": "Anthropic: Claude Sonnet 5",
       "canonicalSlug": "anthropic/claude-sonnet-5-20260630",
       "firstSeen": "2026-07-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38400,7 +38465,7 @@
       "name": "Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)",
       "canonicalSlug": "google/gemini-3.1-flash-lite-image-20260630",
       "firstSeen": "2026-07-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38721,7 +38786,7 @@
       "name": "AionLabs: Aion-3.0-Mini",
       "canonicalSlug": "aion-labs/aion-3.0-mini-20260707",
       "firstSeen": "2026-07-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38738,7 +38803,7 @@
       "name": "AionLabs: Aion-3.0",
       "canonicalSlug": "aion-labs/aion-3.0-20260707",
       "firstSeen": "2026-07-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38755,7 +38820,7 @@
       "name": "SpaceXSI: Grok 4.5",
       "canonicalSlug": "x-ai/grok-4.5-20260708",
       "firstSeen": "2026-07-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38786,7 +38851,7 @@
       "name": "xAI: Grok Latest",
       "canonicalSlug": "~x-ai/grok-latest",
       "firstSeen": "2026-07-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38859,7 +38924,7 @@
       "name": "OpenAI: GPT-5.6 Luna Pro",
       "canonicalSlug": "openai/gpt-5.6-luna-pro-20260709",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38918,7 +38983,7 @@
       "name": "OpenAI: GPT-5.6 Luna",
       "canonicalSlug": "openai/gpt-5.6-luna-20260709",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -38977,7 +39042,7 @@
       "name": "OpenAI: GPT-5.6 Terra Pro",
       "canonicalSlug": "openai/gpt-5.6-terra-pro-20260709",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39036,7 +39101,7 @@
       "name": "OpenAI: GPT-5.6 Terra",
       "canonicalSlug": "openai/gpt-5.6-terra-20260709",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39095,7 +39160,7 @@
       "name": "OpenAI: GPT-5.6 Sol Pro",
       "canonicalSlug": "openai/gpt-5.6-sol-pro-20260709",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39161,7 +39226,7 @@
       "name": "OpenAI: GPT-5.6 Sol",
       "canonicalSlug": "openai/gpt-5.6-sol-20260709",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39269,7 +39334,7 @@
       "name": "Venice: Uncensored",
       "canonicalSlug": "venice/uncensored",
       "firstSeen": "2026-07-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39340,7 +39405,7 @@
       "name": "MoonshotAI: Kimi K3",
       "canonicalSlug": "moonshotai/kimi-k3-20260715",
       "firstSeen": "2026-07-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39624,7 +39689,7 @@
       "name": "Meta: Muse Spark 1.1",
       "canonicalSlug": "meta/muse-spark-1.1-20260709",
       "firstSeen": "2026-07-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39648,7 +39713,7 @@
       "name": "Thinking Machines: Inkling",
       "canonicalSlug": "thinkingmachines/inkling-20260715",
       "firstSeen": "2026-07-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39819,7 +39884,7 @@
       "name": "Google: Gemini 3.6 Flash",
       "canonicalSlug": "google/gemini-3.6-flash-20260721",
       "firstSeen": "2026-07-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39857,7 +39922,7 @@
       "name": "Google: Gemini 3.5 Flash Lite",
       "canonicalSlug": "google/gemini-3.5-flash-lite-20260721",
       "firstSeen": "2026-07-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39920,7 +39985,7 @@
       "name": "Anthropic: Claude Opus 5",
       "canonicalSlug": "anthropic/claude-opus-5-20260723",
       "firstSeen": "2026-07-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39944,7 +40009,7 @@
       "name": "Qwen: Qwen3.7 Flash",
       "canonicalSlug": "qwen/qwen3.7-flash-20260727",
       "firstSeen": "2026-07-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39968,7 +40033,7 @@
       "name": "Google: Gemini 3.6 Flash (batch)",
       "canonicalSlug": "google/gemini-3.6-flash-20260721",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -39999,7 +40064,7 @@
       "name": "Google: Gemini 3.5 Flash Lite (batch)",
       "canonicalSlug": "google/gemini-3.5-flash-lite-20260721",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40023,7 +40088,7 @@
       "name": "Anthropic: Claude Sonnet 5 (batch)",
       "canonicalSlug": "anthropic/claude-sonnet-5-20260630",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40047,7 +40112,7 @@
       "name": "Anthropic: Claude Fable 5 (batch)",
       "canonicalSlug": "anthropic/claude-5-fable-20260609",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40071,7 +40136,7 @@
       "name": "MiniMax: MiniMax M3 (batch)",
       "canonicalSlug": "minimax/minimax-m3-20260531",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40117,7 +40182,7 @@
       "name": "Anthropic: Claude Opus 4.8 (batch)",
       "canonicalSlug": "anthropic/claude-4.8-opus-20260528",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40141,7 +40206,7 @@
       "name": "Google: Gemini 3.5 Flash (batch)",
       "canonicalSlug": "google/gemini-3.5-flash-20260519",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40165,7 +40230,7 @@
       "name": "Google: Gemini 3.1 Flash Lite (batch)",
       "canonicalSlug": "google/gemini-3.1-flash-lite-20260507",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40189,7 +40254,7 @@
       "name": "OpenAI: GPT-5.5 (batch)",
       "canonicalSlug": "openai/gpt-5.5-20260423",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40213,7 +40278,7 @@
       "name": "Anthropic: Claude Opus 4.7 (batch)",
       "canonicalSlug": "anthropic/claude-4.7-opus-20260416",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40237,7 +40302,7 @@
       "name": "OpenAI: GPT-5.4 Nano (batch)",
       "canonicalSlug": "openai/gpt-5.4-nano-20260317",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40261,7 +40326,7 @@
       "name": "OpenAI: GPT-5.4 Mini (batch)",
       "canonicalSlug": "openai/gpt-5.4-mini-20260317",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40285,7 +40350,7 @@
       "name": "OpenAI: GPT-5.4 (batch)",
       "canonicalSlug": "openai/gpt-5.4-20260305",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40309,7 +40374,7 @@
       "name": "Google: Gemini 3.1 Pro Preview (batch)",
       "canonicalSlug": "google/gemini-3.1-pro-preview-20260219",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40326,7 +40391,7 @@
       "name": "Anthropic: Claude Opus 4.6 (batch)",
       "canonicalSlug": "anthropic/claude-4.6-opus-20260205",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40350,7 +40415,7 @@
       "name": "Google: Gemini 3 Flash Preview (batch)",
       "canonicalSlug": "google/gemini-3-flash-preview-20251217",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40367,7 +40432,7 @@
       "name": "OpenAI: GPT-5.2 (batch)",
       "canonicalSlug": "openai/gpt-5.2-20251211",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40391,7 +40456,7 @@
       "name": "Anthropic: Claude Opus 4.5 (batch)",
       "canonicalSlug": "anthropic/claude-4.5-opus-20251124",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40415,7 +40480,7 @@
       "name": "OpenAI: GPT-5.1 (batch)",
       "canonicalSlug": "openai/gpt-5.1-20251113",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40439,7 +40504,7 @@
       "name": "Anthropic: Claude Haiku 4.5 (batch)",
       "canonicalSlug": "anthropic/claude-4.5-haiku-20251001",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40555,7 +40620,7 @@
       "name": "Anthropic: Claude Opus 4.1 (batch)",
       "canonicalSlug": "anthropic/claude-4.1-opus-20250805",
       "firstSeen": "2026-07-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -40648,7 +40713,7 @@
       "name": "DeepSeek: DeepSeek V4 Flash 0731",
       "canonicalSlug": "deepseek/deepseek-v4-flash-20260731",
       "firstSeen": "2026-07-31",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41118,7 +41183,7 @@
       "name": "DeepSeek: DeepSeek V4 Flash Latest",
       "canonicalSlug": "~deepseek/deepseek-v4-flash-latest",
       "firstSeen": "2026-08-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41662,7 +41727,7 @@
       "name": "Meta: Muse Spark 1.2",
       "canonicalSlug": "meta/muse-spark-1.2-20260805",
       "firstSeen": "2026-08-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41734,7 +41799,7 @@
       "name": "Anthropic: Claude Opus 5 (batch)",
       "canonicalSlug": "anthropic/claude-opus-5-20260723",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41788,7 +41853,7 @@
       "name": "OpenAI: GPT-5.6 Luna Pro (batch)",
       "canonicalSlug": "openai/gpt-5.6-luna-pro-20260709",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41819,7 +41884,7 @@
       "name": "OpenAI: GPT-5.6 Luna (batch)",
       "canonicalSlug": "openai/gpt-5.6-luna-20260709",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41850,7 +41915,7 @@
       "name": "OpenAI: GPT-5.6 Terra Pro (batch)",
       "canonicalSlug": "openai/gpt-5.6-terra-pro-20260709",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41881,7 +41946,7 @@
       "name": "OpenAI: GPT-5.6 Terra (batch)",
       "canonicalSlug": "openai/gpt-5.6-terra-20260709",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41912,7 +41977,7 @@
       "name": "OpenAI: GPT-5.6 Sol Pro (batch)",
       "canonicalSlug": "openai/gpt-5.6-sol-pro-20260709",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -41964,7 +42029,7 @@
       "name": "OpenAI: GPT-5.6 Sol (batch)",
       "canonicalSlug": "openai/gpt-5.6-sol-20260709",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42141,7 +42206,7 @@
       "name": "OpenAI: GPT-5.5 Pro (batch)",
       "canonicalSlug": "openai/gpt-5.5-pro-20260423",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42158,7 +42223,7 @@
       "name": "OpenAI: GPT-5.4 Pro (batch)",
       "canonicalSlug": "openai/gpt-5.4-pro-20260305",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42175,7 +42240,7 @@
       "name": "Anthropic: Claude Sonnet 4.6 (batch)",
       "canonicalSlug": "anthropic/claude-4.6-sonnet-20260217",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42199,7 +42264,7 @@
       "name": "OpenAI: GPT-5.2 Pro (batch)",
       "canonicalSlug": "openai/gpt-5.2-pro-20251211",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42340,7 +42405,7 @@
       "name": "OpenAI: GPT-4.1 (batch)",
       "canonicalSlug": "openai/gpt-4.1-2025-04-14",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42371,7 +42436,7 @@
       "name": "OpenAI: GPT-4.1 Mini (batch)",
       "canonicalSlug": "openai/gpt-4.1-mini-2025-04-14",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42510,7 +42575,7 @@
       "name": "OpenAI: GPT-4o-mini (batch)",
       "canonicalSlug": "openai/gpt-4o-mini",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42541,7 +42606,7 @@
       "name": "OpenAI: GPT-4o (batch)",
       "canonicalSlug": "openai/gpt-4o",
       "firstSeen": "2026-08-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42604,7 +42669,7 @@
       "name": "Upstage: Solar Pro 4",
       "canonicalSlug": "upstage/solar-pro4-20260810",
       "firstSeen": "2026-08-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42656,7 +42721,7 @@
       "name": "Meta: Muse Glimmer 30B",
       "canonicalSlug": "meta/muse-glimmer-30b-20260810",
       "firstSeen": "2026-08-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42800,7 +42865,7 @@
       "name": "Sakana: Sakana Namazu",
       "canonicalSlug": "sakana/namazu-20260811",
       "firstSeen": "2026-08-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -42854,7 +42919,7 @@
       "name": "NVIDIA: Nemotron 3.5 Lightning",
       "canonicalSlug": "nvidia/nemotron-3.5-lightning-20260807",
       "firstSeen": "2026-08-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43082,7 +43147,7 @@
       "name": "NVIDIA: Nemotron 3.5 Lightning (free)",
       "canonicalSlug": "nvidia/nemotron-3.5-lightning-20260807",
       "firstSeen": "2026-08-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43116,7 +43181,7 @@
       "name": "ByteDance Seed: Seed 2.1 Turbo",
       "canonicalSlug": "bytedance-seed/seed-2-1-turbo-20260810",
       "firstSeen": "2026-08-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43133,7 +43198,7 @@
       "name": "Qwen: Qwen3.8 2.4T A95B",
       "canonicalSlug": "qwen/qwen3.8-2.4t-a95b-20260812",
       "firstSeen": "2026-08-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43158,7 +43223,7 @@
       "name": "DeepSeek: DeepSeek V4 Pro 0813",
       "canonicalSlug": "deepseek/deepseek-v4-pro-20260813",
       "firstSeen": "2026-08-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43477,7 +43542,7 @@
       "name": "SpaceXSI: Grok 4.6",
       "canonicalSlug": "x-ai/grok-4.6-20260810",
       "firstSeen": "2026-08-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43501,7 +43566,7 @@
       "name": "Google: Gemini 3.7 Flash",
       "canonicalSlug": "google/gemini-3.7-flash-20260813",
       "firstSeen": "2026-08-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43539,7 +43604,7 @@
       "name": "Google: Gemini 3.7 Flash (batch)",
       "canonicalSlug": "google/gemini-3.7-flash-20260813",
       "firstSeen": "2026-08-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43577,7 +43642,7 @@
       "name": "Qwen: Qwen3.8 27B",
       "canonicalSlug": "qwen/qwen3.8-27b-20260814",
       "firstSeen": "2026-08-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -43858,7 +43923,7 @@
       "name": "Z.ai: GLM 5.3",
       "canonicalSlug": "z-ai/glm-5.3-20260816",
       "firstSeen": "2026-08-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44121,7 +44186,7 @@
       "name": "Z.ai: GLM Latest",
       "canonicalSlug": "~z-ai/glm-latest",
       "firstSeen": "2026-08-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44511,7 +44576,7 @@
       "name": "Tencent: Hy-MT2-1.8B",
       "canonicalSlug": "tencent/hy-mt2-1.8b-20260521",
       "firstSeen": "2026-08-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44529,7 +44594,7 @@
       "name": "Tencent: Hy-MT2-30B-A3B",
       "canonicalSlug": "tencent/hy-mt2-30b-a3b-20260521",
       "firstSeen": "2026-08-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44547,7 +44612,7 @@
       "name": "DeepSeek: DeepSeek V4 Flash Vision Exp",
       "canonicalSlug": "deepseek/deepseek-v4-flash-vision-exp-20260821",
       "firstSeen": "2026-08-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44704,7 +44769,7 @@
       "name": "Tencent: Hy-MT2-7B",
       "canonicalSlug": "tencent/hy-mt2-7b-20260521",
       "firstSeen": "2026-08-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44754,7 +44819,7 @@
       "name": "Qwen: Qwen3.8 Flash",
       "canonicalSlug": "qwen/qwen3.8-flash-20260826",
       "firstSeen": "2026-08-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -44799,7 +44864,7 @@
       "name": "Z.ai: GLM 5.3 Flash",
       "canonicalSlug": "z-ai/glm-5.3-flash-20260826",
       "firstSeen": "2026-08-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45285,7 +45350,7 @@
       "name": "Mistral: Mistral Medium 3.5 (batch)",
       "canonicalSlug": "mistralai/mistral-medium-3.5-20260430",
       "firstSeen": "2026-08-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45303,7 +45368,7 @@
       "name": "Mistral: Mistral Small 4 (batch)",
       "canonicalSlug": "mistralai/mistral-small-2603",
       "firstSeen": "2026-08-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45335,7 +45400,7 @@
       "name": "Mistral: Ministral 3 8B 2512 (batch)",
       "canonicalSlug": "mistralai/ministral-8b-2512",
       "firstSeen": "2026-08-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45367,7 +45432,7 @@
       "name": "Mistral: Mistral Large 3 2512 (batch)",
       "canonicalSlug": "mistralai/mistral-large-2512",
       "firstSeen": "2026-08-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45429,7 +45494,7 @@
       "name": "Mistral: Codestral 2508 (batch)",
       "canonicalSlug": "mistralai/codestral-2508",
       "firstSeen": "2026-08-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45460,7 +45525,7 @@
       "name": "Z.ai: GLM 5.3 Flash (batch)",
       "canonicalSlug": "z-ai/glm-5.3-flash-20260826",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45578,7 +45643,7 @@
       "name": "Meta: Muse Glimmer 30B (batch)",
       "canonicalSlug": "meta/muse-glimmer-30b-20260810",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45617,7 +45682,7 @@
       "name": "DeepSeek: DeepSeek V4 Flash 0731 (batch)",
       "canonicalSlug": "deepseek/deepseek-v4-flash-20260731",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45656,7 +45721,7 @@
       "name": "Thinking Machines: Inkling Small (batch)",
       "canonicalSlug": "thinkingmachines/inkling-small-20260730",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45688,7 +45753,7 @@
       "name": "MoonshotAI: Kimi K3 (batch)",
       "canonicalSlug": "moonshotai/kimi-k3-20260715",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45773,7 +45838,7 @@
       "name": "OpenAI: gpt-oss-120b (batch)",
       "canonicalSlug": "openai/gpt-oss-120b",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45798,7 +45863,7 @@
       "name": "OpenAI: gpt-oss-20b (batch)",
       "canonicalSlug": "openai/gpt-oss-20b",
       "firstSeen": "2026-08-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45823,7 +45888,7 @@
       "name": "IBM: Granite 4.2 8B",
       "canonicalSlug": "ibm-granite/granite-4.2-8b-20260831",
       "firstSeen": "2026-09-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45897,7 +45962,7 @@
       "name": "Anthropic: Claude Fable 5.1",
       "canonicalSlug": "anthropic/claude-fable-5.1-20260831",
       "firstSeen": "2026-09-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -45937,7 +46002,7 @@
       "name": "Z.ai: GLM Flash Latest",
       "canonicalSlug": "~z-ai/glm-flash-latest",
       "firstSeen": "2026-09-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46318,7 +46383,7 @@
       "name": "Google: Gemini 3.8 Flash",
       "canonicalSlug": "google/gemini-3.8-flash-20260902",
       "firstSeen": "2026-09-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46356,7 +46421,7 @@
       "name": "Google: Gemini 3.8 Flash (batch)",
       "canonicalSlug": "google/gemini-3.8-flash-20260902",
       "firstSeen": "2026-09-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46380,7 +46445,7 @@
       "name": "Anthropic: Claude Fable 5.1 (batch)",
       "canonicalSlug": "anthropic/claude-fable-5.1-20260831",
       "firstSeen": "2026-09-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46427,7 +46492,7 @@
       "name": "Meta: Muse Spark 1.3",
       "canonicalSlug": "meta/muse-spark-1.3-20260902",
       "firstSeen": "2026-09-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46497,7 +46562,7 @@
       "name": "SpaceXSI: Grok 4.3 (batch)",
       "canonicalSlug": "x-ai/grok-4.3-20260430",
       "firstSeen": "2026-09-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46521,7 +46586,7 @@
       "name": "OpenAI: GPT-6 Astra",
       "canonicalSlug": "openai/gpt-6-astra-20260903",
       "firstSeen": "2026-09-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46545,7 +46610,7 @@
       "name": "OpenAI: GPT-6 Astra (batch)",
       "canonicalSlug": "openai/gpt-6-astra-20260903",
       "firstSeen": "2026-09-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46569,7 +46634,7 @@
       "name": "OpenAI: GPT-6 Astra Pro",
       "canonicalSlug": "openai/gpt-6-astra-pro-20260903",
       "firstSeen": "2026-09-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46593,7 +46658,7 @@
       "name": "OpenAI: GPT-6 Astra Pro (batch)",
       "canonicalSlug": "openai/gpt-6-astra-pro-20260903",
       "firstSeen": "2026-09-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46633,7 +46698,7 @@
       "name": "Qwen: Qwen3.8 Max (0902)",
       "canonicalSlug": "qwen/qwen3.8-max-20260902",
       "firstSeen": "2026-09-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46687,7 +46752,7 @@
       "name": "Z.ai: GLM 5.3 (batch)",
       "canonicalSlug": "z-ai/glm-5.3-20260816",
       "firstSeen": "2026-09-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -46816,7 +46881,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20260910",
       "firstSeen": "2026-09-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47175,6 +47240,13 @@
           0.59,
           0.002,
           null
+        ],
+        [
+          "2026-12-26",
+          0.05,
+          0.24,
+          0.018,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -47200,7 +47272,7 @@
       "name": "OpenAI: GPT Astra Latest",
       "canonicalSlug": "~openai/gpt-astra-latest",
       "firstSeen": "2026-09-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47238,7 +47310,7 @@
       "name": "OpenAI: GPT Sol Latest",
       "canonicalSlug": "~openai/gpt-sol-latest",
       "firstSeen": "2026-09-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47269,7 +47341,7 @@
       "name": "OpenAI: GPT Terra Latest",
       "canonicalSlug": "~openai/gpt-terra-latest",
       "firstSeen": "2026-09-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47307,7 +47379,7 @@
       "name": "OpenAI: GPT Luna Latest",
       "canonicalSlug": "~openai/gpt-luna-latest",
       "firstSeen": "2026-09-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47338,7 +47410,7 @@
       "name": "Sakana: Fugu Ultra v2",
       "canonicalSlug": "sakana/fugu-ultra-v2-20260911",
       "firstSeen": "2026-09-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47362,7 +47434,7 @@
       "name": "Sakana: Fugu Max",
       "canonicalSlug": "sakana/fugu-max-20260911",
       "firstSeen": "2026-09-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47430,7 +47502,7 @@
       "name": "Inference.net: Schematron V2 Turbo",
       "canonicalSlug": "inference-net/schematron-v2-turbo-20260902",
       "firstSeen": "2026-09-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47455,7 +47527,7 @@
       "name": "Inference.net: Schematron V2 Small",
       "canonicalSlug": "inference-net/schematron-v2-small-20260902",
       "firstSeen": "2026-09-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47480,7 +47552,7 @@
       "name": "DeepSeek: DeepSeek Pro Latest",
       "canonicalSlug": "~deepseek/deepseek-pro-latest",
       "firstSeen": "2026-09-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -47875,7 +47947,7 @@
       "name": "DeepSeek: DeepSeek Flash Latest",
       "canonicalSlug": "~deepseek/deepseek-flash-latest",
       "firstSeen": "2026-09-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48311,6 +48383,13 @@
           0.21,
           0.006,
           null
+        ],
+        [
+          "2026-12-26",
+          0.02,
+          0.1,
+          0.018,
+          null
         ]
       ],
       "isOpenWeight": false
@@ -48390,7 +48469,7 @@
       "name": "PrismML: Ternary Bonsai 2 27B",
       "canonicalSlug": "prism-ml/ternary-bonsai-2-27b-20260918",
       "firstSeen": "2026-09-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48415,7 +48494,7 @@
       "name": "Z.ai: GLM 5.3 FlashX",
       "canonicalSlug": "z-ai/glm-5.3-flashx-20260918",
       "firstSeen": "2026-09-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48446,7 +48525,7 @@
       "name": "SpaceXSI: Grok 4.7",
       "canonicalSlug": "x-ai/grok-4.7-20260916",
       "firstSeen": "2026-09-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48477,7 +48556,7 @@
       "name": "Xiaomi: MiMo-V2.6-Pro-UltraSpeed",
       "canonicalSlug": "xiaomi/mimo-v2.6-pro-ultraspeed-20260921",
       "firstSeen": "2026-09-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48501,7 +48580,7 @@
       "name": "Xiaomi: MiMo-V2.6-Flash",
       "canonicalSlug": "xiaomi/mimo-v2.6-flash-20260921",
       "firstSeen": "2026-09-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48526,7 +48605,7 @@
       "name": "Xiaomi: MiMo-V2.6-Pro",
       "canonicalSlug": "xiaomi/mimo-v2.6-pro-20260921",
       "firstSeen": "2026-09-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48551,7 +48630,7 @@
       "name": "Anthropic: Claude Opus 5.5",
       "canonicalSlug": "anthropic/claude-opus-5.5-20260921",
       "firstSeen": "2026-09-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48575,7 +48654,7 @@
       "name": "Anthropic: Claude Opus 5.5 (batch)",
       "canonicalSlug": "anthropic/claude-opus-5.5-20260921",
       "firstSeen": "2026-09-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48599,7 +48678,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash (batch)",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20260910",
       "firstSeen": "2026-09-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48698,7 +48777,7 @@
       "name": "Cohere: Command A+",
       "canonicalSlug": "cohere/command-a-plus-05-2026",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48723,7 +48802,7 @@
       "name": "OpenAI: GPT-6 Luna Pro",
       "canonicalSlug": "openai/gpt-6-luna-pro-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48747,7 +48826,7 @@
       "name": "OpenAI: GPT-6 Luna Pro (batch)",
       "canonicalSlug": "openai/gpt-6-luna-pro-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48771,7 +48850,7 @@
       "name": "OpenAI: GPT-6 Luna",
       "canonicalSlug": "openai/gpt-6-luna-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48795,7 +48874,7 @@
       "name": "OpenAI: GPT-6 Luna (batch)",
       "canonicalSlug": "openai/gpt-6-luna-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48819,7 +48898,7 @@
       "name": "OpenAI: GPT-6 Sol Pro",
       "canonicalSlug": "openai/gpt-6-sol-pro-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48843,7 +48922,7 @@
       "name": "OpenAI: GPT-6 Sol Pro (batch)",
       "canonicalSlug": "openai/gpt-6-sol-pro-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48867,7 +48946,7 @@
       "name": "OpenAI: GPT-6 Sol",
       "canonicalSlug": "openai/gpt-6-sol-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48891,7 +48970,7 @@
       "name": "OpenAI: GPT-6 Sol (batch)",
       "canonicalSlug": "openai/gpt-6-sol-20260922",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48915,7 +48994,7 @@
       "name": "Qwen: Qwen3.8 Omni Flash",
       "canonicalSlug": "qwen/qwen3.8-omni-flash-20260918",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48939,7 +49018,7 @@
       "name": "AionLabs: Aion 3.5 Mini",
       "canonicalSlug": "aion-labs/aion-3.5-mini-20260923",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -48963,7 +49042,7 @@
       "name": "AionLabs: Aion 3.5",
       "canonicalSlug": "aion-labs/aion-3.5-20260923",
       "firstSeen": "2026-09-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49010,7 +49089,7 @@
       "name": "Z.ai: GLM 5.3 Prime",
       "canonicalSlug": "z-ai/glm-5.3-prime-20260921",
       "firstSeen": "2026-09-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49048,7 +49127,7 @@
       "name": "Qwen: Qwen3.8 Max Prime",
       "canonicalSlug": "qwen/qwen3.8-max-prime-20260923",
       "firstSeen": "2026-09-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49088,7 +49167,7 @@
       "name": "Fireworks: Ember-1",
       "canonicalSlug": "fireworks/ember-1-20260923",
       "firstSeen": "2026-09-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49112,7 +49191,7 @@
       "name": "Perceptron: Perceptron Mk1.5",
       "canonicalSlug": "perceptron/perceptron-mk1.5-20260925",
       "firstSeen": "2026-09-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49129,7 +49208,7 @@
       "name": "Anthropic: Claude Sonnet 5.5",
       "canonicalSlug": "anthropic/claude-sonnet-5.5-20260928",
       "firstSeen": "2026-09-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49153,7 +49232,7 @@
       "name": "Anthropic: Claude Sonnet 5.5 (batch)",
       "canonicalSlug": "anthropic/claude-sonnet-5.5-20260928",
       "firstSeen": "2026-09-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49177,7 +49256,7 @@
       "name": "OpenAI: GPT-6.1 Sol Pro",
       "canonicalSlug": "openai/gpt-6.1-sol-pro-20260929",
       "firstSeen": "2026-09-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49201,7 +49280,7 @@
       "name": "OpenAI: GPT-6.1 Sol Pro (batch)",
       "canonicalSlug": "openai/gpt-6.1-sol-pro-20260929",
       "firstSeen": "2026-09-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49225,7 +49304,7 @@
       "name": "OpenAI: GPT-6.1 Sol",
       "canonicalSlug": "openai/gpt-6.1-sol-20260929",
       "firstSeen": "2026-09-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49249,7 +49328,7 @@
       "name": "OpenAI: GPT-6.1 Sol (batch)",
       "canonicalSlug": "openai/gpt-6.1-sol-20260929",
       "firstSeen": "2026-09-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49305,7 +49384,7 @@
       "name": "inclusionAI: Ling 3.1 Flash",
       "canonicalSlug": "inclusionai/ling-3.1-flash-20261002",
       "firstSeen": "2026-10-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49372,7 +49451,7 @@
       "name": "Google: Nano Banana 2.1",
       "canonicalSlug": "google/gemini-nano-banana-2.1-20261006",
       "firstSeen": "2026-10-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49389,7 +49468,7 @@
       "name": "Mistral: Mistral Large 4",
       "canonicalSlug": "mistralai/mistral-large-4-0-20261006",
       "firstSeen": "2026-10-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49428,7 +49507,7 @@
       "name": "Anthropic: Claude Haiku 5.5",
       "canonicalSlug": "anthropic/claude-haiku-5.5-20261007",
       "firstSeen": "2026-10-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49452,7 +49531,7 @@
       "name": "Anthropic: Claude Haiku 5.5 (batch)",
       "canonicalSlug": "anthropic/claude-haiku-5.5-20261007",
       "firstSeen": "2026-10-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49508,7 +49587,7 @@
       "name": "Meta: Muse Wonder",
       "canonicalSlug": "meta/muse-wonder-20261012",
       "firstSeen": "2026-10-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49532,7 +49611,7 @@
       "name": "LiquidAI: LFM2.5-24B-A2B",
       "canonicalSlug": "liquid/lfm-2.5-24b-a2b-20261012",
       "firstSeen": "2026-10-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49564,7 +49643,7 @@
       "name": "Google: Gemini 4 Argon",
       "canonicalSlug": "google/gemini-4-argon-20261013",
       "firstSeen": "2026-10-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49602,7 +49681,7 @@
       "name": "Google: Gemini 4 Argon (batch)",
       "canonicalSlug": "google/gemini-4-argon-20261013",
       "firstSeen": "2026-10-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49640,7 +49719,7 @@
       "name": "ScaleDown: Summarize",
       "canonicalSlug": "scaledown/summarize-20260928",
       "firstSeen": "2026-10-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49657,7 +49736,7 @@
       "name": "ScaleDown: Extract",
       "canonicalSlug": "scaledown/extract-20260928",
       "firstSeen": "2026-10-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49714,7 +49793,7 @@
       "name": "NVIDIA: Nemotron 3.5 Super VL",
       "canonicalSlug": "nvidia/nemotron-3.5-super-vl-20261015",
       "firstSeen": "2026-10-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49788,7 +49867,7 @@
       "name": "NVIDIA: Nemotron 3.5 Super VL (free)",
       "canonicalSlug": "nvidia/nemotron-3.5-super-vl-20261015",
       "firstSeen": "2026-10-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49838,7 +49917,7 @@
       "name": "Meta: Muse Spark Open",
       "canonicalSlug": "meta/muse-spark-open-20261015",
       "firstSeen": "2026-10-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49863,7 +49942,7 @@
       "name": "Reflection: Beam 1.0 501B A23B",
       "canonicalSlug": "reflection/beam-1.0-501b-a23b-20261016",
       "firstSeen": "2026-10-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -49972,7 +50051,7 @@
       "name": "Elorian: Glimpse",
       "canonicalSlug": "elorian/glimpse-20261016",
       "firstSeen": "2026-10-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50012,7 +50091,7 @@
       "name": "Qwen: Qwen3.7 Plus (batch)",
       "canonicalSlug": "qwen/qwen3.7-plus-20260602",
       "firstSeen": "2026-10-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50029,7 +50108,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261017",
       "firstSeen": "2026-10-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50192,6 +50271,13 @@
           0.294,
           0.0029,
           null
+        ],
+        [
+          "2026-12-26",
+          0.045,
+          0.25,
+          0.0025,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -50265,7 +50351,7 @@
       "name": "MiniMax: MiniMax M3.1 Flash",
       "canonicalSlug": "minimax/minimax-m3.1-flash-20261019",
       "firstSeen": "2026-10-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50339,7 +50425,7 @@
       "name": "MoonshotAI: Kimi K3.1 Pro",
       "canonicalSlug": "moonshotai/kimi-k3.1-pro-20261023",
       "firstSeen": "2026-10-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50464,7 +50550,7 @@
       "name": "OpenAI: GPT-6.1 Terra",
       "canonicalSlug": "openai/gpt-6.1-terra-20261026",
       "firstSeen": "2026-10-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50488,7 +50574,7 @@
       "name": "OpenAI: GPT-6.1 Terra (batch)",
       "canonicalSlug": "openai/gpt-6.1-terra-20261026",
       "firstSeen": "2026-10-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50512,7 +50598,7 @@
       "name": "OpenAI: GPT-6.1 Terra Pro",
       "canonicalSlug": "openai/gpt-6.1-terra-pro-20261026",
       "firstSeen": "2026-10-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50536,7 +50622,7 @@
       "name": "OpenAI: GPT-6.1 Terra Pro (batch)",
       "canonicalSlug": "openai/gpt-6.1-terra-pro-20261026",
       "firstSeen": "2026-10-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50560,7 +50646,7 @@
       "name": "PrismML: Ternary Bonsai 2 9B",
       "canonicalSlug": "prism-ml/ternary-bonsai-2-9b-20261015",
       "firstSeen": "2026-10-28",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50585,7 +50671,7 @@
       "name": "Particle AI: Particle-1",
       "canonicalSlug": "particle-ai/particle-1-20261027",
       "firstSeen": "2026-10-29",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50630,7 +50716,7 @@
       "name": "Z.ai: GLM 5.3 FlashX Legal",
       "canonicalSlug": "z-ai/glm-5.3-flashx-legal-20261102",
       "firstSeen": "2026-11-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50654,7 +50740,7 @@
       "name": "SpaceXSI: Grok 4.7 (batch)",
       "canonicalSlug": "x-ai/grok-4.7-20260916",
       "firstSeen": "2026-11-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50678,7 +50764,7 @@
       "name": "SpaceXSI: Grok 4.6 (batch)",
       "canonicalSlug": "x-ai/grok-4.6-20260810",
       "firstSeen": "2026-11-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50702,7 +50788,7 @@
       "name": "Tencent: Hy4",
       "canonicalSlug": "tencent/hy4-20261104",
       "firstSeen": "2026-11-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50750,7 +50836,7 @@
       "name": "Ricursive: Ripple 65B Preview",
       "canonicalSlug": "ricursiveai/ripple-65b-preview-20261104",
       "firstSeen": "2026-11-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50789,7 +50875,7 @@
       "name": "Google: Gemini Omni 1.2 Flash",
       "canonicalSlug": "google/gemini-omni-1.2-flash-20261105",
       "firstSeen": "2026-11-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50806,7 +50892,7 @@
       "name": "Google: Gemini Omni 1.1 Flash",
       "canonicalSlug": "google/gemini-omni-1.1-flash-20260911",
       "firstSeen": "2026-11-05",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50839,7 +50925,7 @@
       "name": "Qwen: Qwen3.8 27B (batch)",
       "canonicalSlug": "qwen/qwen3.8-27b-20260814",
       "firstSeen": "2026-11-06",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50864,7 +50950,7 @@
       "name": "LiquidAI: LFM3-1.7B",
       "canonicalSlug": "liquid/lfm-3-1.7b-20261106",
       "firstSeen": "2026-11-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50889,7 +50975,7 @@
       "name": "LiquidAI: LFM3-1.7B (free)",
       "canonicalSlug": "liquid/lfm-3-1.7b-20261106",
       "firstSeen": "2026-11-07",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50907,7 +50993,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (batch)",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261017",
       "firstSeen": "2026-11-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -50967,7 +51053,7 @@
       "name": "Morph: Morph V3 Large (batch)",
       "canonicalSlug": "morph/morph-v3-large",
       "firstSeen": "2026-11-08",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51016,7 +51102,7 @@
       "name": "Anthropic: Claude Fable 5.2",
       "canonicalSlug": "anthropic/claude-fable-5.2-20261109",
       "firstSeen": "2026-11-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51040,7 +51126,7 @@
       "name": "Anthropic: Claude Fable 5.2 (batch)",
       "canonicalSlug": "anthropic/claude-fable-5.2-20261109",
       "firstSeen": "2026-11-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51064,7 +51150,7 @@
       "name": "Meta: Muse Ember",
       "canonicalSlug": "meta/muse-ember-20261109",
       "firstSeen": "2026-11-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51116,7 +51202,7 @@
       "name": "Qwen: Qwen3.8 Max (0902) (batch)",
       "canonicalSlug": "qwen/qwen3.8-max-20260902",
       "firstSeen": "2026-11-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51149,7 +51235,7 @@
       "name": "Baidu: ERNIE-5.5-Flash-Preview",
       "canonicalSlug": "baidu/ernie-5.5-flash-preview-20261110",
       "firstSeen": "2026-11-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51174,7 +51260,7 @@
       "name": "Baidu: ERNIE-Light-DT-1.0",
       "canonicalSlug": "baidu/ernie-light-dt-1.0-intl-20261110",
       "firstSeen": "2026-11-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51198,7 +51284,7 @@
       "name": "Google: Gemini 4 Carbon",
       "canonicalSlug": "google/gemini-4-carbon-20261110",
       "firstSeen": "2026-11-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51236,7 +51322,7 @@
       "name": "Google: Gemini 4 Carbon (batch)",
       "canonicalSlug": "google/gemini-4-carbon-20261110",
       "firstSeen": "2026-11-10",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51274,7 +51360,7 @@
       "name": "KT: Mi:dm K 3.0 Pro",
       "canonicalSlug": "kt/midm-k-3.0-pro",
       "firstSeen": "2026-11-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51298,7 +51384,7 @@
       "name": "Motif Technologies: Motif 3",
       "canonicalSlug": "motif-technologies/motif-3",
       "firstSeen": "2026-11-11",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51339,7 +51425,7 @@
       "name": "MoonshotAI: Kimi K3.1 Pro (batch)",
       "canonicalSlug": "moonshotai/kimi-k3.1-pro-20261023",
       "firstSeen": "2026-11-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51378,7 +51464,7 @@
       "name": "Google: Gemini 4 Hydrogen",
       "canonicalSlug": "google/gemini-4-hydrogen-20261112",
       "firstSeen": "2026-11-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51409,7 +51495,7 @@
       "name": "Google: Gemini 4 Hydrogen (batch)",
       "canonicalSlug": "google/gemini-4-hydrogen-20261112",
       "firstSeen": "2026-11-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51440,7 +51526,7 @@
       "name": "Thinking Machines: Inkling 2 Small",
       "canonicalSlug": "thinkingmachines/inkling-2-small-20261107",
       "firstSeen": "2026-11-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51486,7 +51572,7 @@
       "name": "Particle AI: Particle-1 (free)",
       "canonicalSlug": "particle-ai/particle-1-20261027",
       "firstSeen": "2026-11-13",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51519,7 +51605,7 @@
       "name": "Qwen: Qwen4 Max",
       "canonicalSlug": "qwen/qwen4-max-20261115",
       "firstSeen": "2026-11-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51543,7 +51629,7 @@
       "name": "Tencent: Hy4 flash",
       "canonicalSlug": "tencent/hy4-flash-20261116",
       "firstSeen": "2026-11-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51589,7 +51675,7 @@
       "name": "OpenAI: GPT-6.2 Astra Pro",
       "canonicalSlug": "openai/gpt-6.2-astra-pro-20261117",
       "firstSeen": "2026-11-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51613,7 +51699,7 @@
       "name": "OpenAI: GPT-6.2 Astra",
       "canonicalSlug": "openai/gpt-6.2-astra-20261117",
       "firstSeen": "2026-11-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51637,7 +51723,7 @@
       "name": "OpenAI: GPT-6.2 Sol Pro",
       "canonicalSlug": "openai/gpt-6.2-sol-pro-20261117",
       "firstSeen": "2026-11-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51661,7 +51747,7 @@
       "name": "OpenAI: GPT-6.2 Sol",
       "canonicalSlug": "openai/gpt-6.2-sol-20261117",
       "firstSeen": "2026-11-17",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51685,7 +51771,7 @@
       "name": "OpenAI: GPT-6.2 Astra Pro (batch)",
       "canonicalSlug": "openai/gpt-6.2-astra-pro-20261117",
       "firstSeen": "2026-11-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51709,7 +51795,7 @@
       "name": "OpenAI: GPT-6.2 Astra (batch)",
       "canonicalSlug": "openai/gpt-6.2-astra-20261117",
       "firstSeen": "2026-11-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51733,7 +51819,7 @@
       "name": "OpenAI: GPT-6.2 Sol Pro (batch)",
       "canonicalSlug": "openai/gpt-6.2-sol-pro-20261117",
       "firstSeen": "2026-11-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51757,7 +51843,7 @@
       "name": "OpenAI: GPT-6.2 Sol (batch)",
       "canonicalSlug": "openai/gpt-6.2-sol-20261117",
       "firstSeen": "2026-11-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51781,7 +51867,7 @@
       "name": "Google: Gemini 4 Neon",
       "canonicalSlug": "google/gemini-4-neon-20261118",
       "firstSeen": "2026-11-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51812,7 +51898,7 @@
       "name": "Google: Gemini 4 Neon (batch)",
       "canonicalSlug": "google/gemini-4-neon-20261118",
       "firstSeen": "2026-11-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51843,7 +51929,7 @@
       "name": "Mistral: Pixtral Large 2502",
       "canonicalSlug": "mistralai/pixtral-large-2502",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51860,7 +51946,7 @@
       "name": "Thinking Machines: Inkling 2 Mini",
       "canonicalSlug": "thinkingmachines/inkling-2-mini-20261120",
       "firstSeen": "2026-11-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51920,7 +52006,7 @@
       "name": "RadixArk: DaisyRose 27B",
       "canonicalSlug": "radixark/daisyrose-27b-20261120",
       "firstSeen": "2026-11-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51952,7 +52038,7 @@
       "name": "Upstage: Solar Mini 4.5",
       "canonicalSlug": "upstage/solar-mini-4-5-20261125",
       "firstSeen": "2026-11-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -51983,7 +52069,7 @@
       "name": "Upstage: Solar Pro 4 Contributor",
       "canonicalSlug": "upstage/solar-pro-4-contributor-20261125",
       "firstSeen": "2026-11-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52007,7 +52093,7 @@
       "name": "Xiaomi: MiMo-V2.6-Flash-MOPD",
       "canonicalSlug": "xiaomi/mimo-v2.6-flash-mopd-20260927",
       "firstSeen": "2026-11-25",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52046,7 +52132,7 @@
       "name": "inclusionAI: LingSante 3.1 Air VL",
       "canonicalSlug": "inclusionai/lingsante-3.1-air-vl-20261126",
       "firstSeen": "2026-11-26",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52078,7 +52164,7 @@
       "name": "inclusionAI: Ling 3.2 Flash",
       "canonicalSlug": "inclusionai/ling-3.2-flash-20261113",
       "firstSeen": "2026-11-27",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52126,7 +52212,7 @@
       "name": "Google: Gemini Carbon Latest",
       "canonicalSlug": "~google/gemini-carbon-latest",
       "firstSeen": "2026-12-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52157,7 +52243,7 @@
       "name": "Google: Gemini Neon Latest",
       "canonicalSlug": "~google/gemini-neon-latest",
       "firstSeen": "2026-12-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52188,7 +52274,7 @@
       "name": "MoonshotAI: Kimi Pro Latest",
       "canonicalSlug": "~moonshotai/kimi-pro-latest",
       "firstSeen": "2026-12-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52254,7 +52340,7 @@
       "name": "StepFun: Step 5",
       "canonicalSlug": "stepfun/step-5-20261130",
       "firstSeen": "2026-12-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52279,7 +52365,7 @@
       "name": "inclusionAI: Ling 3.2 Air",
       "canonicalSlug": "inclusionai/ling-3.2-air-20261125",
       "firstSeen": "2026-12-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52304,7 +52390,7 @@
       "name": "ScaleDown: Toolcall (free)",
       "canonicalSlug": "scaledown/toolcall-20261201",
       "firstSeen": "2026-12-01",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52321,7 +52407,7 @@
       "name": "Z.ai: GLM 5.4",
       "canonicalSlug": "z-ai/glm-5.4-20261202",
       "firstSeen": "2026-12-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52346,7 +52432,7 @@
       "name": "Amazon Ergo",
       "canonicalSlug": "amazon/ergo-1.0-20261201",
       "firstSeen": "2026-12-02",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52385,7 +52471,7 @@
       "name": "Recursive: Flint Latest (free)",
       "canonicalSlug": "~recursive/flint-latest",
       "firstSeen": "2026-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52402,7 +52488,7 @@
       "name": "Recursive: Flint 1.1 (free)",
       "canonicalSlug": "recursive/flint-v1.1-20261202",
       "firstSeen": "2026-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52420,7 +52506,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261017",
       "firstSeen": "2026-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52452,7 +52538,7 @@
       "name": "DeepSeek: DeepSeek Flash Latest (TEE)",
       "canonicalSlug": "~deepseek/deepseek-flash-latest",
       "firstSeen": "2026-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52497,7 +52583,7 @@
       "name": "Z.ai: GLM Flash Latest (TEE)",
       "canonicalSlug": "~z-ai/glm-flash-latest",
       "firstSeen": "2026-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52521,7 +52607,7 @@
       "name": "Z.ai: GLM 5.3 Flash (TEE)",
       "canonicalSlug": "z-ai/glm-5.3-flash-20260826",
       "firstSeen": "2026-12-03",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52546,7 +52632,7 @@
       "name": "MiniMax: MiniMax M4",
       "canonicalSlug": "minimax/minimax-m4-20261203",
       "firstSeen": "2026-12-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52570,7 +52656,7 @@
       "name": "Qwen: Qwen4 35B A3B",
       "canonicalSlug": "qwen/qwen4-35b-a3b-20261203",
       "firstSeen": "2026-12-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52609,7 +52695,7 @@
       "name": "Anthropic: Claude Mythos 5.2",
       "canonicalSlug": "anthropic/claude-mythos-5.2-20261109",
       "firstSeen": "2026-12-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52633,7 +52719,7 @@
       "name": "OpenAI: GPT-5.6 Cyber",
       "canonicalSlug": "openai/gpt-5.6-cyber-20260807",
       "firstSeen": "2026-12-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52657,7 +52743,7 @@
       "name": "Anthropic: Claude Mythos 5",
       "canonicalSlug": "anthropic/claude-mythos-5-20260609",
       "firstSeen": "2026-12-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52681,7 +52767,7 @@
       "name": "Anthropic: Claude Mythos 5.1",
       "canonicalSlug": "anthropic/claude-mythos-5.1-20260901",
       "firstSeen": "2026-12-04",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52721,7 +52807,7 @@
       "name": "Google: Nano Banana 3",
       "canonicalSlug": "google/gemini-nano-banana-3-20261208",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52738,7 +52824,7 @@
       "name": "Qwen: Qwen4 35B A3B (TEE)",
       "canonicalSlug": "qwen/qwen4-35b-a3b-20261203",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52777,7 +52863,7 @@
       "name": "Amazon Ergo (TEE)",
       "canonicalSlug": "amazon/ergo-1.0-20261201",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52823,7 +52909,7 @@
       "name": "Thinking Machines: Inkling 2 Mini (TEE)",
       "canonicalSlug": "thinkingmachines/inkling-2-mini-20261120",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52855,7 +52941,7 @@
       "name": "Google: Nano Banana 2.1 (batch)",
       "canonicalSlug": "google/gemini-nano-banana-2.1-20261006",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52872,7 +52958,7 @@
       "name": "Qwen: Qwen3.8 27B (TEE)",
       "canonicalSlug": "qwen/qwen3.8-27b-20260814",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52911,7 +52997,7 @@
       "name": "Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image) (batch)",
       "canonicalSlug": "google/gemini-3.1-flash-lite-image-20260630",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52928,7 +53014,7 @@
       "name": "Qwen: Qwen3.6 27B (TEE)",
       "canonicalSlug": "qwen/qwen3.6-27b-20260422",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52953,7 +53039,7 @@
       "name": "Z.ai: GLM 5.1 (TEE)",
       "canonicalSlug": "z-ai/glm-5.1-20260406",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -52985,7 +53071,7 @@
       "name": "Google: Gemma 4 26B A4B  (TEE)",
       "canonicalSlug": "google/gemma-4-26b-a4b-it-20260403",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53024,7 +53110,7 @@
       "name": "Google: Gemma 4 31B (TEE)",
       "canonicalSlug": "google/gemma-4-31b-it-20260402",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53056,7 +53142,7 @@
       "name": "Qwen: Qwen3.5-27B (TEE)",
       "canonicalSlug": "qwen/qwen3.5-27b-20260224",
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53104,7 +53190,7 @@
       "name": "OpenAI: GPT-6.3 Astra",
       "canonicalSlug": "openai/gpt-6.3-astra-20261211",
       "firstSeen": "2026-12-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53121,7 +53207,7 @@
       "name": "OpenAI: GPT-6.3 Astra (batch)",
       "canonicalSlug": "openai/gpt-6.3-astra-20261211",
       "firstSeen": "2026-12-12",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53138,7 +53224,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261214",
       "firstSeen": "2026-12-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53203,6 +53289,13 @@
           0.21,
           0.006,
           null
+        ],
+        [
+          "2026-12-26",
+          0.02,
+          0.1,
+          0.018,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -53212,7 +53305,7 @@
       "name": "Z.ai: GLM Latest (free)",
       "canonicalSlug": "~z-ai/glm-latest",
       "firstSeen": "2026-12-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53229,7 +53322,7 @@
       "name": "Z.ai: GLM 5.3 (free)",
       "canonicalSlug": "z-ai/glm-5.3-20260816",
       "firstSeen": "2026-12-14",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53247,7 +53340,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash 1214 (batch)",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261214",
       "firstSeen": "2026-12-15",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53298,6 +53391,13 @@
           0.15,
           0.001,
           null
+        ],
+        [
+          "2026-12-26",
+          0.026,
+          0.151,
+          0.001,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -53324,7 +53424,7 @@
       "name": "Google: Lyria 4",
       "canonicalSlug": "google/lyria-4-20261215",
       "firstSeen": "2026-12-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53341,7 +53441,7 @@
       "name": "MagicPath: Juice 1",
       "canonicalSlug": "juice/juice-1-20261215",
       "firstSeen": "2026-12-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53388,7 +53488,7 @@
       "name": "Meta: Muse Ember 1.1",
       "canonicalSlug": "meta/muse-ember-1.1-20261208",
       "firstSeen": "2026-12-16",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53405,7 +53505,7 @@
       "name": "Mistral: Mistral 5 Flash",
       "canonicalSlug": "mistralai/mistral-5-flash-20261217",
       "firstSeen": "2026-12-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53423,7 +53523,7 @@
       "name": "Mistral: Mistral 5 Nano",
       "canonicalSlug": "mistralai/mistral-5-nano-20261217",
       "firstSeen": "2026-12-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53441,7 +53541,7 @@
       "name": "DeepSeek: DeepSeek V4.1 Flash 1214 (TEE)",
       "canonicalSlug": "deepseek/deepseek-v4.1-flash-20261214",
       "firstSeen": "2026-12-18",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53473,7 +53573,7 @@
       "name": "Prime Intellect: INTELLECT-4",
       "canonicalSlug": "prime-intellect/intellect-4-20261218",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53491,7 +53591,7 @@
       "name": "Google: Gemini Helium Latest",
       "canonicalSlug": "~google/gemini-helium-latest",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53508,7 +53608,7 @@
       "name": "Google: Gemini Helium",
       "canonicalSlug": "google/gemini-helium-20261218",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53525,7 +53625,7 @@
       "name": "Nex AGI: Nex-IC",
       "canonicalSlug": "nex-agi/nex-ic-20261217",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53543,7 +53643,7 @@
       "name": "Google: Gemini Helium (batch)",
       "canonicalSlug": "google/gemini-helium-20261218",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53560,7 +53660,7 @@
       "name": "Amazon Ergo (batch)",
       "canonicalSlug": "amazon/ergo-1.0-20261201",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53597,6 +53697,13 @@
           1.366,
           0.015,
           null
+        ],
+        [
+          "2026-12-26",
+          0.485,
+          1.466,
+          0.015,
+          null
         ]
       ],
       "isOpenWeight": true,
@@ -53606,7 +53713,7 @@
       "name": "MoonshotAI: Kimi K3 (TEE)",
       "canonicalSlug": "moonshotai/kimi-k3-20260715",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53631,7 +53738,7 @@
       "name": "MoonshotAI: Kimi Latest (TEE)",
       "canonicalSlug": "~moonshotai/kimi-latest",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53655,7 +53762,7 @@
       "name": "Prime Intellect: INTELLECT-4 (free)",
       "canonicalSlug": "prime-intellect/intellect-4-20261218",
       "firstSeen": "2026-12-19",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53673,7 +53780,7 @@
       "name": "Meta: Muse Glimmer 1.5",
       "canonicalSlug": "meta/muse-glimmer-1.5-20261218",
       "firstSeen": "2026-12-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53691,7 +53798,7 @@
       "name": "Qwen: Qwen4 35B A3B (batch)",
       "canonicalSlug": "qwen/qwen4-35b-a3b-20261203",
       "firstSeen": "2026-12-20",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53709,7 +53816,7 @@
       "name": "Thinking Machines: Inkling 2 Small (TEE)",
       "canonicalSlug": "thinkingmachines/inkling-2-small-20261107",
       "firstSeen": "2026-12-21",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "points": [
         [
@@ -53727,7 +53834,7 @@
       "name": "OpenAI: GPT-6.2 Cyber",
       "canonicalSlug": "openai/gpt-6.2-cyber-20261221",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53745,7 +53852,7 @@
       "name": "Anthropic: Claude Opus 5.6",
       "canonicalSlug": "anthropic/claude-opus-5.6-20261221",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53763,7 +53870,7 @@
       "name": "Anthropic: Claude Sonnet 5.6",
       "canonicalSlug": "anthropic/claude-sonnet-5.6-20261221",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53781,7 +53888,7 @@
       "name": "Subquadratic: SubQ Savant 1.5",
       "canonicalSlug": "subquadratic/subq-savant-1.5-20261221",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53799,7 +53906,7 @@
       "name": "MoonshotAI: Kimi Pro Latest (TEE)",
       "canonicalSlug": "~moonshotai/kimi-pro-latest",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53817,7 +53924,7 @@
       "name": "MoonshotAI: Kimi K3.1 Pro (TEE)",
       "canonicalSlug": "moonshotai/kimi-k3.1-pro-20261023",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": true,
       "huggingFaceId": "moonshotai/Kimi-K3.1-Pro",
@@ -53835,7 +53942,7 @@
       "name": "Z.ai: GLM Latest (TEE)",
       "canonicalSlug": "~z-ai/glm-latest",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53853,7 +53960,7 @@
       "name": "Z.ai: GLM 5.3 (TEE)",
       "canonicalSlug": "z-ai/glm-5.3-20260816",
       "firstSeen": "2026-12-22",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": true,
       "huggingFaceId": "zai-org/GLM-5.3",
@@ -53871,7 +53978,7 @@
       "name": "Anthropic: Claude Opus 5.6 (batch)",
       "canonicalSlug": "anthropic/claude-opus-5.6-20261221",
       "firstSeen": "2026-12-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53889,7 +53996,7 @@
       "name": "Anthropic: Claude Sonnet 5.6 (batch)",
       "canonicalSlug": "anthropic/claude-sonnet-5.6-20261221",
       "firstSeen": "2026-12-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53907,7 +54014,7 @@
       "name": "Google: Nano Banana 3 (batch)",
       "canonicalSlug": "google/gemini-nano-banana-3-20261208",
       "firstSeen": "2026-12-23",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53925,7 +54032,7 @@
       "name": "Tencent: Hy4.1 flash",
       "canonicalSlug": "tencent/hy4.1-flash-20261224",
       "firstSeen": "2026-12-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": true,
       "huggingFaceId": "tencent/Hy4.1-flash",
@@ -53943,7 +54050,7 @@
       "name": "ScaleDown: Toolcall Fast",
       "canonicalSlug": "scaledown/toolcall-fast-20261215",
       "firstSeen": "2026-12-24",
-      "lastSeen": "2026-12-25",
+      "lastSeen": "2026-12-26",
       "presentNow": true,
       "isOpenWeight": false,
       "huggingFaceId": null,
@@ -53953,6 +54060,42 @@
           0.04,
           0.0,
           null,
+          null
+        ]
+      ]
+    },
+    "moonshotai/kimi-k3.2-flash": {
+      "name": "MoonshotAI: Kimi K3.2 Flash",
+      "canonicalSlug": "moonshotai/kimi-k3.2-flash-20261221",
+      "firstSeen": "2026-12-26",
+      "lastSeen": "2026-12-26",
+      "presentNow": true,
+      "isOpenWeight": false,
+      "huggingFaceId": null,
+      "points": [
+        [
+          "2026-12-26",
+          0.3,
+          1.2,
+          0.006,
+          null
+        ]
+      ]
+    },
+    "tencent/hy4.1-flash:tee": {
+      "name": "Tencent: Hy4.1 flash (TEE)",
+      "canonicalSlug": "tencent/hy4.1-flash-20261224",
+      "firstSeen": "2026-12-26",
+      "lastSeen": "2026-12-26",
+      "presentNow": true,
+      "isOpenWeight": true,
+      "huggingFaceId": "tencent/Hy4.1-flash",
+      "points": [
+        [
+          "2026-12-26",
+          0.15,
+          0.6,
+          0.015,
           null
         ]
       ]
