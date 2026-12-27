@@ -1748,15 +1748,15 @@
 
     const reqInit = opts && opts.initialGpu ? String(opts.initialGpu).toUpperCase() : 'B200';
     let activeGpu = profiles[reqInit] ? reqInit : 'B200';
-    const defaultUtil = 70;
+    const defaultUtil = 60;
     const en0 = isEnLang();
     const initP = profiles[activeGpu];
 
     const presetDefsFor = (p, isEn) => [
-      { id: 'live', label: isEn ? `Live ($${p.defaultRent.toFixed(2)} / 70%)` : `当前实测 ($${p.defaultRent.toFixed(2)} / 70%)`, rent: p.defaultRent, util: 70 },
-      { id: 'mild', label: isEn ? `Softening ($${p.mildRent.toFixed(2)} / 70%)` : `温和回落 ($${p.mildRent.toFixed(2)} / 70%)`, rent: p.mildRent, util: 70 },
-      { id: 'clear', label: isEn ? `Clearing ($${p.clearRent.toFixed(2)} / 70%)` : `深度出清 ($${p.clearRent.toFixed(2)} / 70%)`, rent: p.clearRent, util: 70 },
-      { id: 'weak', label: isEn ? `Weak Util ($${p.weakRent.toFixed(2)} / 50%)` : `需求走弱 ($${p.weakRent.toFixed(2)} / 50%)`, rent: p.weakRent, util: 50 },
+      { id: 'live', label: isEn ? `Live ($${p.defaultRent.toFixed(2)} / 60%)` : `当前实测 ($${p.defaultRent.toFixed(2)} / 60%)`, rent: p.defaultRent, util: 60 },
+      { id: 'mild', label: isEn ? `Softening ($${p.mildRent.toFixed(2)} / 60%)` : `温和回落 ($${p.mildRent.toFixed(2)} / 60%)`, rent: p.mildRent, util: 60 },
+      { id: 'clear', label: isEn ? `Clearing ($${p.clearRent.toFixed(2)} / 60%)` : `深度出清 ($${p.clearRent.toFixed(2)} / 60%)`, rent: p.clearRent, util: 60 },
+      { id: 'weak', label: isEn ? `Weak Util ($${p.weakRent.toFixed(2)} / 40%)` : `需求走弱 ($${p.weakRent.toFixed(2)} / 40%)`, rent: p.weakRent, util: 40 },
     ];
 
     container.innerHTML = `
@@ -1801,7 +1801,7 @@
               <span class="seesaw-slider-val" data-seesaw-util-val>${defaultUtil}%</span>
             </div>
             <input type="range" class="seesaw-range" data-seesaw-util min="40" max="90" step="5" value="${defaultUtil}" aria-label="${en0 ? 'Cluster utilization percent' : '机房利用率百分比'}">
-            <div class="seesaw-scale-ticks"><span>${en0 ? '40% (Weak)' : '40% (需求走弱)'}</span><span>${en0 ? '70% (Base)' : '70% (基准)'}</span><span>${en0 ? '90% (Full)' : '90% (满载)'}</span></div>
+            <div class="seesaw-scale-ticks"><span>${en0 ? '40% (Weak)' : '40% (需求走弱)'}</span><span>${en0 ? '60% (Base · Same as Scene 4)' : '60% (基准 · 同 Scene 4)'}</span><span>${en0 ? '90% (Full)' : '90% (满载)'}</span></div>
           </div>
         </div>
 
@@ -1958,8 +1958,8 @@
       if (caveatEl) {
         const scopeNote = isEn ? (vc.scopeNoteEn || '') : (vc.scopeNote || '');
         caveatEl.innerHTML = isEn
-          ? `<strong>Explicit Model Assumptions (C5 · ${esc(p.label)}):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong> (8-GPU ${esc(p.label)} server/network/cooling amortized); fixed opex <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong> (power/colo/ops); economic redline <strong>${p.redlineMonths.toFixed(0)} mo</strong> (3-year flagship depreciation); base utilization <strong>70%</strong>.${scopeNote ? ` ${esc(scopeNote)}` : ''}`
-          : `<strong>显式模型假设与取值理由（C5 · ${esc(p.label)}）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong>（按 8 卡 ${esc(p.label)} 服务器/网络/液冷均摊）；运维 <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>（含电力/托管/运维固定成本）；经济红线 <strong>${p.redlineMonths.toFixed(0)} 个月</strong>（对应旗舰 GPU 约 3 年代际换代与残值衰减周期）；基准利用率 <strong>70%</strong>（不含 10%–14% 债务利息）。${scopeNote ? ` ${esc(scopeNote)}` : ''}`;
+          ? `<strong>Explicit Model Assumptions (C5 · ${esc(p.label)}):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong> (8-GPU ${esc(p.label)} server/network/cooling); fixed opex <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>; economic redline <strong>${p.redlineMonths.toFixed(0)} mo</strong>; base utilization <strong>60%</strong> (aligned with Scene 04 &amp; C2; B1 60% payback tier). Rent defaults to <strong>Tier-1 public on-demand list median</strong> and API revenue uses <strong>OpenRouter public list prices</strong> (with cache-hit blend) — drag the rent slider to Ornn real-deal pricing to stress-test negotiated discounts.${scopeNote ? ` ${esc(scopeNote)}` : ''}`
+          : `<strong>显式模型假设与取值口径（C5 · ${esc(p.label)}）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong>（8 卡 ${esc(p.label)} 服务器/网络/液冷均摊）；运维 <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>；经济红线 <strong>${p.redlineMonths.toFixed(0)} 个月</strong>；默认基准利用率 <strong>60%</strong>（与 Scene 04、C2 及 B1 60% 回本档完全同口径）。价格来源：租金默认取 <strong>Tier-1 公开按需挂牌中位价</strong>，API 收入取 <strong>OpenRouter 公开挂牌价</strong>（含缓存命中折算），不含未公开私下大单协议价；向左拖动租金滑块即可模拟 Ornn 实成交价情景。${scopeNote ? ` ${esc(scopeNote)}` : ''}`;
       }
     }
 
@@ -2027,6 +2027,20 @@
       const posCount = computedModels.filter(m => m.gmPct >= 0).length;
       const appCls = medGm == null ? '' : (medGm >= 0 ? 'pos' : 'neg');
 
+      // Keep top 4 vintage switcher badges strictly synced with current utilization (and live rent for active GPU)
+      vintageBtns.forEach(btn => {
+        const g = btn.getAttribute('data-seesaw-gpu');
+        const vp = profiles[g];
+        const gmEl = btn.querySelector('.sv-gm');
+        if (!vp || !gmEl || !vp.simModels.length) return;
+        const useRent = g === activeGpu ? rent : vp.defaultRent;
+        const gMed = medianOf(vp.simModels.map(m => (1 - useRent / (m.rev100 * util)) * 100));
+        if (gMed != null) {
+          gmEl.textContent = `${gMed >= 0 ? '+' : '−'}${Math.abs(gMed).toFixed(0)}%`;
+          gmEl.className = `sv-gm ${gMed >= 0 ? 'pos' : 'neg'}`;
+        }
+      });
+
       marginEl.textContent = medGm != null ? `${medGm >= 0 ? '+' : '−'}${Math.abs(medGm).toFixed(1)}%` : '—';
       marginEl.className = `seesaw-big-num ${appCls}`;
       posCountEl.textContent = isEn
@@ -2069,11 +2083,12 @@
       );
 
       if (unviableEl) {
-        if (isPhysicallyUnviable && beRent60 != null) {
+        if (isPhysicallyUnviable && beRent != null) {
+          const effRevHr = beRent * util;
           unviableEl.hidden = false;
           unviableEl.innerHTML = isEn
-            ? `<strong>⚠ Physically Unviable (${esc(p.gpu)} Stranded Frontier Inference):</strong> App breakeven rent <strong>$${beRent60.toFixed(2)}/h</strong> is below power &amp; fixed opex <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — Neocloud hardware payback is physically impossible (at ${utilPct}% util, breakeven $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h leaves negative cash). <em>Note: Hopper retains residual value for non-FP4 training &amp; fine-tuning.</em>`
-            : `<strong>⚠ 跌破电费运维底线（${esc(p.gpu)} 前沿推理搁浅）：</strong>应用保本租金 <strong>$${beRent60.toFixed(2)}/h</strong> 低于电费运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> — 算力云已无法回本（${utilPct}% 利用率下保本租金 $${beRent != null ? beRent.toFixed(2) : beRent60.toFixed(2)}/h，小时净现流为负）。<em>注：Hopper 在非 FP4 训练/微调仍具残值。</em>`;
+            ? `<strong>⚠ Below Power &amp; Opex Floor (${esc(p.gpu)} Stranded Frontier Inference):</strong> At <strong>${utilPct}%</strong> utilization, app breakeven rent is <strong>$${beRent.toFixed(2)}/h</strong> — giving the cloud only <strong>$${effRevHr.toFixed(2)}/h</strong> in effective revenue, below fixed power &amp; opex <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong> (negative cash every hour, payback impossible). <em>Note: Hopper retains residual value for non-FP4 training &amp; fine-tuning.</em>`
+            : `<strong>⚠ 跌破电费运维底线（${esc(p.gpu)} 前沿推理搁浅）：</strong>在 <strong>${utilPct}%</strong> 利用率下，应用层保本租金为 <strong>$${beRent.toFixed(2)}/h</strong>，算力云单卡有效时收仅 <strong>$${effRevHr.toFixed(2)}/h</strong>（$${beRent.toFixed(2)} × ${utilPct}%），已低于固定电费运维 <strong>$${fixedOpexUsdHr.toFixed(2)}/h</strong>，每跑一小时都在亏现金、无法回本。<em>注：Hopper 在非 FP4 训练/微调仍具残值。</em>`;
         } else {
           unviableEl.hidden = true;
           unviableEl.innerHTML = '';
