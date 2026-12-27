@@ -256,6 +256,7 @@
       num(b2.termStructure && b2.termStructure.latestContract1y && b2.termStructure.latestContract1y.mid, null)
     );
     const h100SpotDisc = num(h100Desk.spot && h100Desk.spot.discount7dMedianPct, null);
+    const b200SpotDisc = num(b200Desk.spot && b200Desk.spot.discount7dMedianPct, null);
 
     return {
       b200,
@@ -267,9 +268,12 @@
       tier1SincePeakPct,
       b200LatestTier1: num(b200.latestTier1UsdHr, num(b200Desk.median, null)),
       b200LatestOrnn: num(b200.latestOrnnUsdHr, lastOrnnPt ? num(lastOrnnPt.ornnUsdHr, null) : null),
+      b200ShadowPct: num(b200.latestShadowBasisPct, null),
       b200LatestSemi: num(b200.latestSemiUsdHr, null),
+      b200SpotDisc,
       h100LatestTier1: num(h100.latestTier1UsdHr, num(h100Desk.median, null)),
       h100LatestOrnn: num(h100.latestOrnnUsdHr, null),
+      h100LatestSemi: num(h100.latestSemiUsdHr, null),
       h100ShadowPct: num(h100.latestShadowBasisPct, null),
       h100Contract1y,
       h100SpotDisc,
@@ -413,7 +417,7 @@
       return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${dashed ? 1.8 : 2.2}" ${dashed ? 'stroke-dasharray="3 2"' : ''} stroke-linecap="round"/>`;
     };
     const h100Pct = num(rent.h100ShadowPct, -34);
-    const b200Pct = num(rent.ornnDropPct, -13.2);
+    const b200Pct = num(rent.b200ShadowPct, -13);
     return `
       <svg viewBox="0 0 136 40" role="img" aria-label="算力租金压力表">
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx} ${cy - r}" fill="none" stroke="#155e63" stroke-width="4" opacity="0.55"/>
@@ -675,8 +679,9 @@
       ? `${cash.negCos.length}/${cash.totalCos} FCF<0${creditSubHint}`
       : `${cash.negCos.length}/${cash.totalCos} 家单季破零${creditSubHint}`;
 
-    const h100Rel = rent.h100ShadowPct != null ? `${Math.round(rent.h100ShadowPct)}%` : '—';
-    const b200Drop = rent.ornnDropPct != null ? fmtSigned(rent.ornnDropPct, 1) : '—';
+    const h100Rel = rent.h100ShadowPct != null ? fmtSigned(rent.h100ShadowPct, 0) : '—';
+    const b200Rel = rent.b200ShadowPct != null ? fmtSigned(rent.b200ShadowPct, 0) : '—';
+    const b200Drop = rent.ornnDropPct != null ? fmtSigned(rent.ornnDropPct, 0) : '—';
     const b200List = rent.tier1SincePeakPct != null ? fmtSigned(rent.tier1SincePeakPct, 0) : '—';
 
     const ownMao = fmtMao(app.ownedMedPct);
@@ -748,10 +753,10 @@
         tag: en ? 'Softening' : '实测 · 松动',
         tone: 'watch',
         svg: buildRentGaugeSvg(rent),
-        figure: `H100 ${h100Rel} · B200 ${b200Drop}`,
+        figure: `H100 ${h100Rel} · B200 ${b200Rel}`,
         figClass: 'warn',
-        sub: en ? `H100 soft · B200 deals down, list ${b200List}` : `H100 已泄压 · B200 实成交离峰而挂牌 ${b200List}`,
-        tip: `【实测 · 日频单价】上代 H100 Ornn 大单实成交较挂牌贴水 ${h100Rel}；当代 B200 Ornn 实成交已离峰回落 ${b200Drop}（单源指标，样本 <1 年），但公开挂牌价仍涨 ${b200List}。`,
+        sub: en ? `Deals vs. list · B200 ${b200Drop} off peak` : `实成交较挂牌贴水 · B200 离峰 ${b200Drop}`,
+        tip: `【实测 · 日频单价】同一挂牌口径对比：上代 H100 Ornn 实成交较 Tier-1 挂牌贴水 ${h100Rel}，当代 B200 Ornn 实成交较 Tier-1 挂牌贴水 ${b200Rel}（且 B200 较峰值回落 ${b200Drop}，同期公开挂牌仍涨 ${b200List}）。`,
       },
       {
         id: 'app',
@@ -931,7 +936,9 @@
     const s3OrnnDrop = rent.ornnDropPct != null ? fmtSigned(rent.ornnDropPct, 1) : '—';
     const s3Tier1Chg = rent.tier1SincePeakPct != null ? fmtSigned(rent.tier1SincePeakPct, 1) : '—';
     const s3H100Shadow = rent.h100ShadowPct != null ? fmtSigned(rent.h100ShadowPct, 1) : '—';
+    const s3B200Shadow = rent.b200ShadowPct != null ? fmtSigned(rent.b200ShadowPct, 1) : '—';
     const s3H100Spot = rent.h100SpotDisc != null ? fmtSigned(rent.h100SpotDisc, 1) : '—';
+    const s3B200Spot = rent.b200SpotDisc != null ? fmtSigned(rent.b200SpotDisc, 1) : '—';
 
     const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
     // Prepare Scene 4 strings (100% live from store)
@@ -973,8 +980,8 @@
       ? `<strong>Methodology:</strong> The tank tracks TTM CAPEX ÷ OCF; the chart uses <strong>single-quarter parity ex-lease FCF margin</strong> (no Q-vs-TTM mismatch) — capital discipline is tightening ahead of power.`
       : `<strong>口径提示：</strong>水箱为近 4 季滚动（TTM）资本开支 ÷ 经营现金流；下图全部采用<strong>单季同频扣租赁自由现金流率</strong>（避免单季与 TTM 错配），资金约束正早于电力成为扩产硬刹车。`;
     const s3AnchorHtml = en
-      ? `Legacy H100 has already softened (real deals <span class="num-hi warn">${esc(s3H100Shadow)}</span> below list); flagship B200 large-deal pricing also pulled back from its ${esc(s3PeakDate)} peak of $${esc(s3PeakVal)} to <strong>$${esc(s3CurOrnn)}</strong> (<span class="num-hi neg">${esc(s3OrnnDrop)}</span>), even as public list prices rose (${esc(s3Tier1Chg)}) — <strong>softening shows up in real deals before list prices.</strong>`
-      : `旧卡 H100 早已泄压（大单实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>）；新旗舰 B200 真实大单成交也已从 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落至 <strong>$${esc(s3CurOrnn)}</strong>（<span class="num-hi neg">${esc(s3OrnnDrop)}</span>），而公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）——<strong>价格松动正由实成交层率先显露。</strong>`;
+      ? `Legacy H100 real deals trade <span class="num-hi warn">${esc(s3H100Shadow)}</span> below list, and flagship B200 real deals have also slipped <span class="num-hi neg">${esc(s3B200Shadow)}</span> below list (<span class="num-hi neg">${esc(s3OrnnDrop)}</span> off their ${esc(s3PeakDate)} peak of $${esc(s3PeakVal)}), even as public list prices rose (${esc(s3Tier1Chg)}) — <strong>softening shows up in real deals before list prices.</strong>`
+      : `旧卡 H100 实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>，新旗舰 B200 实成交也已较挂牌贴水 <span class="num-hi neg">${esc(s3B200Shadow)}</span>（且较 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落 ${esc(s3OrnnDrop)}），而公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）——<strong>价格松动正由实成交层率先显露。</strong>`;
     const s3NoteHtml = en
       ? `<strong>Single-Source Caveat:</strong> Large-deal pricing currently relies solely on Ornn (&lt;1Y sample); pullbacks may reflect either marginal softening or mix shifts — monitor whether Tier-1 list prices confirm.`
       : `<strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。`;
@@ -1117,8 +1124,8 @@
                 </div>
                 <div class="story-kv-list">
                   <div class="story-kv-row"><span class="story-kv-k">Tier-1 按需挂牌中位</span><span class="story-kv-v">${esc(fmt(rent.h100LatestTier1, 2, '$', '/hr'))}</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">SemiAnalysis 1年长约</span><span class="story-kv-v">${esc(fmt(rent.h100Contract1y, 2, '$', '/hr'))}</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">Ornn 真实成交价</span><span class="story-kv-v warn">${esc(fmt(rent.h100LatestOrnn, 2, '$', '/hr'))} (${esc(s3H100Shadow)})</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">Ornn 真实成交价</span><span class="story-kv-v warn">${esc(fmt(rent.h100LatestOrnn, 2, '$', '/hr'))} (较挂牌 ${esc(s3H100Shadow)})</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">SemiAnalysis 综合价</span><span class="story-kv-v">${esc(fmt(rent.h100LatestSemi, 2, '$', '/hr'))}</span></div>
                   <div class="story-kv-row"><span class="story-kv-k">同云竞价 (Spot) 7日折价</span><span class="story-kv-v neg">${esc(s3H100Spot)}</span></div>
                 </div>
               </div>
@@ -1128,10 +1135,10 @@
                   <span class="stance-state-pill tone-watch">成交先行回落</span>
                 </div>
                 <div class="story-kv-list">
-                  <div class="story-kv-row"><span class="story-kv-k">Ornn 实成交高点 (${esc(s3PeakDate)})</span><span class="story-kv-v">$${esc(s3PeakVal)}/hr</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">Ornn 最新实成交</span><span class="story-kv-v neg">$${esc(s3CurOrnn)}/hr (${esc(s3OrnnDrop)})</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">Tier-1 公开挂牌中位</span><span class="story-kv-v">${esc(fmt(rent.b200LatestTier1, 2, '$', '/hr'))} (离峰期 ${esc(s3Tier1Chg)})</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">Tier-1 按需挂牌中位</span><span class="story-kv-v">${esc(fmt(rent.b200LatestTier1, 2, '$', '/hr'))}</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">Ornn 真实成交价</span><span class="story-kv-v neg">$${esc(s3CurOrnn)}/hr (较挂牌 ${esc(s3B200Shadow)})</span></div>
                   <div class="story-kv-row"><span class="story-kv-k">SemiAnalysis 综合价</span><span class="story-kv-v">${esc(fmt(rent.b200LatestSemi, 2, '$', '/hr'))}</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">同云竞价 (Spot) 7日折价</span><span class="story-kv-v neg">${esc(s3B200Spot)}</span></div>
                 </div>
               </div>
             </aside>

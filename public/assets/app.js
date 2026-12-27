@@ -365,7 +365,7 @@
     const a = String(stA.state || '');
     const b = String(stB.state || '');
     const c = String(stC.state || '');
-    const { b200Ornn, h100Shadow, big4NegCount, singleQMismatch, c3Vol4w } = ctx || {};
+    const { b200Ornn, h100Shadow, b200Shadow, big4NegCount, singleQMismatch, c3Vol4w } = ctx || {};
 
     if (c === 'DEMAND_AIR_POCKET' || b === 'CAPEX_COOLING') {
       return {
@@ -389,7 +389,7 @@
         ? `电力错配收窄至 ${singleQMismatch.toFixed(2)} 倍，但四大云厂已有 ${big4NegCount} 家单季现金流转负`
         : '电力排产偏紧且巨头现金流逼近红线';
       const pricingPart = (b200Ornn && b200Ornn.fromPeakPct != null && b200Ornn.fromPeakPct <= -8)
-        ? `H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : ''}、B200 较${b200Ornn.peakDate.slice(5)}峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%，正处稀缺后半段，应用层尚未接棒`
+        ? `实成交较挂牌贴水（H100 ${h100Shadow != null ? fmtSigned(h100Shadow, 0) : '—'}、B200 ${b200Shadow != null ? fmtSigned(b200Shadow, 0) : '—'}），B200 较${b200Ornn.peakDate.slice(5)}峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%，正处稀缺后半段，应用层尚未接棒`
         : '推理量增价跌，B200 租金实质转跌前利润仍滞留硬件与自持云厂';
       return {
         tone: 'watch',
@@ -444,6 +444,7 @@
     const b200Ornn = _computeOrnnPullback(b2ByGpu, 'B200');
     const h100Ornn = _computeOrnnPullback(b2ByGpu, 'H100');
     const h100Shadow = b2ByGpu.H100 && b2ByGpu.H100.latestShadowBasisPct;
+    const b200Shadow = b2ByGpu.B200 && b2ByGpu.B200.latestShadowBasisPct;
     const b3Cards = (lineB.b3Availability && lineB.b3Availability.availability && lineB.b3Availability.availability.cards) || [];
     const b200AvailObj = b3Cards.find(x => x.gpu === 'B200');
     const b300AvailObj = b3Cards.find(x => x.gpu === 'B300');
@@ -490,6 +491,7 @@
     const macro = deriveMacroConclusion(stA, stB, stC, {
       b200Ornn,
       h100Shadow,
+      b200Shadow,
       big4NegCount: big4SingleQ.negCount,
       singleQMismatch,
       c3Vol4w: c3.volume4wVsPrior4wPct,
@@ -522,11 +524,11 @@
         tone: toneB,
         stats: [
           { k: 'B200 挂牌 (近30天)', v: b200Card.median != null ? `$${Number(b200Card.median).toFixed(2)} (${fmtSigned(b200Card.change30dPct, 0)})` : '—', cls: '' },
-          { k: 'B200 实成交(离峰)', v: b200Ornn ? `$${b200Ornn.latestUsd.toFixed(2)} (${fmtSigned(b200Ornn.fromPeakPct, 0)})` : '—', cls: b200Ornn && b200Ornn.fromPeakPct < -5 ? 'warn' : '' },
+          { k: 'B200 实成交 (近30天)', v: b200Ornn ? `$${b200Ornn.latestUsd.toFixed(2)} (${fmtSigned(b200Ornn.delta30dPct, 0)})` : '—', cls: b200Ornn && b200Ornn.delta30dPct < -5 ? 'warn' : '' },
           { k: '开支 ÷ 经营现金流', v: big4.capexToOcfPct != null ? `${Number(big4.capexToOcfPct).toFixed(1)}%` : '—', cls: big4.capexToOcfPct >= 85 ? 'warn' : '' },
           { k: '近4季扣租赁 FCF 率', v: big4.econFcfMarginPct != null ? `${fmtSigned(big4.econFcfMarginPct, 1)} (Q3 ${big4SingleQ.negCount}家负)` : '—', cls: big4SingleQ.negCount >= 3 ? 'neg' : 'warn' },
         ],
-        watch: `▲ 转向：H100 实成交贴水 ${h100Shadow != null ? Math.abs(h100Shadow).toFixed(0) + '%' : '—'} · 前沿有卡率 ${frontAvail != null ? frontAvail.toFixed(1) + '%' : '—'} · 指引 ${guidUp}升/${guidDn}降`,
+        watch: `▲ 转向：较挂牌贴水 H100 ${h100Shadow != null ? fmtSigned(h100Shadow, 0) : '—'} · B200 ${b200Shadow != null ? fmtSigned(b200Shadow, 0) : '—'} · 前沿有卡率 ${frontAvail != null ? frontAvail.toFixed(1) + '%' : '—'} · 指引 ${guidUp}升/${guidDn}降`,
         watchWarn: true,
       },
       {
