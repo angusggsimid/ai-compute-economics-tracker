@@ -1162,12 +1162,12 @@
             <span>${s4AnchorHtml}</span>
           </div>
           <div class="story-fp-bar">
-            <span class="story-fp-label">${en ? 'Owned-Cluster Cost Lens:' : '自建算力池口径：'}</span>
-            <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 4 Fixed-Pool Economics Toggle' : 'Scene 4 固定池成本口径切换'}" data-s4-fp-toggle>
-              <button type="button" class="story-fp-btn active" data-fp-mode="elastic">${en ? 'Default (60%)' : '默认对比 (60%)'}</button>
-              <button type="button" class="story-fp-btn" data-fp-mode="fixed_full">${en ? 'Fixed Pool Full (36.7%)' : '固定池全摊 (36.7%)'}</button>
-              <button type="button" class="story-fp-btn" data-fp-mode="rd_reclass">${en ? 'R&D Reclass Illusion' : 'R&D分摊幻觉'}</button>
-              <button type="button" class="story-fp-btn" data-fp-mode="agentic_24x7">${en ? 'Agentic 24×7 (60%)' : 'Agentic 24×7 (60%)'}</button>
+            <span class="story-fp-label">${en ? 'How Owned-GPU Costs Are Counted:' : '自建机房成本怎么算：'}</span>
+            <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 4 Owned-Cluster Cost Basis Toggle' : 'Scene 4 自建机房成本口径切换'}" data-s4-fp-toggle>
+              <button type="button" class="story-fp-btn active" data-fp-mode="elastic" data-tip="${en ? 'Standard assumption: 60% average daily utilization for both owned and rented GPUs.' : '常规假设：不区分白天和半夜，按全天平均 60% 利用率对比买卡自建与按需租卡。'}">${en ? 'Standard (60% Util)' : '常规假设（全天60%）'}</button>
+              <button type="button" class="story-fp-btn" data-fp-mode="fixed_full" data-tip="${en ? 'Owned GPUs depreciate 24/7: 8h daytime at 80% + 16h night/off-peak at 15% = 36.7% daily average utilization, with all idle cost charged to inference.' : '买断的卡 24 小时都在折旧耗电：按白天 8 小时 80% + 夜间 16 小时 15% 算，全天平均利用率只有 36.7%，夜间空转成本全部计入推理。'}">${en ? 'With Night Idle (36.7%)' : '含夜间空转（日均36.7%）'}</button>
+              <button type="button" class="story-fp-btn" data-fp-mode="rd_reclass" data-tip="${en ? 'Accounting shift: 80% of overnight idle GPU depreciation is moved from Inference COGS to R&D expense, inflating reported inference margin without reducing total company spend.' : '财报做账口径：把夜间 80% 的空转折旧从「推理成本」挪到「研发费用」，公司总花销没少，但推理账面毛利率会被人为抬高。'}">${en ? 'Idle Shifted to R&D' : '闲卡计入研发（账面毛利）'}</button>
+              <button type="button" class="story-fp-btn" data-fp-mode="agentic_24x7" data-tip="${en ? 'Autonomous 24×7 AI agents lift overnight 16h utilization from 15% to 50%, bringing the 24h average back to 60% through real billable traffic.' : '后台自动运行的 AI Agent 不受人类作息限制，把夜间 16 小时利用率从 15% 拉高到 50%，使全天平均利用率回到 60%。'}">${en ? 'Overnight Agents (60%)' : '夜间跑Agent（日均60%）'}</button>
             </div>
           </div>
           <div class="story-chart-box ledger" data-story-chart="scene4-ledger"></div>
@@ -1494,33 +1494,33 @@
             ownedDollar: r.ownedPct / 100,
             rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
           }));
-          ledgerOpts.ownedLabel = curEn ? 'Owned Elastic 60% (Top)' : '自建弹性 60%（上条）';
-          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full 36.7% (Bottom · 8h@80%+16h@15%)' : '固定池全摊 36.7%（下条 · 昼夜潮汐全摊）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned Cluster Net Margin per $1 Token ($ · Peak-Trough Drag)' : '横轴：自建固定池全摊 vs 弹性 60% 每 $1 净盈亏 ($)';
+          ledgerOpts.ownedLabel = curEn ? 'Standard 60% Util (Top)' : '常规 60% 利用率（上条）';
+          ledgerOpts.rentalLabel = curEn ? 'With Night Idle 36.7% (Bottom · 8h@80% + 16h@15%)' : '含夜间空转 36.7%（下条 · 白天80%+夜间15%）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Net Margin per $1 Token — Standard 60% vs. Including Night Idle ($)' : '横轴：计入夜间空转前后，每卖 $1 Token 的自建净盈亏 ($)';
         } else if (mode === 'rd_reclass') {
           ledgerRows = fpModels.map(r => ({
             label: r.label,
-            sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Gap' : '虚增'}+${r.gapPp.toFixed(1)}pp` : ''),
+            sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Inflated' : '多算'}+${r.gapPp.toFixed(1)}%` : ''),
             ownedPct: r.rdPct != null ? r.rdPct : r.ownedPct,
             rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
             ownedDollar: (r.rdPct != null ? r.rdPct : r.ownedPct) / 100,
             rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
           }));
-          ledgerOpts.ownedLabel = curEn ? 'R&D-Reclassified GM (Top · 80% Idle→R&D)' : '闲卡转研发账面毛利（上条 · 80%闲卡转研发）';
-          ledgerOpts.rentalLabel = curEn ? 'Fixed Pool Full 36.7% (Bottom · True Burden)' : '固定池全摊 36.7%（下条 · 真实推理负担）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Idle-to-R&D Accounting Illusion per $1 Token ($)' : '横轴：闲卡转研发账面毛利 vs 固定池全摊每 $1 净盈亏 ($)';
+          ledgerOpts.ownedLabel = curEn ? 'After Shifting 80% Idle to R&D (Top · Reported)' : '把80%夜间闲卡计入研发（上条 · 账面毛利）';
+          ledgerOpts.rentalLabel = curEn ? 'All Idle Charged to Inference (Bottom · 36.7% True)' : '夜间空转全部计入推理（下条 · 真实毛利）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Reported Margin After R&D Shift vs. True Full-Cost Margin per $1 ($)' : '横轴：把闲卡挪给研发后的账面毛利 vs 真实全额毛利（每卖 $1）';
         } else if (mode === 'agentic_24x7') {
           ledgerRows = fpModels.map(r => ({
             label: r.label,
-            sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'Lift' : '填谷'}+${r.agGapClosedPp.toFixed(1)}pp` : ''),
+            sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'Gain' : '提升'}+${r.agGapClosedPp.toFixed(1)}%` : ''),
             ownedPct: r.agFullPct != null ? r.agFullPct : r.ownedPct,
             rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
             ownedDollar: (r.agFullPct != null ? r.agFullPct : r.ownedPct) / 100,
             rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
           }));
-          ledgerOpts.ownedLabel = curEn ? 'Agentic 24×7 Smoothed 60% (Top · 16h@50%)' : '全天候 Agent 填谷 60%（上条 · 夜间50%）';
-          ledgerOpts.rentalLabel = curEn ? 'Diurnal Fixed Pool 36.7% (Bottom · 16h@15%)' : '人类昼夜固定池 36.7%（下条 · 夜间15%）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Agentic 24×7 Off-Peak Load Smoothing per $1 Token ($)' : '横轴：全天候 Agent 削峰填谷 vs 昼夜固定池每 $1 净盈亏 ($)';
+          ledgerOpts.ownedLabel = curEn ? 'With Overnight Agents 60% (Top · Night 50%)' : '夜间跑自动Agent 60%（上条 · 夜间升至50%）';
+          ledgerOpts.rentalLabel = curEn ? 'Human Schedule Only 36.7% (Bottom · Night 15%)' : '仅人类白天使用 36.7%（下条 · 夜间仅15%）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Margin Lift When Overnight Agents Raise Utilization to 60% ($)' : '横轴：夜间跑自动 Agent 把利用率拉回 60% 后的毛利改善（每卖 $1）';
         } else {
           // Default 'elastic' — strictly identical to v4.3 2-legend rule
           ledgerRows = fpModels.map(r => ({
@@ -1542,49 +1542,70 @@
           renderLedgerFallback(s4El, ledgerRows);
         }
 
-        // Render M3 Fixed-Pool callout & live delta strip
+        // Render plain-Chinese Owned-Cluster Cost explanation & live delta strip
         if (s4CalloutEl) {
           const rangeStr = (minGap != null && maxGap != null)
-            ? `+${minGap.toFixed(1)}pp ~ +${maxGap.toFixed(1)}pp`
+            ? `${minGap.toFixed(1)} 至 ${maxGap.toFixed(1)} 个百分点`
             : '—';
-          const spotHtml = spotModel && spotModel.fullPct != null && spotModel.rdPct != null && spotModel.gapPp != null
-            ? (curEn
-              ? `<strong>${esc(spotModel.label)}</strong>: ${spotModel.fullPct.toFixed(1)}% full COGS vs. ${spotModel.rdPct.toFixed(1)}% R&amp;D-reclass → <span class="fp-hi neg">illusion +${spotModel.gapPp.toFixed(1)}pp</span>${spotModel.agGapClosedPp != null ? `; Agentic 24×7 closes <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)}pp</span>` : ''}.`
-              : `<strong>${esc(spotModel.label)}</strong>：${spotModel.fullPct.toFixed(1)}% 全摊 vs ${spotModel.rdPct.toFixed(1)}% R&amp;D分摊 → <span class="fp-hi neg">幻觉 +${spotModel.gapPp.toFixed(1)}pp</span>${spotModel.agGapClosedPp != null ? `；Agentic 24×7 削峰填谷修复 <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)}pp</span>` : ''}。`)
+          const rangeStrEn = (minGap != null && maxGap != null)
+            ? `${minGap.toFixed(1)}–${maxGap.toFixed(1)} percentage points`
+            : '—';
+          const spotExampleZh = spotModel && spotModel.fullPct != null && spotModel.rdPct != null && spotModel.gapPp != null
+            ? `以 <strong>${esc(spotModel.label)}</strong> 为例：把夜间闲卡全部算进推理时毛利率为 ${spotModel.fullPct.toFixed(1)}%，把 80% 闲卡转记到研发费用后账面变为 ${spotModel.rdPct.toFixed(1)}%（<span class="fp-hi neg">账面多算 ${spotModel.gapPp.toFixed(1)} 个百分点</span>）${spotModel.agGapClosedPp != null ? `；如果夜间跑自动 Agent 把利用率从 15% 提高到 50%，真实毛利率可提高 <span class="fp-hi pos">${spotModel.agGapClosedPp.toFixed(1)} 个百分点</span>` : ''}。`
+            : '';
+          const spotExampleEn = spotModel && spotModel.fullPct != null && spotModel.rdPct != null && spotModel.gapPp != null
+            ? `Example (<strong>${esc(spotModel.label)}</strong>): true full-cost margin is ${spotModel.fullPct.toFixed(1)}%, rising to ${spotModel.rdPct.toFixed(1)}% after shifting 80% of night idle cost to R&amp;D (<span class="fp-hi neg">+${spotModel.gapPp.toFixed(1)} pts accounting boost</span>)${spotModel.agGapClosedPp != null ? `; running overnight agents lifts true margin by <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)} pts</span>` : ''}.`
             : '';
 
           if (mode === 'elastic') {
             s4CalloutEl.className = 'story-fp-callout is-compact';
             s4CalloutEl.innerHTML = `
-              <span class="fp-tag">${curEn ? 'FIXED-POOL LENS' : '固定池视角'}</span>
+              <span class="fp-tag">${curEn ? 'WHY 4 COST LENSES' : '为什么测 4 种口径'}</span>
               <span class="fp-body">${curEn
-                ? `Elastic 60% hides diurnal trough idle drag: under 8h@80%+16h@15% fixed clusters (36.7% avg), reclassifying idle GPUs to R&amp;D inflates owned GM by <strong>${esc(rangeStr)}</strong>. ${spotHtml}`
-                : `弹性 60% 口径会遮蔽昼夜潮汐闲置成本：按白天8小时80% + 夜间16小时15%（均效 36.7%）固定池测算，把闲卡划入研发可虚增自建毛利 <strong>${esc(rangeStr)}</strong>。${spotHtml}`}</span>
-              <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'C2 Fixed-Pool Matrix →' : '查看 C2 固定池明细 →'}</button>`;
+                ? `Owned GPUs depreciate 24/7, but human traffic peaks during 8 daytime hours (80%) and drops across 16 off-peak hours (15%) — averaging only <strong>36.7%</strong> utilization. Shifting 80% of overnight idle GPUs into R&amp;D expense inflates reported inference margin by <strong>${esc(rangeStrEn)}</strong> without cutting total spend. ${spotExampleEn}`
+                : `自己买的 GPU 24 小时都在折旧耗电，但人类用户白天用得多、晚上用得少：按白天 8 小时 80%、夜间 16 小时 15% 算，全天实际利用率只有 <strong>36.7%</strong>。如果把 80% 的夜间闲置折旧转记到「研发费用」而非推理成本，账面推理毛利率会凭空高出 <strong>${esc(rangeStr)}</strong>（公司总花销一分没少）。${spotExampleZh}`}</span>
+              <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'See C2 Detail →' : '查看 C2 明细表 →'}</button>`;
           } else {
             const modeTitle = mode === 'fixed_full'
-              ? (curEn ? 'Fixed-Pool Full Cost (36.7% 24h Avg · 8h@80% + 16h@15%)' : '固定池全额分摊（24小时均效 36.7% · 白天80% / 夜间15%）')
+              ? (curEn ? 'With Night Idle: 8h at 80% + 16h at 15% = 36.7% Daily Utilization' : '含夜间空转：白天 8 小时 80% + 夜间 16 小时 15% = 全天 36.7% 利用率')
               : mode === 'rd_reclass'
-                ? (curEn ? `Idle-to-R&D Accounting Margin Illusion (${rangeStr})` : `闲卡转研发的账面毛利幻觉（${rangeStr}）`)
-                : (curEn ? 'Agentic 24×7 Load Smoothing (60% Avg · 8h@80% + 16h@50%)' : '全天候 Agent 削峰填谷修复（均效 60% · 夜间升至 50%）');
+                ? (curEn ? `Accounting Shift: Moving 80% of Night Idle GPUs to R&D (+${rangeStrEn})` : `闲卡计入研发：把 80% 夜间空转折旧挪出推理成本（账面多算 ${rangeStr}）`)
+                : (curEn ? 'Overnight Agents: Lifting Night Utilization from 15% to 50% (60% Daily Avg)' : '夜间跑自动 Agent：把夜间 16 小时利用率从 15% 拉高到 50%（全天回到 60%）');
+
+            const modeExplain = mode === 'fixed_full'
+              ? (curEn
+                ? 'Because owned servers cannot be returned at night, all 24 hours of depreciation and power fall on the tokens sold during active hours — dragging true margin below the standard 60% benchmark.'
+                : '自建机房不能在半夜退租，24 小时的折旧和电费必须全部由白天卖出的 Token 承担；因此全天平均利用率只有 36.7%，真实毛利低于常规 60% 假设。')
+              : mode === 'rd_reclass'
+                ? (curEn
+                  ? 'Many labs run internal training/evals on overnight idle GPUs and book 80% of that idle depreciation under R&D instead of Inference COGS. Total company cash burn is unchanged, but inference gross margin looks much higher on paper.'
+                  : '现实中不少公司把半夜闲置的卡拿去跑内部研发，并把这部分空转折旧的 80% 记入「研发费用」而不是「推理成本」。公司总支出没变，但单独看推理毛利率时账面会漂亮很多。')
+                : (curEn
+                  ? 'Unlike human chat users, autonomous background AI agents (coding, research, batch jobs) run overnight without sleep — raising 16h off-peak utilization from 15% to 50% and genuinely earning back idle hardware cost.'
+                  : '与受作息限制的人类聊天不同，后台自动运行的 AI Agent（写代码、跑调研、夜间批处理）可以通宵工作，把夜间 16 小时利用率从 15% 提高到 50%，靠真实业务收入消化空转成本。');
 
             const chipsHtml = fpModels
               .filter(r => r.fullPct != null && r.rdPct != null && r.gapPp != null)
               .slice(0, 5)
               .map(r => {
                 if (mode === 'agentic_24x7') {
-                  return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${r.fullPct.toFixed(1)}% → ${r.agFullPct.toFixed(1)}% <em class="pos">(+${(r.agGapClosedPp != null ? r.agGapClosedPp : (r.agFullPct - r.fullPct)).toFixed(1)}pp)</em></span>`;
+                  const lift = r.agGapClosedPp != null ? r.agGapClosedPp : (r.agFullPct - r.fullPct);
+                  return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${r.fullPct.toFixed(1)}% → ${r.agFullPct.toFixed(1)}% <em class="pos">(${curEn ? `+${lift.toFixed(1)} pts` : `提高 ${lift.toFixed(1)} 个百分点`})</em></span>`;
                 }
-                return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${r.fullPct.toFixed(1)}% vs ${r.rdPct.toFixed(1)}% <em class="neg">(+${r.gapPp.toFixed(1)}pp)</em></span>`;
+                if (mode === 'fixed_full') {
+                  const drag = r.ownedPct - r.fullPct;
+                  return `<span class="fp-chip"><strong>${esc(r.label)}</strong> 60%口径 ${r.ownedPct.toFixed(1)}% → 36.7%口径 ${r.fullPct.toFixed(1)}% <em class="neg">(${curEn ? `−${drag.toFixed(1)} pts` : `少赚 ${drag.toFixed(1)} 个百分点`})</em></span>`;
+                }
+                return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${curEn ? 'True' : '真实'} ${r.fullPct.toFixed(1)}% vs ${curEn ? 'Reported' : '账面'} ${r.rdPct.toFixed(1)}% <em class="neg">(${curEn ? `+${r.gapPp.toFixed(1)} pts` : `多算 ${r.gapPp.toFixed(1)} 个百分点`})</em></span>`;
               }).join('');
 
             s4CalloutEl.className = `story-fp-callout is-expanded mode-${esc(mode)}`;
             s4CalloutEl.innerHTML = `
               <div class="fp-exp-head">
                 <span class="fp-tag">${esc(modeTitle)}</span>
-                <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'Inspect C2 Fixed Pool →' : '直达 C2 固定池全表 →'}</button>
+                <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'See C2 Detail →' : '查看 C2 明细表 →'}</button>
               </div>
-              <div class="fp-exp-text">${spotHtml}</div>
+              <div class="fp-exp-text">${esc(modeExplain)}</div>
               ${chipsHtml ? `<div class="fp-chip-row">${chipsHtml}</div>` : ''}`;
           }
 

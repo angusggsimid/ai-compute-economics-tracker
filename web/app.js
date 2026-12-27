@@ -3067,15 +3067,15 @@
 
     if (poolMetaEl) {
       if (poolMode === 'elastic') {
-        poolMetaEl.innerHTML = `<span class="v5-meta-txt">${isEn ? `Elastic on-demand utilization: ${STATE.c2Util}%` : `按需弹性口径：${STATE.c2Util}% 利用率`}</span>`;
+        poolMetaEl.innerHTML = `<span class="v5-meta-txt">${isEn ? `Standard utilization assumption: ${STATE.c2Util}% daily average` : `常规假设：全天平均 ${STATE.c2Util}% 利用率（不区分白天与夜间）`}</span>`;
       } else if (poolMode === 'fixed') {
         const effPct = fpSpec.effective24hUtil != null ? (fpSpec.effective24hUtil * 100).toFixed(1) : '36.7';
-        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt">${isEn ? `Diurnal 8h@80% + 16h@15% → ${effPct}% eff. util (owned full burden)` : `昼夜潮汐 8h@80%+16h@15% → 24小时均效 ${effPct}%（自建全额分摊）`}</span>`;
+        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt">${isEn ? `8h daytime at 80% + 16h night at 15% = ${effPct}% daily avg (all idle cost in inference)` : `白天 8 小时 80% + 夜间 16 小时 15% = 全天 ${effPct}% 利用率（夜间空转全算进推理）`}</span>`;
       } else if (poolMode === 'reclass') {
         const alphaPct = fpSpec.defaultRdAbsorbAlpha != null ? Math.round(fpSpec.defaultRdAbsorbAlpha * 100) : 80;
-        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt warn">${isEn ? `${alphaPct}% off-peak idle GPUs shifted to R&D — accounting margin illusion` : `${alphaPct}% 夜间闲卡划转研发 — 揭示账面毛利虚增幻觉`}</span>`;
+        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt warn">${isEn ? `${alphaPct}% of overnight idle depreciation shifted to R&D — inflates reported inference margin` : `把 ${alphaPct}% 的夜间空转折旧改记入研发费用 — 公司总支出不变，但推理账面毛利虚高`}</span>`;
       } else {
-        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt">${isEn ? 'Agentic 24×7: 8h@80% + 16h@50% → 60.0% eff. util (peak-flattening)' : '全天候 Agent 削峰填谷：夜间利用率升至 50% → 24小时均效 60.0%'}</span>`;
+        poolMetaEl.innerHTML = `${evTierBadgeHtml('proxy', isEn)} <span class="v5-meta-txt">${isEn ? 'Overnight AI agents lift 16h night util from 15% to 50% → 60.0% daily average' : '夜间跑自动 Agent 把 16 小时利用率从 15% 拉到 50% → 全天利用率回到 60.0%'}</span>`;
       }
     }
 
@@ -3108,7 +3108,7 @@
         const delta = (v != null && own.gm60Pct != null) ? (v - own.gm60Pct) : null;
         return {
           val: v,
-          subHtml: delta != null ? `<div class="v5-cell-sub">${isEn ? 'vs 60% elastic' : '较60%弹性'} ${fmtSigned(delta, 1, 'pp')}</div>` : '',
+          subHtml: delta != null ? `<div class="v5-cell-sub">${isEn ? 'vs 60% std' : '较60%口径'} ${fmtSigned(delta, 1, isEn ? ' pts' : '个点')}</div>` : '',
         };
       }
       if (poolMode === 'reclass') {
@@ -3116,7 +3116,7 @@
         const gap = own.cogsRdIllusionGapPp;
         return {
           val: v,
-          subHtml: gap != null ? `<div class="v5-cell-sub warn">${isEn ? `Gap +${Number(gap).toFixed(1)}pp` : `虚增 +${Number(gap).toFixed(1)}pp`} · ${isEn ? 'Full' : '全摊'} ${fmtSigned(own.fixedPoolFullGmPct, 1)}</div>` : '',
+          subHtml: gap != null ? `<div class="v5-cell-sub warn">${isEn ? `Boost +${Number(gap).toFixed(1)} pts` : `多算 +${Number(gap).toFixed(1)}个点`} · ${isEn ? 'True' : '真实'} ${fmtSigned(own.fixedPoolFullGmPct, 1)}</div>` : '',
         };
       }
       if (poolMode === 'agentic') {
@@ -3125,7 +3125,7 @@
         const closed = ag.idleGapClosedPp;
         return {
           val: v,
-          subHtml: closed != null ? `<div class="v5-cell-sub pos">${isEn ? `Gap narrowed +${Number(closed).toFixed(1)}pp` : `填谷缩差 +${Number(closed).toFixed(1)}pp`}</div>` : '',
+          subHtml: closed != null ? `<div class="v5-cell-sub pos">${isEn ? `Lift +${Number(closed).toFixed(1)} pts` : `提升 +${Number(closed).toFixed(1)}个点`}</div>` : '',
         };
       }
       return { val: own[gmField], subHtml: '' };
@@ -3189,15 +3189,15 @@
       let series;
       if (poolMode === 'reclass') {
         series = [
-          { name: isEn ? `${hwKey.toUpperCase()} Fixed Full COGS%` : `${hwKey.toUpperCase()} 固定池全摊%`, color: '#16425b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolFullGmPct : null) },
-          { name: isEn ? `${hwKey.toUpperCase()} R&D Reclass%` : `${hwKey.toUpperCase()} R&D分摊幻觉%`, color: '#b85d19', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolRdReclassGmPct : null) },
+          { name: isEn ? `${hwKey.toUpperCase()} With Night Idle%` : `${hwKey.toUpperCase()} 含夜间空转%`, color: '#16425b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolFullGmPct : null) },
+          { name: isEn ? `${hwKey.toUpperCase()} Idle to R&D%` : `${hwKey.toUpperCase()} 闲卡计入研发%`, color: '#b85d19', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolRdReclassGmPct : null) },
           { name: isEn ? `${hwKey.toUpperCase()} Rental%` : `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
         ];
       } else {
         const ownLabel = poolMode === 'fixed'
-          ? (isEn ? `${hwKey.toUpperCase()} Fixed Full (36.7%)` : `${hwKey.toUpperCase()} 固定池全摊(36.7%)`)
+          ? (isEn ? `${hwKey.toUpperCase()} With Night Idle (36.7%)` : `${hwKey.toUpperCase()} 含夜间空转(36.7%)`)
           : (poolMode === 'agentic'
-            ? (isEn ? `${hwKey.toUpperCase()} Agentic 24×7 (60%)` : `${hwKey.toUpperCase()} Agentic 24×7(60%)`)
+            ? (isEn ? `${hwKey.toUpperCase()} Overnight Agents (60%)` : `${hwKey.toUpperCase()} 夜间跑Agent(60%)`)
             : `${hwKey.toUpperCase()} 自建毛利%`);
         series = [
           { name: ownLabel, color: '#1b5e3f', values: models.map(m => { const own = m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned; return own ? pickOwnedVal(own).val : null; }) },
