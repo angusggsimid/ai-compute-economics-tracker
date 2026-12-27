@@ -555,19 +555,19 @@
 
     const kills = [
       {
-        name: '硬件周期见顶',
+        name: '硬件周期见顶了吗？',
         rule: '台湾供应链增速 <20% 或现库存积压',
         now: `现 ${tw3m != null ? fmtSigned(tw3m, 0) : '—'} · 积压 ${redCnt} 家`,
         cls: hwKillTriggered ? 'triggered' : '',
       },
       {
-        name: '巨头削减开支',
+        name: '巨头会削减开支吗？',
         rule: '开支超现金流（>100%）且指引净下调',
         now: `现 ${big4.capexToOcfPct != null ? Number(big4.capexToOcfPct).toFixed(1) + '%' : '—'} · ${big4SingleQ.negCount}/4家单季负FCF · ${guidUp}升/${guidDn}降`,
         cls: capexKillTriggered ? 'triggered' : (capexKillNear ? 'near' : ''),
       },
       {
-        name: '切向应用层拐点',
+        name: '价值切向应用了吗？',
         rule: '90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5%',
         now: `现 90D 剪刀差 ${c1Sciss != null ? Number(c1Sciss).toFixed(2) + '×' : '—'} · B300 租卡 ${c2B300Rent != null ? fmtSigned(c2B300Rent, 0) : '—'}`,
         cls: appFlipTriggered ? 'triggered' : (appFlipNear ? 'near' : ''),

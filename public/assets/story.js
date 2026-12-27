@@ -2370,11 +2370,11 @@
     // Early/local softening: 30D B200 dip or B300 rental margin turning positive while 90D scissors/Token still squeezed
     const appPartial = !appFlipped && ((b200D30 != null && b200D30 <= -10) || (rentalGm != null && rentalGm >= 0));
 
-    // Horizontal gauge maps B300 rental inference gross margin on [-80%, +40%] vs 0% breakeven threshold
+    // Horizontal gauge maps B300 rental inference gross margin on [-80%, +80%] vs 0% breakeven threshold
     const appMin = -80;
-    const appMax = 40;
+    const appMax = 80;
     const appSpan = appMax - appMin;
-    const appTickPct = ((0 - appMin) / appSpan) * 100; // 66.7%
+    const appTickPct = ((0 - appMin) / appSpan) * 100; // 50.0%
     const appHasVal = rentalGm != null;
     const appPosPct = appHasVal ? _clamp(((rentalGm - appMin) / appSpan) * 100, 3, 97) : appTickPct;
     const appFillLeft = appHasVal ? (rentalGm >= 0 ? appTickPct : appPosPct) : appTickPct;
@@ -2387,7 +2387,9 @@
     const appStatus = appFlipped
       ? `90D 剪刀差收敛 · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
       : (appPartial
-        ? `90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}（Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}）未止跌`
+        ? (rentalGm != null && rentalGm >= 0
+          ? `毛利已过 0% · 但 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} 未止跌`
+          : `90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}（Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}）未止跌`)
         : `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`);
     const appTipVerdict = appFlipped
       ? '主线 C 已确认价值向应用层迁移。'
@@ -2398,7 +2400,7 @@
     const meters = [
       {
         id: 'hardware',
-        title: '硬件周期见顶',
+        title: '硬件周期见顶了吗？',
         pill: hwPill,
         tone: hwTone,
         fillTone: hwTone,
@@ -2413,16 +2415,16 @@
         posPct: hwPosPct,
         fillLeft: hwFillLeft,
         fillWidth: hwFillWidth,
-        axisMin: '0%',
+        axisMin: '0% 见顶区',
         axisThresh: '红线 <20%',
-        axisMax: `${hwMax}%+`,
+        axisMax: `${hwMax}%+ 高景气`,
         status: hwStatus,
         target: 'section-a1',
         tip: `触发规则：台系四环节近 3 月营收同比 <20% 或 SEC 核心硬件厂商库存积压红灯 ≥1 家。当前台系 ${tw3m != null ? fmtSigned(tw3m, 1) : '—'}，库存积压红灯 ${redCnt} 家。点击查看 A1 台系月营收明细。`,
       },
       {
         id: 'capex',
-        title: '巨头削减开支',
+        title: '巨头会削减开支吗？',
         pill: capexPill,
         tone: capexTone,
         fillTone: capexTone,
@@ -2437,16 +2439,16 @@
         posPct: capexPosPct,
         fillLeft: 0,
         fillWidth: capexHasVal ? Math.max(1.5, capexPosPct) : 0,
-        axisMin: '0%',
+        axisMin: '0% 造血覆盖',
         axisThresh: '红线 >100%',
-        axisMax: `${capexMax}%`,
+        axisMax: `${capexMax}% 透支区`,
         status: capexStatus,
         target: 'section-b4',
         tip: `触发规则：四大云厂近 4 季滚动资本开支 ÷ 经营现金流 >100% 且活跃财年指引净下调。当前 ${capexPct != null ? capexPct.toFixed(1) + '%' : '—'}，${cash.latestQ || '最新季'} ${negCnt}/${totalCos} 家单季自由现金流转负，指引 ${guidUp} 升 / ${guidDn} 降${creditTight ? '，高风险信用利差同步收紧' : ''}。点击查看 B4 现金流压力。`,
       },
       {
         id: 'app-flip',
-        title: '价值切向应用',
+        title: '价值切向应用了吗？',
         pill: appPill,
         tone: appTone,
         fillTone: appFillTone,
@@ -2461,9 +2463,9 @@
         posPct: appPosPct,
         fillLeft: appFillLeft,
         fillWidth: appFillWidth,
-        axisMin: '−80%',
-        axisThresh: '翻正线 0%',
-        axisMax: '+40%',
+        axisMin: '−80% 租卡倒亏',
+        axisThresh: '盈亏线 0%',
+        axisMax: '+80% 租卡盈利',
         status: appStatus,
         target: 'section-c1',
         tip: `正式切换口径（与主线 C 一致）：90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5% 且 用量不萎缩。当前 90D B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}、美系 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}（剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}）；局部信号：B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}、B300 租卡 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}。${appTipVerdict} 点击查看 C1 价值迁移剪刀差。`,
