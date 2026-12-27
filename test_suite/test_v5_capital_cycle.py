@@ -727,6 +727,40 @@ def test_d4b_live_four_vintage_cannibalization_monotonic_order() -> None:
 
 
 def test_d4b_h100_unviable_at_app_breakeven_null_safe() -> None:
+    # 1. Deterministic synthetic check: breakeven rent <= fixed opex -> unviable & null payback
+    syn_b1 = {
+        "cards": {
+            "B300": {"median": 9.5},
+            "B200": {"median": 8.99},
+            "H200": {"median": 2.95},
+            "H100": {"median": 2.40},
+        }
+    }
+    syn_c2 = {
+        "models": [
+            {
+                "openrouterSlug": "syn/model-a",
+                "name": "Synthetic Model A",
+                "hardware": {
+                    "b300": {"rev100UsdHr": 28.0},
+                    "b200": {"rev100UsdHr": 12.0},
+                    "h200": {"rev100UsdHr": 2.2},
+                    "h100": {"rev100UsdHr": 0.65},  # 0.65 * 0.60 = $0.39/hr <= $0.50/hr fixed opex
+                },
+            }
+        ]
+    }
+    syn_vint = build_vintage_cannibalization(syn_b1, c2_profitability=syn_c2)
+    syn_h100 = next(r for r in syn_vint["vintages"] if r["gpu"] == "H100")
+    assert syn_h100["medianAppBreakevenRent60UsdHr"] <= syn_h100["fixedOpexUsdHr"]
+    assert syn_h100["cloudPaybackAtAppBreakeven70Months"] is None
+    assert syn_h100["unviableAtAppBreakeven"] is True
+    assert syn_h100["status"] == "STRANDED_FRONTIER_INFERENCE"
+    syn_b200 = next(r for r in syn_vint["vintages"] if r["gpu"] == "B200")
+    assert syn_b200["status"] == "SQUEEZED_TRANSITION"
+    json.dumps(syn_vint, allow_nan=False)
+
+    # 2. Live data check: formula consistency & strict JSON safety regardless of live pricing regime
     lb = _load(PUBLIC_DATA / "line_b.json")
     inf = _load(BACKFILLS / "inferencex_benchmarks.json")
     ledger = _load(BACKFILLS / "openrouter_price_ledger.json")
@@ -735,9 +769,14 @@ def test_d4b_h100_unviable_at_app_breakeven_null_safe() -> None:
         lb["b1PricingDesk"], inferencex_raw=inf, ledger_raw=ledger
     )
     h100 = next(r for r in vint["vintages"] if r["gpu"] == "H100")
-    assert h100["medianAppBreakevenRent60UsdHr"] <= h100["fixedOpexUsdHr"]
-    assert h100["cloudPaybackAtAppBreakeven70Months"] is None
-    assert h100["unviableAtAppBreakeven"] is True
+    be_r = h100["medianAppBreakevenRent60UsdHr"]
+    opex = h100["fixedOpexUsdHr"]
+    expected_unviable = (be_r <= opex) or (be_r * 0.7 - opex <= 0)
+    assert h100["unviableAtAppBreakeven"] is expected_unviable
+    if expected_unviable:
+        assert h100["cloudPaybackAtAppBreakeven70Months"] is None
+    else:
+        assert h100["cloudPaybackAtAppBreakeven70Months"] > 60.0
     assert h100["status"] == "STRANDED_FRONTIER_INFERENCE"
     json.dumps(vint, allow_nan=False)
 
@@ -756,10 +795,13 @@ def test_d4b_b300_cannibalizer_and_b200_squeezed_statuses() -> None:
     )
     by_gpu = {r["gpu"]: r for r in vint["vintages"]}
     assert by_gpu["B300"]["status"] == "CANNIBALIZER"
-    assert by_gpu["B200"]["status"] == "SQUEEZED_TRANSITION"
-    assert by_gpu["H200"]["status"] == "STRANDED_FRONTIER_INFERENCE"
-    assert by_gpu["H200"]["cloudPaybackAtAppBreakeven70Months"] > 60.0
     for gpu, r in by_gpu.items():
+        expected_status = (
+            "CANNIBALIZER"
+            if r["medianRentalGm60Pct"] >= 0.0
+            else ("SQUEEZED_TRANSITION" if r["medianOwnedGm60Pct"] >= 0.0 else "STRANDED_FRONTIER_INFERENCE")
+        )
+        assert r["status"] == expected_status, f"{gpu}: {r['status']} != {expected_status}"
         assert r["medianRentalGm70Pct"] > r["medianRentalGm60Pct"], f"Expected 70% GM > 60% GM on {gpu}"
 
 

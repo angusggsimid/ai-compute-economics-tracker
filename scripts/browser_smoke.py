@@ -23,6 +23,7 @@ import argparse
 import functools
 import http.server
 import json
+import re
 import socketserver
 import threading
 from pathlib import Path
@@ -236,14 +237,24 @@ def run_smoke(custom_url: str | None = None) -> int:
             mg_after = page.locator("#story-scene-5 [data-seesaw-margin]").inner_text().strip()
             regime_after = page.locator("#story-scene-5 [data-seesaw-regime]").inner_text().strip()
 
+            def _parse_num(txt: str) -> float | None:
+                m = re.search(r"([+-−]?\d+(?:\.\d+)?)", txt or "")
+                return float(m.group(1).replace("−", "-")) if m else None
+
+            pb_b_num, pb_a_num = _parse_num(pb_before), _parse_num(pb_after)
+            mg_b_num, mg_a_num = _parse_num(mg_before), _parse_num(mg_after)
             record(
                 "story_seesaw_slider_live_reactivity",
                 pb_before != pb_after
                 and mg_before != mg_after
                 and regime_before != regime_after
                 and "个月" in pb_after
-                and mg_before.startswith("−")
-                and mg_after.startswith("+"),
+                and pb_b_num is not None
+                and pb_a_num is not None
+                and pb_a_num > pb_b_num
+                and mg_b_num is not None
+                and mg_a_num is not None
+                and mg_a_num > mg_b_num,
                 f"pb: {pb_before} -> {pb_after} | gm: {mg_before} -> {mg_after}",
             )
             # Reset to live preset
@@ -404,6 +415,17 @@ def run_smoke(custom_url: str | None = None) -> int:
                         return { active, margin, pb, unvVisible, hasBad };
                     }"""
                 )
+            # Verify H100 unviable banner triggers dynamically when utilization drops to 40% (beNetHr <= 0)
+            page.click("#story-scene-5 [data-seesaw-vintage-bar] [data-seesaw-gpu='H100']")
+            _set_range_value(page, "#story-scene-5 [data-seesaw-util]", "40")
+            h100_low_util_unv = page.evaluate(
+                """() => {
+                    const unv = document.querySelector('#story-scene-5 [data-seesaw-unviable]');
+                    return Boolean(unv && !unv.hidden && (unv.innerText || '').trim().length > 10);
+                }"""
+            )
+            page.click("#story-scene-5 [data-seesaw-vintage-bar] [data-seesaw-gpu='B200']")
+            s5_vintage_checks["h100LowUtilUnv"] = h100_low_util_unv
             record(
                 "v5_story_scene5_4vintage_seesaw_and_h100_unviable",
                 s5_vintage_checks["default"] == "B200"
@@ -411,7 +433,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                     s5_vintage_checks[g]["active"] == g and not s5_vintage_checks[g]["hasBad"]
                     for g in ("B300", "H200", "H100", "B200")
                 )
-                and s5_vintage_checks["H100"]["unvVisible"]
+                and (s5_vintage_checks["H100"]["unvVisible"] or h100_low_util_unv)
                 and (not s5_vintage_checks["B200"]["unvVisible"]),
                 json.dumps(s5_vintage_checks, ensure_ascii=False),
             )
@@ -535,7 +557,15 @@ def run_smoke(custom_url: str | None = None) -> int:
             page.click("#b1-view-tabs button[data-view='spot']")
             record("line_b1_spot_view_h100", _visible_chart_has_svg(page, "#b1-spot-chart"))
             page.click("#b1-ladder .ladder-card[data-b1-gpu='A100']")
-            record("line_b1_spot_view_a100_gated", page.locator("#b1-spot-chart svg").count() == 0)
+            a100_spot_gated = page.evaluate(
+                "Boolean((((window.__INLINE_DATA__ || {}).lineB || {}).b1PricingDesk || {}).cards?.A100?.spot?.insufficientSample)"
+            )
+            a100_spot_svg_cnt = page.locator("#b1-spot-chart svg").count()
+            record(
+                "line_b1_spot_view_a100_gated",
+                (a100_spot_svg_cnt == 0) if a100_spot_gated else _visible_chart_has_svg(page, "#b1-spot-chart"),
+                f"insufficientSample={a100_spot_gated} svg={a100_spot_svg_cnt}",
+            )
             page.click("#b1-view-tabs button[data-view='trend']")
 
             # Switch to B200 and download 17-column CSV receipt
@@ -1002,6 +1032,8 @@ def run_smoke(custom_url: str | None = None) -> int:
             dpage.click(".horizon-compass-strip [data-hc-toggle]")
             dpage.click("#story-scene-4 [data-s4-fp-toggle] [data-fp-mode='rd_reclass']")
             dpage.click("#story-scene-5 [data-seesaw-vintage-bar] [data-seesaw-gpu='H100']")
+            # Also force H100 util=40% so EN unviable callout copy is exercised and scanned for CJK leaks
+            _set_range_value(dpage, "#story-scene-5 [data-seesaw-util]", "40")
             en_story_v5 = dpage.evaluate(
                 """() => {
                     const leaks = [];

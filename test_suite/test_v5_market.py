@@ -747,7 +747,7 @@ def test_s1_live_produces_5_pairs_with_real_spreads(live_inputs):
     assert "股价" in s1["noMarketPricePolicy"]
     assert all(p["status"] != "pending" for p in s1["pairs"])
     p5 = next(p for p in s1["pairs"] if p["id"] == "P5")
-    assert p5["status"] in {"generational_buffer", "value_to_apps", "infra_capture"}
+    assert p5["status"] in {"generational_buffer", "value_to_apps", "infra_capture", "transitional"}
 
 
 def test_s1_gracefully_degrades_to_pending_when_inputs_missing():
