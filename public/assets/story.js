@@ -1486,41 +1486,51 @@
         };
 
         if (mode === 'fixed_full') {
-          ledgerRows = fpModels.map(r => ({
-            label: r.label,
-            sub: compactSub(r, ''),
-            ownedPct: r.ownedPct,
-            rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
-            ownedDollar: r.ownedPct / 100,
-            rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
-          }));
-          ledgerOpts.ownedLabel = curEn ? 'Standard 60% Util (Top)' : '常规 60% 利用率（上条）';
-          ledgerOpts.rentalLabel = curEn ? 'With Night Idle 36.7% (Bottom · 8h@80% + 16h@15%)' : '含夜间空转 36.7%（下条 · 白天80%+夜间15%）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Net Margin per $1 Token — Standard 60% vs. Including Night Idle ($)' : '横轴：计入夜间空转前后，每卖 $1 Token 的自建净盈亏 ($)';
+          ledgerRows = fpModels.map(r => {
+            const ownVal = r.fullPct != null ? r.fullPct : r.ownedPct;
+            const drag = (r.ownedPct != null && r.fullPct != null) ? (r.ownedPct - r.fullPct) : null;
+            return {
+              label: r.label,
+              sub: compactSub(r, drag != null ? `${curEn ? 'vs 60%' : '较60%'} −${drag.toFixed(1)}%` : ''),
+              ownedPct: ownVal,
+              rentalPct: r.rentalPct,
+              ownedDollar: ownVal / 100,
+              rentalDollar: r.rentalPct / 100,
+            };
+          });
+          ledgerOpts.ownedLabel = curEn ? 'Owned GPUs · With Night Idle 36.7% (Top)' : '买卡自建（上条 · 含夜间空转 36.7%）';
+          ledgerOpts.rentalLabel = curEn ? 'On-Demand Rental · Pay-per-Use, No Idle (Bottom)' : '按需租卡（下条 · 按需计费，无夜间空转）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned (36.7% With Night Idle) vs. On-Demand Rental per $1 Token ($)' : '横轴：每卖 $1 Token 净盈亏（自建含夜间空转 36.7% vs 按需租卡）';
         } else if (mode === 'rd_reclass') {
-          ledgerRows = fpModels.map(r => ({
-            label: r.label,
-            sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Inflated' : '多算'}+${r.gapPp.toFixed(1)}%` : ''),
-            ownedPct: r.rdPct != null ? r.rdPct : r.ownedPct,
-            rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
-            ownedDollar: (r.rdPct != null ? r.rdPct : r.ownedPct) / 100,
-            rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
-          }));
-          ledgerOpts.ownedLabel = curEn ? 'After Shifting 80% Idle to R&D (Top · Reported)' : '把80%夜间闲卡计入研发（上条 · 账面毛利）';
-          ledgerOpts.rentalLabel = curEn ? 'All Idle Charged to Inference (Bottom · 36.7% True)' : '夜间空转全部计入推理（下条 · 真实毛利）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Reported Margin After R&D Shift vs. True Full-Cost Margin per $1 ($)' : '横轴：把闲卡挪给研发后的账面毛利 vs 真实全额毛利（每卖 $1）';
+          ledgerRows = fpModels.map(r => {
+            const ownVal = r.rdPct != null ? r.rdPct : r.ownedPct;
+            return {
+              label: r.label,
+              sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Boost' : '账面多算'}+${r.gapPp.toFixed(1)}%` : ''),
+              ownedPct: ownVal,
+              rentalPct: r.rentalPct,
+              ownedDollar: ownVal / 100,
+              rentalDollar: r.rentalPct / 100,
+            };
+          });
+          ledgerOpts.ownedLabel = curEn ? 'Owned GPUs · 80% Night Idle Shifted to R&D (Top)' : '买卡自建（上条 · 80%夜间闲卡计入研发）';
+          ledgerOpts.rentalLabel = curEn ? 'On-Demand Rental · Pay-per-Use, No Idle (Bottom)' : '按需租卡（下条 · 按需计费，无夜间空转）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned (Reported After R&D Shift) vs. On-Demand Rental per $1 Token ($)' : '横轴：每卖 $1 Token 净盈亏（自建闲卡计入研发账面 vs 按需租卡）';
         } else if (mode === 'agentic_24x7') {
-          ledgerRows = fpModels.map(r => ({
-            label: r.label,
-            sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'Gain' : '提升'}+${r.agGapClosedPp.toFixed(1)}%` : ''),
-            ownedPct: r.agFullPct != null ? r.agFullPct : r.ownedPct,
-            rentalPct: r.fullPct != null ? r.fullPct : r.ownedPct,
-            ownedDollar: (r.agFullPct != null ? r.agFullPct : r.ownedPct) / 100,
-            rentalDollar: (r.fullPct != null ? r.fullPct : r.ownedPct) / 100,
-          }));
-          ledgerOpts.ownedLabel = curEn ? 'With Overnight Agents 60% (Top · Night 50%)' : '夜间跑自动Agent 60%（上条 · 夜间升至50%）';
-          ledgerOpts.rentalLabel = curEn ? 'Human Schedule Only 36.7% (Bottom · Night 15%)' : '仅人类白天使用 36.7%（下条 · 夜间仅15%）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Margin Lift When Overnight Agents Raise Utilization to 60% ($)' : '横轴：夜间跑自动 Agent 把利用率拉回 60% 后的毛利改善（每卖 $1）';
+          ledgerRows = fpModels.map(r => {
+            const ownVal = r.agFullPct != null ? r.agFullPct : r.ownedPct;
+            return {
+              label: r.label,
+              sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'vs 36.7%' : '较36.7%'}+${r.agGapClosedPp.toFixed(1)}%` : ''),
+              ownedPct: ownVal,
+              rentalPct: r.rentalPct,
+              ownedDollar: ownVal / 100,
+              rentalDollar: r.rentalPct / 100,
+            };
+          });
+          ledgerOpts.ownedLabel = curEn ? 'Owned GPUs · Overnight Agents 60% Util (Top)' : '买卡自建（上条 · 夜间跑Agent拉回 60%）';
+          ledgerOpts.rentalLabel = curEn ? 'On-Demand Rental · Pay-per-Use, No Idle (Bottom)' : '按需租卡（下条 · 按需计费，无夜间空转）';
+          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned (60% With Overnight Agents) vs. On-Demand Rental per $1 Token ($)' : '横轴：每卖 $1 Token 净盈亏（自建夜间跑Agent 60% vs 按需租卡）';
         } else {
           // Default 'elastic' — strictly identical to v4.3 2-legend rule
           ledgerRows = fpModels.map(r => ({

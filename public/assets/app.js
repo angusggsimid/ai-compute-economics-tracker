@@ -3186,24 +3186,17 @@
         seenNames.set(lbl, true);
         return lbl;
       });
-      let series;
-      if (poolMode === 'reclass') {
-        series = [
-          { name: isEn ? `${hwKey.toUpperCase()} With Night Idle%` : `${hwKey.toUpperCase()} 含夜间空转%`, color: '#16425b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolFullGmPct : null) },
-          { name: isEn ? `${hwKey.toUpperCase()} Idle to R&D%` : `${hwKey.toUpperCase()} 闲卡计入研发%`, color: '#b85d19', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned ? m.hardware[hwKey].owned.fixedPoolRdReclassGmPct : null) },
-          { name: isEn ? `${hwKey.toUpperCase()} Rental%` : `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
-        ];
-      } else {
-        const ownLabel = poolMode === 'fixed'
-          ? (isEn ? `${hwKey.toUpperCase()} With Night Idle (36.7%)` : `${hwKey.toUpperCase()} 含夜间空转(36.7%)`)
+      const ownLabel = poolMode === 'fixed'
+        ? (isEn ? `${hwKey.toUpperCase()} Owned · Night Idle (36.7%)` : `${hwKey.toUpperCase()} 自建·含夜间空转(36.7%)`)
+        : (poolMode === 'reclass'
+          ? (isEn ? `${hwKey.toUpperCase()} Owned · Idle to R&D` : `${hwKey.toUpperCase()} 自建·闲卡计入研发`)
           : (poolMode === 'agentic'
-            ? (isEn ? `${hwKey.toUpperCase()} Overnight Agents (60%)` : `${hwKey.toUpperCase()} 夜间跑Agent(60%)`)
-            : `${hwKey.toUpperCase()} 自建毛利%`);
-        series = [
-          { name: ownLabel, color: '#1b5e3f', values: models.map(m => { const own = m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned; return own ? pickOwnedVal(own).val : null; }) },
-          { name: `${hwKey.toUpperCase()} 租卡毛利%`, color: '#9e2a2b', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
-        ];
-      }
+            ? (isEn ? `${hwKey.toUpperCase()} Owned · Overnight Agents (60%)` : `${hwKey.toUpperCase()} 自建·夜间跑Agent(60%)`)
+            : (isEn ? `${hwKey.toUpperCase()} Owned GM%` : `${hwKey.toUpperCase()} 买卡自建毛利%`)));
+      const series = [
+        { name: ownLabel, color: '#1b5e3f', values: models.map(m => { const own = m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned; return own ? pickOwnedVal(own).val : null; }) },
+        { name: isEn ? `${hwKey.toUpperCase()} On-Demand Rental GM%` : `${hwKey.toUpperCase()} 按需租卡毛利%`, color: '#b85d19', values: models.map(m => m.hardware && m.hardware[hwKey] && m.hardware[hwKey].rental ? m.hardware[hwKey].rental[gmField] : null) },
+      ];
       if (STATE.c2ShowGb300) {
         series.push({
           name: 'GB300 估算自建毛利%',
@@ -3211,9 +3204,16 @@
           values: models.map(m => { const own = m.hardware && m.hardware.gb300 && m.hardware.gb300.owned; return own ? pickOwnedVal(own).val : null; }),
         });
       }
+      const poolYLabel = poolMode === 'elastic'
+        ? (isEn ? `${STATE.c2Util}% Standard Util` : `常规 ${STATE.c2Util}% 利用率`)
+        : (poolMode === 'fixed'
+          ? (isEn ? '36.7% With Night Idle' : '含夜间空转 36.7%')
+          : (poolMode === 'reclass'
+            ? (isEn ? 'Idle Shifted to R&D' : '闲卡计入研发账面')
+            : (isEn ? '60% Overnight Agents' : '夜间跑Agent 60%')));
       C.renderGroupedBarChart(chartEl, {
         groups, series,
-        yTitle: `纵轴：推理毛利率 (% · ${hwKey.toUpperCase()} · ${poolMode === 'elastic' ? `${STATE.c2Util}%利用率假设` : poolMode})`,
+        yTitle: isEn ? `Y-Axis: Inference GM (% · ${hwKey.toUpperCase()} · ${poolYLabel})` : `纵轴：推理毛利率 (% · ${hwKey.toUpperCase()} · ${poolYLabel})`,
         ratioFormula: '口径：(API含缓存收入 − 推理算力成本) ÷ API收入',
         meta: { freq: '周榜实测吞吐', kind: '推算' },
         suffix: '%', decimals: 1,
