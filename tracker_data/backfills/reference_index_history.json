@@ -1,6 +1,6 @@
 {
-  "fetchedAt": "2026-12-26T05:39:47Z",
-  "refreshStatus": "fresh",
+  "fetchedAt": "2026-12-27T05:29:47Z",
+  "refreshStatus": "partial",
   "publishable": true,
   "datasets": {
     "ornnOcpi": [
@@ -7563,6 +7563,41 @@
         "indexValue": 0.66,
         "unit": "USD/GPU-hr",
         "basis": "transaction_index"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "A100 SXM4",
+        "indexValue": 0.94,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "B200",
+        "indexValue": 7.78,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "H100 SXM",
+        "indexValue": 2.65,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "H200",
+        "indexValue": 4.57,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "RTX 5090",
+        "indexValue": 0.65,
+        "unit": "USD/GPU-hr",
+        "basis": "transaction_index"
       }
     ],
     "ornnOtpi": [
@@ -11273,6 +11308,34 @@
         "date": "2026-12-24",
         "series": "openai",
         "indexValue": 0.889662,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "anthropic",
+        "indexValue": 0.880601,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "deepseek",
+        "indexValue": 0.018676,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "google",
+        "indexValue": 0.65509,
+        "unit": "USD/Mtok",
+        "basis": "realized_token_price"
+      },
+      {
+        "date": "2026-12-25",
+        "series": "openai",
+        "indexValue": 0.426189,
         "unit": "USD/Mtok",
         "basis": "realized_token_price"
       }
@@ -32846,30 +32909,34 @@
   "sources": {
     "ornn_ocpi": {
       "url": "https://index.ornn.com/api/gpu/*/index-history",
-      "fetchedAt": "2026-12-26T05:39:47Z",
-      "sha256": "sha256:f7c2323c0ef26b87c07a46de6ace500aeac3d78495c5ed9b99fe605b7b850a18",
-      "snapshotPath": "tracker_snapshots/market_facts/20261226t053947z-refidx-ornn_ocpi.json",
+      "fetchedAt": "2026-12-27T05:29:47Z",
+      "sha256": "sha256:0903417dc20efeb883bf89fbc24113f10f57ce6b854f51372725fe148669824e",
+      "snapshotPath": "tracker_snapshots/market_facts/20261227t052947z-refidx-ornn_ocpi.json",
       "license": "Ornn free reference tier (public-3mo/index-history); attribution required",
       "status": "fresh"
     },
     "ornn_otpi": {
       "url": "https://index.ornn.com/api/otpi/*/index-history",
-      "fetchedAt": "2026-12-26T05:39:47Z",
-      "sha256": "sha256:73f253f46180d4756b2442baa541e186b3ab72e1f91fe4d2c47bff3e67bf7531",
-      "snapshotPath": "tracker_snapshots/market_facts/20261226t053947z-refidx-ornn_otpi.json",
+      "fetchedAt": "2026-12-27T05:29:47Z",
+      "sha256": "sha256:cd549145f01a6e678105ca9b7593db71d1f8f59eac92adeb880435dfb4cf1f76",
+      "snapshotPath": "tracker_snapshots/market_facts/20261227t052947z-refidx-ornn_otpi.json",
       "license": "Ornn free reference tier (public-3mo/index-history); attribution required",
       "status": "fresh"
     },
     "semianalysis_public": {
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "fetchedAt": "2026-12-26T05:39:47Z",
-      "sha256": "sha256:9a5dd1388800bf7dfc33dae0fc8620e4d997cdb7fb0758f91d68805bdecf1f88",
-      "snapshotPath": "tracker_snapshots/market_facts/20261226t053947z-refidx-semianalysis_public.json",
-      "license": "SemiAnalysis public GPU pricing index page; attribution required",
-      "status": "fresh"
+      "fetchedAt": "2026-12-27T05:29:47Z",
+      "status": "failed",
+      "message": "HTTP Error 502: Bad Gateway"
     }
   },
-  "quality": [],
+  "quality": [
+    {
+      "source": "semianalysis_public",
+      "status": "failed",
+      "message": "HTTP Error 502: Bad Gateway"
+    }
+  ],
   "notes": [
     "Ornn 免费层为滚动窗口（GPU 3mo/lab 1mo），必须每日快照累积，缺口无法回填。",
     "本层为成交型/调查型外部基准，用于交叉验证自采报价层，不进入主图。"
