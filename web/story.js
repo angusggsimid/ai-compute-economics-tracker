@@ -52,7 +52,7 @@
     const n = num(pct, null);
     if (n == null) return '—';
     const isEn = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
-    if (isEn) return `$${(Math.abs(n) / 100).toFixed(2)}`;
+    if (isEn || Math.abs(n) >= 100) return `$${(Math.abs(n) / 100).toFixed(2)}`;
     const fen = Math.round(Math.abs(n));
     const mao = Math.floor(fen / 10);
     const rem = fen % 10;
@@ -222,31 +222,41 @@
     const b1Cards = (lineB.b1PricingDesk && lineB.b1PricingDesk.cards) || {};
     const h100Desk = b1Cards.H100 || {};
     const b200Desk = b1Cards.B200 || {};
+    const b300Desk = b1Cards.B300 || {};
 
     const b200Series = (b200.series || []).filter(r => r && r.date);
-    const ornnPts = b200Series.filter(r => {
-      const v = num(r.ornnUsdHr, null);
-      return v != null && v > 0;
-    });
+    const h100Series = (h100.series || []).filter(r => r && r.date);
+    const b300Series = (b300Desk.series || [])
+      .filter(r => r && r.date && num(r.value, null) != null)
+      .map(r => ({ date: r.date, tier1UsdHr: Number(r.value), ornnUsdHr: null, semiUsdHr: null }));
+
+    const computePeak = series => {
+      const pts = series.filter(r => {
+        const v = num(r.ornnUsdHr, null);
+        return v != null && v > 0;
+      });
+      let peak = null;
+      for (const p of pts) {
+        if (!peak || Number(p.ornnUsdHr) > Number(peak.ornnUsdHr)) peak = p;
+      }
+      const last = pts.length ? pts[pts.length - 1] : null;
+      const drop = (peak && last && Number(peak.ornnUsdHr) > 0)
+        ? ((Number(last.ornnUsdHr) / Number(peak.ornnUsdHr)) - 1) * 100
+        : null;
+      return { peak, last, drop };
+    };
+
+    const { peak: peakOrnnPt, last: lastOrnnPt, drop: ornnDropPct } = computePeak(b200Series);
+    const { peak: h100PeakOrnnPt, last: h100LastOrnnPt, drop: h100OrnnDropPct } = computePeak(h100Series);
     const tier1Pts = b200Series.filter(r => {
       const v = num(r.tier1UsdHr, null);
       return v != null && v > 0;
     });
-
-    let peakOrnnPt = null;
-    for (const p of ornnPts) {
-      if (!peakOrnnPt || Number(p.ornnUsdHr) > Number(peakOrnnPt.ornnUsdHr)) peakOrnnPt = p;
-    }
-    const lastOrnnPt = ornnPts.length ? ornnPts[ornnPts.length - 1] : null;
     const lastTier1Pt = tier1Pts.length ? tier1Pts[tier1Pts.length - 1] : null;
     const tier1AtPeakPt = peakOrnnPt ? b200Series.find(r => {
       const v = num(r.tier1UsdHr, null);
       return r.date === peakOrnnPt.date && v != null && v > 0;
     }) : null;
-
-    const ornnDropPct = (peakOrnnPt && lastOrnnPt && Number(peakOrnnPt.ornnUsdHr) > 0)
-      ? ((Number(lastOrnnPt.ornnUsdHr) / Number(peakOrnnPt.ornnUsdHr)) - 1) * 100
-      : null;
     const tier1SincePeakPct = (tier1AtPeakPt && lastTier1Pt && Number(tier1AtPeakPt.tier1UsdHr) > 0)
       ? ((Number(lastTier1Pt.tier1UsdHr) / Number(tier1AtPeakPt.tier1UsdHr)) - 1) * 100
       : null;
@@ -257,14 +267,20 @@
     );
     const h100SpotDisc = num(h100Desk.spot && h100Desk.spot.discount7dMedianPct, null);
     const b200SpotDisc = num(b200Desk.spot && b200Desk.spot.discount7dMedianPct, null);
+    const b300SpotDisc = num(b300Desk.spot && b300Desk.spot.discount7dMedianPct, null);
 
     return {
       b200,
       b200Series,
+      h100Series,
+      b300Series,
       peakOrnnPt,
       lastOrnnPt,
       lastTier1Pt,
       ornnDropPct,
+      h100PeakOrnnPt,
+      h100LastOrnnPt,
+      h100OrnnDropPct,
       tier1SincePeakPct,
       b200LatestTier1: num(b200.latestTier1UsdHr, num(b200Desk.median, null)),
       b200LatestOrnn: num(b200.latestOrnnUsdHr, lastOrnnPt ? num(lastOrnnPt.ornnUsdHr, null) : null),
@@ -277,6 +293,9 @@
       h100ShadowPct: num(h100.latestShadowBasisPct, null),
       h100Contract1y,
       h100SpotDisc,
+      b300LatestTier1: num(b300Desk.median, null),
+      b300Change30dPct: num(b300Desk.change30dPct, null),
+      b300SpotDisc,
       b200Payback: b200Desk.payback || null,
     };
   }
@@ -432,8 +451,8 @@
   }
 
   function buildAppProfitMiniSvg(app) {
-    const own = num(app.ownedMedPct, 43.2);
-    const rent = num(app.rentalMedPct, -50.6);
+    const own = num(app.b200OwnedMedPct, num(app.ownedMedPct, 43.2));
+    const rent = num(app.b200RentalMedPct, num(app.rentalMedPct, -50.6));
     const zeroX = 56;
     const maxAbs = Math.max(90, Math.abs(own), Math.abs(rent));
     const ownW = Math.min(50, Math.max(4, (Math.abs(own) / maxAbs) * 50));
@@ -684,12 +703,14 @@
     const b200Drop = rent.ornnDropPct != null ? fmtSigned(rent.ornnDropPct, 0) : '—';
     const b200List = rent.tier1SincePeakPct != null ? fmtSigned(rent.tier1SincePeakPct, 0) : '—';
 
-    const ownMao = fmtMao(app.ownedMedPct);
-    const rentMao = fmtMao(app.rentalMedPct);
-    const ownIsPos = app.ownedMedPct == null || Number(app.ownedMedPct) >= 0;
-    const rentIsPos = app.rentalMedPct != null && Number(app.rentalMedPct) >= 0;
-    const heroRentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
-    const heroRentPosCnt = heroRentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
+    const heroOwnPct = app.b200OwnedMedPct != null ? app.b200OwnedMedPct : app.ownedMedPct;
+    const heroRentPct = app.b200RentalMedPct != null ? app.b200RentalMedPct : app.rentalMedPct;
+    const ownMao = fmtMao(heroOwnPct);
+    const rentMao = fmtMao(heroRentPct);
+    const ownIsPos = heroOwnPct == null || Number(heroOwnPct) >= 0;
+    const rentIsPos = heroRentPct != null && Number(heroRentPct) >= 0;
+    const heroRentModels = app.models.filter(m => m && m.hardware && m.hardware.b200 && m.hardware.b200.rental && num(m.hardware.b200.rental.gm60Pct, null) != null);
+    const heroRentPosCnt = heroRentModels.filter(m => Number(m.hardware.b200.rental.gm60Pct) > 0).length;
     const heroRentTotCnt = heroRentModels.length;
     const allRentPos = heroRentTotCnt > 0 && heroRentPosCnt === heroRentTotCnt;
     const appStageTag = en
@@ -699,11 +720,11 @@
     const appStageFigCls = rentIsPos ? (allRentPos ? 'pos' : 'warn') : 'neg';
     const appStageSub = en
       ? (rentIsPos
-        ? (heroRentTotCnt ? `Per $1 rev · ${heroRentPosCnt}/${heroRentTotCnt} models profitable` : 'Per $1 rev · Rental median positive')
-        : 'Per $1 rev · Margins trapped in infra')
+        ? (heroRentTotCnt ? `B200 per $1 rev · ${heroRentPosCnt}/${heroRentTotCnt} models profitable` : 'B200 per $1 rev · Rental median positive')
+        : 'B200 per $1 rev · Margins trapped in infra')
       : (rentIsPos
-        ? (heroRentTotCnt ? `每卖 $1 Token 盈亏 · ${heroRentPosCnt}/${heroRentTotCnt} 款头部模型租卡盈利` : '每卖 $1 Token 盈亏 · 租卡中位已翻正')
-        : '每卖 $1 Token 盈亏 · 利润仍卡在算力泵站');
+        ? (heroRentTotCnt ? `B200 每卖 $1 盈亏 · ${heroRentPosCnt}/${heroRentTotCnt} 款头部模型盈利` : 'B200 每卖 $1 盈亏 · 租卡中位已翻正')
+        : 'B200 每卖 $1 盈亏 · 利润仍卡在算力泵站');
 
     const stages = [
       {
@@ -771,7 +792,7 @@
           : `自建${ownIsPos ? '赚' : '亏'}${ownMao} / 租卡${rentIsPos ? '赚' : '亏'}${rentMao}`,
         figClass: appStageFigCls,
         sub: appStageSub,
-        tip: `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与 HGX B300 60% 利用率假设：自建毛利中位 ${fmtSigned(app.ownedMedPct, 1)}，按需租卡中位 ${fmtSigned(app.rentalMedPct, 1)}（不含未公开私营应用收入）。`,
+        tip: `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与主力 HGX B200 60% 利用率假设（与 Scene 04/05 同口径）：自建毛利中位 ${fmtSigned(heroOwnPct, 1)}，按需租卡中位 ${fmtSigned(heroRentPct, 1)}（不含未公开私营应用收入）。`,
       },
     ];
 
@@ -939,28 +960,48 @@
     const s3B200Shadow = rent.b200ShadowPct != null ? fmtSigned(rent.b200ShadowPct, 1) : '—';
     const s3H100Spot = rent.h100SpotDisc != null ? fmtSigned(rent.h100SpotDisc, 1) : '—';
     const s3B200Spot = rent.b200SpotDisc != null ? fmtSigned(rent.b200SpotDisc, 1) : '—';
+    const s3B300Spot = rent.b300SpotDisc != null ? fmtSigned(rent.b300SpotDisc, 1) : '—';
 
     const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
-    // Prepare Scene 4 strings (100% live from store)
-    const s4OwnMao = fmtMao(app.ownedMedPct);
-    const s4RentMao = fmtMao(app.rentalMedPct);
-    const s4OwnIsPos = app.ownedMedPct == null || Number(app.ownedMedPct) >= 0;
-    const s4RentIsPos = app.rentalMedPct != null && Number(app.rentalMedPct) >= 0;
-    const s4RentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
-    const s4RentPosCnt = s4RentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
-    const s4RentTotCnt = s4RentModels.length;
-    const s4RentNegCnt = Math.max(0, s4RentTotCnt - s4RentPosCnt);
-    const s4AnchorHtml = en
-      ? (s4RentIsPos
-        ? (s4RentNegCnt > 0
-          ? `Per $1 of token revenue, <strong>owned B300 GPUs ${s4OwnIsPos ? 'earn' : 'lose'} a median <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong> while <strong>on-demand rental has turned positive at <span class="num-hi warn">${esc(s4RentMao)}</span></strong> (${s4RentPosCnt}/${s4RentTotCnt} top models profitable; ${s4RentNegCnt} low-cost models still negative) — <strong>shifting from broad losses to bifurcation, with owned infrastructure keeping a wide cost moat.</strong>`
-          : `Per $1 of token revenue, <strong>owned B300 GPUs ${s4OwnIsPos ? 'earn' : 'lose'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? ` (${s4RentPosCnt}/${s4RentTotCnt} top models profitable)` : ''} — <strong>rental inference has crossed breakeven.</strong>`)
-        : `Per $1 of token revenue, <strong>owned B300 GPUs ${s4OwnIsPos ? 'earn' : 'lose'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? ` (only ${s4RentPosCnt}/${s4RentTotCnt} top models profitable)` : ''} — <strong>excess margins remain trapped in compute infrastructure.</strong>`)
-      : (s4RentIsPos
-        ? (s4RentNegCnt > 0
-          ? `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(s4RentMao)}</span></strong>（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利，仍有 ${s4RentNegCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
-          : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡全部盈利）` : ''}——<strong>按需租卡推理已跨过盈亏平衡线，价值开始向应用层传导。</strong>`)
-        : `每卖 1 美元 Token，<strong>买卡自建中位${s4OwnIsPos ? '赚' : '亏'} <span class="num-hi ${s4OwnIsPos ? 'pos' : 'neg'}">${esc(s4OwnMao)}</span></strong>、<strong>按需租卡却倒亏 <span class="num-hi neg">${esc(s4RentMao)}</span></strong>${s4RentTotCnt ? `（仅 ${s4RentPosCnt}/${s4RentTotCnt} 款头部模型租卡盈利）` : ''}——<strong>现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。</strong>`);
+    // Prepare Scene 4 dynamic anchor & note helper (default B200, switchable to B300 / H100)
+    const buildS4SummaryFor = (hwKey, curEn) => {
+      const gpuName = hwKey.toUpperCase();
+      const rows = app.models.filter(m => m && m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned && m.hardware[hwKey].rental && num(m.hardware[hwKey].rental.gm60Pct, null) != null);
+      const ownVals = rows.map(m => Number(m.hardware[hwKey].owned.gm60Pct));
+      const rentVals = rows.map(m => Number(m.hardware[hwKey].rental.gm60Pct));
+      const ownMed = hwKey === 'b200' ? num(app.b200OwnedMedPct, medianOf(ownVals))
+        : (hwKey === 'b300' ? num(app.ownedMedPct, medianOf(ownVals)) : medianOf(ownVals));
+      const rentMed = hwKey === 'b200' ? num(app.b200RentalMedPct, medianOf(rentVals))
+        : (hwKey === 'b300' ? num(app.rentalMedPct, medianOf(rentVals)) : medianOf(rentVals));
+      const ownMaoStr = fmtMao(ownMed);
+      const rentMaoStr = fmtMao(rentMed);
+      const ownPos = ownMed == null || Number(ownMed) >= 0;
+      const rentPos = rentMed != null && Number(rentMed) >= 0;
+      const posCnt = rentVals.filter(v => v > 0).length;
+      const totCnt = rentVals.length;
+      const negCnt = Math.max(0, totCnt - posCnt);
+      const anchorHtml = curEn
+        ? (rentPos
+          ? (negCnt > 0
+            ? `On <strong>HGX ${gpuName}</strong> (60% util), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} a median <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental earns <span class="num-hi warn">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable; ${negCnt} still negative) — <strong>shifting from broad losses to bifurcation, with owned clusters keeping a wide cost moat.</strong>`
+            : `On <strong>HGX ${gpuName}</strong> (60% util), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable).`)
+          : `On <strong>HGX ${gpuName}</strong> (60% util), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable) — <strong>${hwKey === 'h100' ? 'prior-gen H100 frontier inference is deeply unprofitable, cannibalized by Blackwell.' : 'excess margins remain trapped in compute infrastructure.'}</strong>`)
+        : (rentPos
+          ? (negCnt > 0
+            ? `按主力 <strong>HGX ${gpuName}</strong>（60% 利用率）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡盈利，仍有 ${negCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
+            : `按 <strong>HGX ${gpuName}</strong>（60% 利用率）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡全部盈利）。`)
+          : `按 <strong>HGX ${gpuName}</strong>（60% 利用率）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡倒亏 <span class="num-hi neg">${esc(rentMaoStr)}</span></strong>（仅 ${posCnt}/${totCnt} 款头部模型租卡盈利）——<strong>${hwKey === 'h100' ? '上代 H100 前沿推理已深度亏损，正在被 Blackwell 新代算力蚕食。' : '现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。'}</strong>`);
+      const omitNote = totCnt < app.models.length
+        ? (curEn ? ` (${totCnt}/${app.models.length} top open models have ${gpuName} benchmarks)` : `（${totCnt}/${app.models.length} 款热榜开源模型具备 ${gpuName} 实测吞吐）`)
+        : '';
+      const noteHtml = curEn
+        ? `<strong>Scope & Disclosure Boundary:</strong> Modeled on top open models (HGX ${gpuName} · <abbr class="term" data-tip="60% steady-state billable utilization; 36-month straight-line hardware depreciation.">60% util assumption</abbr>${esc(omitNote)}): owned median ${esc(fmtSigned(ownMed, 1))}, on-demand rental median ${esc(fmtSigned(rentMed, 1))} (using Tier-1 public list rent &amp; OpenRouter public API list prices). OpenRouter reflects public routing only; private AI apps &amp; enterprise SaaS are excluded.`
+        : `<strong>口径与披露边界：</strong>按头部开源模型（HGX ${gpuName} · <abbr class="term" data-tip="[假设] 60% 稳态有效计费利用率，与 Scene 05 默认及 B1 60% 档一致；36 个月硬件直线折旧">60% 利用率假设</abbr>${esc(omitNote)}）测算，自建中位 ${esc(fmtSigned(ownMed, 1))}、按需租卡中位 ${esc(fmtSigned(rentMed, 1))}（租金与 API 均采用公开挂牌价，不含未公开大单协议折扣）。OpenRouter 仅反映公开路由流量，不等同于所有私营应用产品盈利水平。`;
+      return { anchorHtml, noteHtml, ownMed, rentMed };
+    };
+    const initS4Summary = buildS4SummaryFor('b200', en);
+    const s4AnchorHtml = initS4Summary.anchorHtml;
+    const s4NoteHtml = initS4Summary.noteHtml;
     const s1AnchorHtml = en
       ? `Over the past ${demand.spanMonths} months, public-router <abbr class="term" data-tip="Traffic proxy: weekly input+output tokens routed via OpenRouter (Trillion Tokens), measuring physical compute usage rather than USD spend.">token volume</abbr> jumped <span class="num-hi pos">${esc(s1Mult)}×</span> (<span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span> over the last 4W) alongside accelerating Big-4 cloud growth — <strong>real end-user compute demand, not idle capacity.</strong>`
       : `${esc(demand.spanLabel)}公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong>`;
@@ -985,9 +1026,6 @@
     const s3NoteHtml = en
       ? `<strong>Single-Source Caveat:</strong> Large-deal pricing currently relies solely on Ornn (&lt;1Y sample); pullbacks may reflect either marginal softening or mix shifts — monitor whether Tier-1 list prices confirm.`
       : `<strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。`;
-    const s4NoteHtml = en
-      ? `<strong>Scope & Disclosure Boundary:</strong> Modeled on top open models (HGX B300 · <abbr class="term" data-tip="60% steady-state billable utilization accounting for peak/off-peak troughs; 36-month straight-line hardware depreciation.">60% util assumption</abbr>): owned median ${esc(fmtSigned(app.ownedMedPct, 1))}, on-demand rental median ${esc(fmtSigned(app.rentalMedPct, 1))}. OpenRouter reflects public API routing only; private AI-native apps and unsegmented enterprise SaaS revenues are not disclosed in filings.`
-      : `<strong>口径与披露边界：</strong>按头部开源模型（HGX B300 · <abbr class="term" data-tip="[假设] 60% 稳态有效计费利用率，反映商业推理集群含波峰谷的平均开机水平；36 个月硬件直线折旧">60% 利用率假设</abbr>）测算，自建中位 ${esc(fmtSigned(app.ownedMedPct, 1))}、按需租卡中位 ${esc(fmtSigned(app.rentalMedPct, 1))}。OpenRouter 仅反映公开 API 调用流量；大量私营 AI 原生应用与企业级 SaaS 收入在公开财报中未单列，「租卡推理亏损」衡量的是独立 API 路由的边际算力挤压，不等同于所有应用层产品无商业价值。`;
     const freeVol = num(app.freeTier && app.freeTier.volSharePct, 0);
     const cheapVol = num(app.cheapTier.volSharePct, 0);
     const midVol = num(app.midTier.volSharePct, 0);
@@ -1114,10 +1152,30 @@
             <span class="story-anchor-tag">白话翻译</span>
             <span>${s3AnchorHtml}</span>
           </div>
+          <div class="story-fp-bar">
+            <span class="story-fp-label">${en ? 'Inspect GPU Generation:' : '切换算力卡型走势：'}</span>
+            <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 3 GPU Vintage Toggle' : 'Scene 3 算力卡型切换'}" data-s3-gpu-toggle>
+              <button type="button" class="story-fp-btn active" data-s3-gpu="B200">${en ? 'B200 (Flagship)' : 'B200（主力旗舰）'}</button>
+              <button type="button" class="story-fp-btn" data-s3-gpu="H100">${en ? 'H100 (Prior Gen)' : 'H100（上代主力）'}</button>
+              <button type="button" class="story-fp-btn" data-s3-gpu="B300">${en ? 'B300 (Newest)' : 'B300（最新一代）'}</button>
+            </div>
+          </div>
           <div class="story-rent-split">
             <div class="story-chart-box tall" data-story-chart="scene3-b200"></div>
-            <aside class="story-gen-panel" aria-label="H100 与 B200 分代对照">
-              <div class="story-gen-block">
+            <aside class="story-gen-panel" aria-label="B200、H100 与 B300 分代对照">
+              <div class="story-gen-block is-clickable is-active" data-s3-card="B200" role="button" tabindex="0">
+                <div class="story-gen-title">
+                  <span class="story-gen-name">B200 · 当代旗舰</span>
+                  <span class="stance-state-pill tone-watch">成交先行回落</span>
+                </div>
+                <div class="story-kv-list">
+                  <div class="story-kv-row"><span class="story-kv-k">Tier-1 按需挂牌中位</span><span class="story-kv-v">${esc(fmt(rent.b200LatestTier1, 2, '$', '/hr'))}</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">Ornn 真实成交价</span><span class="story-kv-v neg">$${esc(s3CurOrnn)}/hr (较挂牌 ${esc(s3B200Shadow)})</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">SemiAnalysis 综合价</span><span class="story-kv-v">${esc(fmt(rent.b200LatestSemi, 2, '$', '/hr'))}</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">同云竞价 (Spot) 7日折价</span><span class="story-kv-v neg">${esc(s3B200Spot)}</span></div>
+                </div>
+              </div>
+              <div class="story-gen-block is-clickable" data-s3-card="H100" role="button" tabindex="0">
                 <div class="story-gen-title">
                   <span class="story-gen-name">H100 · 上代主力</span>
                   <span class="stance-state-pill tone-tight">已全面泄压</span>
@@ -1129,16 +1187,16 @@
                   <div class="story-kv-row"><span class="story-kv-k">同云竞价 (Spot) 7日折价</span><span class="story-kv-v neg">${esc(s3H100Spot)}</span></div>
                 </div>
               </div>
-              <div class="story-gen-block">
+              <div class="story-gen-block is-clickable" data-s3-card="B300" role="button" tabindex="0">
                 <div class="story-gen-title">
-                  <span class="story-gen-name">B200 · 当代旗舰</span>
-                  <span class="stance-state-pill tone-watch">成交先行回落</span>
+                  <span class="story-gen-name">B300 · 最新一代</span>
+                  <span class="stance-state-pill tone-positive">${rent.b300Change30dPct != null ? `30日 ${fmtSigned(rent.b300Change30dPct, 1)}` : '新代爬坡'}</span>
                 </div>
                 <div class="story-kv-list">
-                  <div class="story-kv-row"><span class="story-kv-k">Tier-1 按需挂牌中位</span><span class="story-kv-v">${esc(fmt(rent.b200LatestTier1, 2, '$', '/hr'))}</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">Ornn 真实成交价</span><span class="story-kv-v neg">$${esc(s3CurOrnn)}/hr (较挂牌 ${esc(s3B200Shadow)})</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">SemiAnalysis 综合价</span><span class="story-kv-v">${esc(fmt(rent.b200LatestSemi, 2, '$', '/hr'))}</span></div>
-                  <div class="story-kv-row"><span class="story-kv-k">同云竞价 (Spot) 7日折价</span><span class="story-kv-v neg">${esc(s3B200Spot)}</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">Tier-1 按需挂牌中位</span><span class="story-kv-v">${esc(fmt(rent.b300LatestTier1, 2, '$', '/hr'))}</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">Ornn 真实成交价</span><span class="story-kv-v muted">暂未发布</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">SemiAnalysis 综合价</span><span class="story-kv-v muted">暂未发布</span></div>
+                  <div class="story-kv-row"><span class="story-kv-k">同云竞价 (Spot) 7日折价</span><span class="story-kv-v neg">${esc(s3B300Spot)}</span></div>
                 </div>
               </div>
             </aside>
@@ -1159,15 +1217,25 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>${s4AnchorHtml}</span>
+            <span data-s4-anchor>${s4AnchorHtml}</span>
           </div>
           <div class="story-fp-bar">
-            <span class="story-fp-label">${en ? 'How Owned-GPU Costs Are Counted:' : '自建机房成本怎么算：'}</span>
-            <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 4 Owned-Cluster Cost Basis Toggle' : 'Scene 4 自建机房成本口径切换'}" data-s4-fp-toggle>
-              <button type="button" class="story-fp-btn active" data-fp-mode="elastic" data-tip="${en ? 'Standard assumption: 60% average daily utilization for both owned and rented GPUs.' : '常规假设：不区分白天和半夜，按全天平均 60% 利用率对比买卡自建与按需租卡。'}">${en ? 'Standard (60% Util)' : '常规假设（全天60%）'}</button>
-              <button type="button" class="story-fp-btn" data-fp-mode="fixed_full" data-tip="${en ? 'Owned GPUs depreciate 24/7: 8h daytime at 80% + 16h night/off-peak at 15% = 36.7% daily average utilization, with all idle cost charged to inference.' : '买断的卡 24 小时都在折旧耗电：按白天 8 小时 80% + 夜间 16 小时 15% 算，全天平均利用率只有 36.7%，夜间空转成本全部计入推理。'}">${en ? 'With Night Idle (36.7%)' : '含夜间空转（日均36.7%）'}</button>
-              <button type="button" class="story-fp-btn" data-fp-mode="rd_reclass" data-tip="${en ? 'Accounting shift: 80% of overnight idle GPU depreciation is moved from Inference COGS to R&D expense, inflating reported inference margin without reducing total company spend.' : '财报做账口径：把夜间 80% 的空转折旧从「推理成本」挪到「研发费用」，公司总花销没少，但推理账面毛利率会被人为抬高。'}">${en ? 'Idle Shifted to R&D' : '闲卡计入研发（账面毛利）'}</button>
-              <button type="button" class="story-fp-btn" data-fp-mode="agentic_24x7" data-tip="${en ? 'Autonomous 24×7 AI agents lift overnight 16h utilization from 15% to 50%, bringing the 24h average back to 60% through real billable traffic.' : '后台自动运行的 AI Agent 不受人类作息限制，把夜间 16 小时利用率从 15% 拉高到 50%，使全天平均利用率回到 60%。'}">${en ? 'Overnight Agents (60%)' : '夜间跑Agent（日均60%）'}</button>
+            <div class="story-fp-group">
+              <span class="story-fp-label">${en ? 'GPU:' : '算力卡型：'}</span>
+              <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 4 GPU Vintage Toggle' : 'Scene 4 算力卡型切换'}" data-s4-gpu-toggle>
+                <button type="button" class="story-fp-btn active" data-s4-gpu="b200">B200</button>
+                <button type="button" class="story-fp-btn" data-s4-gpu="b300">B300</button>
+                <button type="button" class="story-fp-btn" data-s4-gpu="h100">H100</button>
+              </div>
+            </div>
+            <div class="story-fp-group">
+              <span class="story-fp-label">${en ? 'Owned-GPU Cost Basis:' : '自建机房成本怎么算：'}</span>
+              <div class="story-fp-toggle" role="group" aria-label="${en ? 'Scene 4 Owned-Cluster Cost Basis Toggle' : 'Scene 4 自建机房成本口径切换'}" data-s4-fp-toggle>
+                <button type="button" class="story-fp-btn active" data-fp-mode="elastic" data-tip="${en ? 'Standard assumption: 60% average daily utilization for both owned and rented GPUs.' : '常规假设：不区分白天和半夜，按全天平均 60% 利用率对比买卡自建与按需租卡。'}">${en ? 'Standard (60%)' : '常规假设（全天60%）'}</button>
+                <button type="button" class="story-fp-btn" data-fp-mode="fixed_full" data-tip="${en ? 'Owned GPUs depreciate 24/7: 8h daytime at 80% + 16h night/off-peak at 15% = 36.7% daily average utilization, with all idle cost charged to inference.' : '买断的卡 24 小时都在折旧耗电：按白天 8 小时 80% + 夜间 16 小时 15% 算，全天平均利用率只有 36.7%，夜间空转成本全部计入推理。'}">${en ? 'With Night Idle (36.7%)' : '含夜间空转（日均36.7%）'}</button>
+                <button type="button" class="story-fp-btn" data-fp-mode="rd_reclass" data-tip="${en ? 'Accounting shift: 80% of overnight idle GPU depreciation is moved from Inference COGS to R&D expense, inflating reported inference margin without reducing total company spend.' : '财报做账口径：把夜间 80% 的空转折旧从「推理成本」挪到「研发费用」，公司总花销没少，但推理账面毛利率会被人为抬高。'}">${en ? 'Idle Shifted to R&D' : '闲卡计入研发（账面毛利）'}</button>
+                <button type="button" class="story-fp-btn" data-fp-mode="agentic_24x7" data-tip="${en ? 'Autonomous 24×7 AI agents lift overnight 16h utilization from 15% to 50%, bringing the 24h average back to 60% through real billable traffic.' : '后台自动运行的 AI Agent 不受人类作息限制，把夜间 16 小时利用率从 15% 拉高到 50%，使全天平均利用率回到 60%。'}">${en ? 'Overnight Agents (60%)' : '夜间跑Agent（日均60%）'}</button>
+              </div>
             </div>
           </div>
           <div class="story-chart-box ledger" data-story-chart="scene4-ledger"></div>
@@ -1208,7 +1276,7 @@
               </div>
             </div>
           </div>
-          <div class="story-method-note">
+          <div class="story-method-note" data-s4-method-note>
             ${s4NoteHtml}
           </div>
         </article>
@@ -1392,46 +1460,92 @@
       });
     }
 
-    // ── Mount Scene 3 Chart: B200 Tier-1 Listed vs Ornn Real-Deal ($/hr) ──
+    // ── Mount Scene 3 Chart: B200 / H100 / B300 Interactive Rent Valve ($/hr) ──
     const s3El = container.querySelector('[data-story-chart="scene3-b200"]');
+    const s3GpuBtns = container.querySelectorAll('[data-s3-gpu-toggle] [data-s3-gpu]');
+    const s3Cards = container.querySelectorAll('[data-s3-card]');
     if (s3El && C && typeof C.renderLineChart === 'function') {
-      const rows = rent.b200Series;
-      const callouts = [];
-      if (rent.peakOrnnPt && rent.lastOrnnPt && rent.ornnDropPct != null) {
-        callouts.push({
-          type: 'span',
-          fromDate: rent.peakOrnnPt.date,
-          fromValue: Number(rent.peakOrnnPt.ornnUsdHr),
-          toDate: rent.lastOrnnPt.date,
-          toValue: Number(rent.lastOrnnPt.ornnUsdHr),
-          text: `${s3PeakDate} 峰值 $${s3PeakVal} → 现 $${s3CurOrnn} (${s3OrnnDrop})`,
-          color: '#9e2a2b',
+      const renderScene3Gpu = gpu => {
+        const curEn = isEnLang();
+        s3GpuBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-s3-gpu') === gpu));
+        s3Cards.forEach(c => c.classList.toggle('is-active', c.getAttribute('data-s3-card') === gpu));
+
+        const rows = gpu === 'H100' ? rent.h100Series : (gpu === 'B300' ? rent.b300Series : rent.b200Series);
+        const series = [
+          {
+            name: curEn ? `${gpu} Tier-1 Public List ($/hr)` : `${gpu} Tier-1 公开挂牌 ($/hr)`,
+            color: '#16425b',
+            width: 2.3,
+            points: rows.filter(r => { const v = num(r.tier1UsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.tier1UsdHr) })),
+          },
+        ];
+        const callouts = [];
+        if (gpu !== 'B300') {
+          const ornnPts = rows.filter(r => { const v = num(r.ornnUsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.ornnUsdHr) }));
+          const semiPts = rows.filter(r => { const v = num(r.semiUsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.semiUsdHr) }));
+          if (ornnPts.length) series.push({ name: curEn ? 'Ornn OCPI Real Deal ($/hr)' : 'Ornn OCPI 实成交 ($/hr)', color: '#9e2a2b', width: 2.4, points: ornnPts });
+          if (semiPts.length) series.push({ name: curEn ? 'SemiAnalysis Composite ($/hr)' : 'SemiAnalysis 综合价 ($/hr)', color: '#b85d19', width: 1.7, dashed: true, points: semiPts });
+          const pk = gpu === 'H100' ? rent.h100PeakOrnnPt : rent.peakOrnnPt;
+          const lt = gpu === 'H100' ? rent.h100LastOrnnPt : rent.lastOrnnPt;
+          const dr = gpu === 'H100' ? rent.h100OrnnDropPct : rent.ornnDropPct;
+          if (pk && lt && dr != null) {
+            const pkD = String(pk.date).slice(5);
+            const pkV = Number(pk.ornnUsdHr).toFixed(2);
+            const ltV = Number(lt.ornnUsdHr).toFixed(2);
+            const drS = fmtSigned(dr, 1);
+            callouts.push({
+              type: 'span',
+              fromDate: pk.date,
+              fromValue: Number(pk.ornnUsdHr),
+              toDate: lt.date,
+              toValue: Number(lt.ornnUsdHr),
+              text: curEn ? `${pkD} peak $${pkV} → now $${ltV} (${drS})` : `${pkD} 峰值 $${pkV} → 现 $${ltV} (${drS})`,
+              color: '#9e2a2b',
+            });
+          }
+        }
+        C.renderLineChart(s3El, {
+          series,
+          yTitle: curEn
+            ? (gpu === 'B300' ? 'Y-Axis: B300 List Rent ($/GPU·hr · Ornn/SemiAnalysis Not Yet Published)' : `Y-Axis: ${gpu} Hourly Rent ($/GPU·hr)`)
+            : (gpu === 'B300' ? '纵轴：B300 公开挂牌单价 ($/GPU·小时 · Ornn/SemiAnalysis 暂未发布)' : `纵轴：${gpu} 时租单价 ($/GPU·小时)`),
+          meta: { freq: curEn ? 'Daily' : '日频', kind: curEn ? 'Measured' : '实测' },
+          prefix: '$',
+          suffix: '/hr',
+          decimals: 2,
+          bridgeGaps: true,
+          callouts,
         });
-      }
-      C.renderLineChart(s3El, {
-        series: [
-          { name: 'B200 Tier-1 公开挂牌 ($/hr)', color: '#16425b', width: 2.3, points: rows.filter(r => { const v = num(r.tier1UsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.tier1UsdHr) })) },
-          { name: 'Ornn OCPI 实成交 ($/hr)', color: '#9e2a2b', width: 2.4, points: rows.filter(r => { const v = num(r.ornnUsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.ornnUsdHr) })) },
-          { name: 'SemiAnalysis 综合价 ($/hr)', color: '#b85d19', width: 1.7, dashed: true, points: rows.filter(r => { const v = num(r.semiUsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.semiUsdHr) })) },
-        ],
-        yTitle: '纵轴：B200 时租单价 ($/GPU·小时)',
-        meta: { freq: '日频', kind: '实测' },
-        prefix: '$',
-        suffix: '/hr',
-        decimals: 2,
-        bridgeGaps: true,
-        callouts,
+      };
+      s3GpuBtns.forEach(btn => {
+        btn.addEventListener('click', () => renderScene3Gpu(btn.getAttribute('data-s3-gpu') || 'B200'));
       });
+      s3Cards.forEach(card => {
+        card.addEventListener('click', () => renderScene3Gpu(card.getAttribute('data-s3-card') || 'B200'));
+        card.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            renderScene3Gpu(card.getAttribute('data-s3-card') || 'B200');
+          }
+        });
+      });
+      renderScene3Gpu('B200');
     }
 
-    // ── Mount Scene 4 Chart: Per-$1 Token Profit/Loss Ledger Bars + M3 Fixed-Pool Toggle ──
+    // ── Mount Scene 4 Chart: Per-$1 Token Profit/Loss Ledger Bars + GPU Vintage & 4-Cost Toggle ──
     const s4El = container.querySelector('[data-story-chart="scene4-ledger"]');
     const s4CalloutEl = container.querySelector('[data-s4-fp-callout]');
+    const s4AnchorEl = container.querySelector('[data-s4-anchor]');
+    const s4MethodNoteEl = container.querySelector('[data-s4-method-note]');
+    const s4GpuBtns = container.querySelectorAll('[data-s4-gpu-toggle] [data-s4-gpu]');
     const s4FpBtns = container.querySelectorAll('[data-s4-fp-toggle] [data-fp-mode]');
     if (s4El) {
-      const fpModels = app.models
+      let activeS4Gpu = 'b200';
+      let activeS4Mode = 'elastic';
+
+      const buildFpModelsFor = (hwKey, curEn) => app.models
         .map(m => {
-          const hw = (m.hardware && (m.hardware.b300 || m.hardware.b200)) || null;
+          const hw = (m.hardware && m.hardware[hwKey]) || null;
           if (!hw || !hw.owned || !hw.rental) return null;
           const ownedPct = num(hw.owned.gm60Pct, null);
           const rentalPct = num(hw.rental.gm60Pct, null);
@@ -1442,13 +1556,13 @@
           const ag = hw.owned.agentic_24x7 || {};
           const agFullPct = num(ag.fixedPoolFullGmPct, ownedPct);
           const agGapClosedPp = num(ag.idleGapClosedPp, null);
-          const hwShort = String(hw.label || 'B300').replace(/^HGX\s+/i, '');
+          const hwShort = String(hw.label || hwKey.toUpperCase()).replace(/^HGX\s+/i, '');
           return {
             label: shortModelName(m.name),
             rank: m.rank,
             sharePct: num(m.sharePct, 0),
             hwShort,
-            sub: en
+            sub: curEn
               ? `#${m.rank} · Share ${fmt(m.sharePct, 1, '', '%')} · ${hwShort}`
               : `#${m.rank} · 占比 ${fmt(m.sharePct, 1, '', '%')} · ${hwShort}`,
             ownedPct,
@@ -1462,30 +1576,42 @@
         })
         .filter(Boolean);
 
-      const gapVals = fpModels.map(r => r.gapPp).filter(v => v != null && Number.isFinite(v));
-      const minGap = gapVals.length ? Math.min(...gapVals) : null;
-      const maxGap = gapVals.length ? Math.max(...gapVals) : null;
-      const spotModel = fpModels.reduce((best, cur) => {
-        if (cur.gapPp == null) return best;
-        if (!best || cur.gapPp > best.gapPp) return cur;
-        return best;
-      }, null);
-
-      const renderScene4Mode = mode => {
+      const renderScene4Mode = (mode, gpuOverride) => {
         const curEn = isEnLang();
-        s4FpBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-fp-mode') === mode));
+        if (gpuOverride) activeS4Gpu = gpuOverride;
+        if (mode) activeS4Mode = mode;
+        const hwKey = activeS4Gpu;
+        const curMode = activeS4Mode;
+        const gpuLabel = hwKey.toUpperCase();
+
+        s4GpuBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-s4-gpu') === hwKey));
+        s4FpBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-fp-mode') === curMode));
+
+        const s4Sum = buildS4SummaryFor(hwKey, curEn);
+        if (s4AnchorEl) s4AnchorEl.innerHTML = s4Sum.anchorHtml;
+        if (s4MethodNoteEl) s4MethodNoteEl.innerHTML = s4Sum.noteHtml;
+
+        const fpModels = buildFpModelsFor(hwKey, curEn);
+        const gapVals = fpModels.map(r => r.gapPp).filter(v => v != null && Number.isFinite(v));
+        const minGap = gapVals.length ? Math.min(...gapVals) : null;
+        const maxGap = gapVals.length ? Math.max(...gapVals) : null;
+        const spotModel = fpModels.reduce((best, cur) => {
+          if (cur.gapPp == null) return best;
+          if (!best || cur.gapPp > best.gapPp) return cur;
+          return best;
+        }, null);
 
         let ledgerRows;
         let ledgerOpts = {
-          emptyText: curEn ? 'No top-model margin ledger data available' : '暂无可绘制的头部模型盈亏账本数据',
+          emptyText: curEn ? `No ${gpuLabel} margin ledger data available` : `暂无 ${gpuLabel} 头部模型盈亏账本数据`,
         };
 
         const compactSub = (r, suffix) => {
-          const base = String(r.sub || '').replace(/\s*·\s*B300/i, '').replace(/占比\s*/, '占');
+          const base = String(r.sub || '').replace(/\s*·\s*(B300|B200|H100|H200)/i, '').replace(/占比\s*/, '占');
           return suffix ? `${base} · ${suffix}` : base;
         };
 
-        if (mode === 'fixed_full') {
+        if (curMode === 'fixed_full') {
           ledgerRows = fpModels.map(r => {
             const ownVal = r.fullPct != null ? r.fullPct : r.ownedPct;
             const drag = (r.ownedPct != null && r.fullPct != null) ? (r.ownedPct - r.fullPct) : null;
@@ -1498,10 +1624,10 @@
               rentalDollar: r.rentalPct / 100,
             };
           });
-          ledgerOpts.ownedLabel = curEn ? 'Owned GPUs · With Night Idle 36.7% (Top)' : '买卡自建（上条 · 含夜间空转 36.7%）';
-          ledgerOpts.rentalLabel = curEn ? 'On-Demand Rental · Pay-per-Use, No Idle (Bottom)' : '按需租卡（下条 · 按需计费，无夜间空转）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned (36.7% With Night Idle) vs. On-Demand Rental per $1 Token ($)' : '横轴：每卖 $1 Token 净盈亏（自建含夜间空转 36.7% vs 按需租卡）';
-        } else if (mode === 'rd_reclass') {
+          ledgerOpts.ownedLabel = curEn ? `Owned ${gpuLabel} · With Night Idle 36.7% (Top)` : `买卡自建 ${gpuLabel}（上条 · 含夜间空转 36.7%）`;
+          ledgerOpts.rentalLabel = curEn ? `On-Demand ${gpuLabel} Rental · No Idle (Bottom)` : `按需租卡 ${gpuLabel}（下条 · 按需计费，无夜间空转）`;
+          ledgerOpts.yTitle = curEn ? `X-Axis: ${gpuLabel} Owned (36.7% With Night Idle) vs. On-Demand Rental per $1 ($)` : `横轴：每卖 $1 Token 净盈亏（${gpuLabel} 自建含夜间空转 36.7% vs 按需租卡）`;
+        } else if (curMode === 'rd_reclass') {
           ledgerRows = fpModels.map(r => {
             const ownVal = r.rdPct != null ? r.rdPct : r.ownedPct;
             return {
@@ -1513,10 +1639,10 @@
               rentalDollar: r.rentalPct / 100,
             };
           });
-          ledgerOpts.ownedLabel = curEn ? 'Owned GPUs · 80% Night Idle Shifted to R&D (Top)' : '买卡自建（上条 · 80%夜间闲卡计入研发）';
-          ledgerOpts.rentalLabel = curEn ? 'On-Demand Rental · Pay-per-Use, No Idle (Bottom)' : '按需租卡（下条 · 按需计费，无夜间空转）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned (Reported After R&D Shift) vs. On-Demand Rental per $1 Token ($)' : '横轴：每卖 $1 Token 净盈亏（自建闲卡计入研发账面 vs 按需租卡）';
-        } else if (mode === 'agentic_24x7') {
+          ledgerOpts.ownedLabel = curEn ? `Owned ${gpuLabel} · 80% Night Idle Shifted to R&D (Top)` : `买卡自建 ${gpuLabel}（上条 · 80%夜间闲卡计入研发）`;
+          ledgerOpts.rentalLabel = curEn ? `On-Demand ${gpuLabel} Rental · No Idle (Bottom)` : `按需租卡 ${gpuLabel}（下条 · 按需计费，无夜间空转）`;
+          ledgerOpts.yTitle = curEn ? `X-Axis: ${gpuLabel} Owned (After R&D Shift) vs. On-Demand Rental per $1 ($)` : `横轴：每卖 $1 Token 净盈亏（${gpuLabel} 自建闲卡计入研发账面 vs 按需租卡）`;
+        } else if (curMode === 'agentic_24x7') {
           ledgerRows = fpModels.map(r => {
             const ownVal = r.agFullPct != null ? r.agFullPct : r.ownedPct;
             return {
@@ -1528,11 +1654,10 @@
               rentalDollar: r.rentalPct / 100,
             };
           });
-          ledgerOpts.ownedLabel = curEn ? 'Owned GPUs · Overnight Agents 60% Util (Top)' : '买卡自建（上条 · 夜间跑Agent拉回 60%）';
-          ledgerOpts.rentalLabel = curEn ? 'On-Demand Rental · Pay-per-Use, No Idle (Bottom)' : '按需租卡（下条 · 按需计费，无夜间空转）';
-          ledgerOpts.yTitle = curEn ? 'X-Axis: Owned (60% With Overnight Agents) vs. On-Demand Rental per $1 Token ($)' : '横轴：每卖 $1 Token 净盈亏（自建夜间跑Agent 60% vs 按需租卡）';
+          ledgerOpts.ownedLabel = curEn ? `Owned ${gpuLabel} · Overnight Agents 60% (Top)` : `买卡自建 ${gpuLabel}（上条 · 夜间跑Agent拉回 60%）`;
+          ledgerOpts.rentalLabel = curEn ? `On-Demand ${gpuLabel} Rental · No Idle (Bottom)` : `按需租卡 ${gpuLabel}（下条 · 按需计费，无夜间空转）`;
+          ledgerOpts.yTitle = curEn ? `X-Axis: ${gpuLabel} Owned (60% Overnight Agents) vs. On-Demand Rental per $1 ($)` : `横轴：每卖 $1 Token 净盈亏（${gpuLabel} 自建夜间跑Agent 60% vs 按需租卡）`;
         } else {
-          // Default 'elastic' — strictly identical to v4.3 2-legend rule
           ledgerRows = fpModels.map(r => ({
             label: r.label,
             sub: r.sub,
@@ -1541,6 +1666,8 @@
             ownedDollar: r.ownedPct / 100,
             rentalDollar: r.rentalPct / 100,
           }));
+          ledgerOpts.ownedLabel = curEn ? `Owned ${gpuLabel} (Top · 3Y Depr)` : `买卡自建 ${gpuLabel}（上条 · 3年折旧）`;
+          ledgerOpts.rentalLabel = curEn ? `On-Demand ${gpuLabel} Rental (Bottom · List)` : `按需租卡 ${gpuLabel}（下条 · 云挂牌价）`;
         }
 
         if (C && typeof C.renderLedgerBars === 'function') {
@@ -1567,26 +1694,26 @@
             ? `Example (<strong>${esc(spotModel.label)}</strong>): true full-cost margin is ${spotModel.fullPct.toFixed(1)}%, rising to ${spotModel.rdPct.toFixed(1)}% after shifting 80% of night idle cost to R&amp;D (<span class="fp-hi neg">+${spotModel.gapPp.toFixed(1)} pts accounting boost</span>)${spotModel.agGapClosedPp != null ? `; running overnight agents lifts true margin by <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)} pts</span>` : ''}.`
             : '';
 
-          if (mode === 'elastic') {
+          if (curMode === 'elastic') {
             s4CalloutEl.className = 'story-fp-callout is-compact';
             s4CalloutEl.innerHTML = `
               <span class="fp-tag">${curEn ? 'WHY 4 COST LENSES' : '为什么测 4 种口径'}</span>
               <span class="fp-body">${curEn
-                ? `Owned GPUs depreciate 24/7, but human traffic peaks during 8 daytime hours (80%) and drops across 16 off-peak hours (15%) — averaging only <strong>36.7%</strong> utilization. Shifting 80% of overnight idle GPUs into R&amp;D expense inflates reported inference margin by <strong>${esc(rangeStrEn)}</strong> without cutting total spend. ${spotExampleEn}`
-                : `自己买的 GPU 24 小时都在折旧耗电，但人类用户白天用得多、晚上用得少：按白天 8 小时 80%、夜间 16 小时 15% 算，全天实际利用率只有 <strong>36.7%</strong>。如果把 80% 的夜间闲置折旧转记到「研发费用」而非推理成本，账面推理毛利率会凭空高出 <strong>${esc(rangeStr)}</strong>（公司总花销一分没少）。${spotExampleZh}`}</span>
+                ? `Owned ${gpuLabel} GPUs depreciate 24/7, but human traffic peaks during 8 daytime hours (80%) and drops across 16 off-peak hours (15%) — averaging only <strong>36.7%</strong> utilization. Shifting 80% of overnight idle GPUs into R&amp;D expense inflates reported inference margin by <strong>${esc(rangeStrEn)}</strong> without cutting total spend. ${spotExampleEn}`
+                : `自己买的 ${gpuLabel} 卡 24 小时都在折旧耗电，但人类用户白天用得多、晚上用得少：按白天 8 小时 80%、夜间 16 小时 15% 算，全天实际利用率只有 <strong>36.7%</strong>。如果把 80% 的夜间闲置折旧转记到「研发费用」而非推理成本，账面推理毛利率会凭空高出 <strong>${esc(rangeStr)}</strong>（公司总花销一分没少）。${spotExampleZh}`}</span>
               <button type="button" class="story-link-inline" data-deep="section-c2">${curEn ? 'See C2 Detail →' : '查看 C2 明细表 →'}</button>`;
           } else {
-            const modeTitle = mode === 'fixed_full'
-              ? (curEn ? 'With Night Idle: 8h at 80% + 16h at 15% = 36.7% Daily Utilization' : '含夜间空转：白天 8 小时 80% + 夜间 16 小时 15% = 全天 36.7% 利用率')
-              : mode === 'rd_reclass'
-                ? (curEn ? `Accounting Shift: Moving 80% of Night Idle GPUs to R&D (+${rangeStrEn})` : `闲卡计入研发：把 80% 夜间空转折旧挪出推理成本（账面多算 ${rangeStr}）`)
-                : (curEn ? 'Overnight Agents: Lifting Night Utilization from 15% to 50% (60% Daily Avg)' : '夜间跑自动 Agent：把夜间 16 小时利用率从 15% 拉高到 50%（全天回到 60%）');
+            const modeTitle = curMode === 'fixed_full'
+              ? (curEn ? `${gpuLabel} With Night Idle: 8h at 80% + 16h at 15% = 36.7% Daily Utilization` : `${gpuLabel} 含夜间空转：白天 8 小时 80% + 夜间 16 小时 15% = 全天 36.7% 利用率`)
+              : curMode === 'rd_reclass'
+                ? (curEn ? `${gpuLabel} Accounting Shift: Moving 80% of Night Idle GPUs to R&D (+${rangeStrEn})` : `${gpuLabel} 闲卡计入研发：把 80% 夜间空转折旧挪出推理成本（账面多算 ${rangeStr}）`)
+                : (curEn ? `${gpuLabel} Overnight Agents: Lifting Night Utilization from 15% to 50% (60% Daily Avg)` : `${gpuLabel} 夜间跑自动 Agent：把夜间 16 小时利用率从 15% 拉高到 50%（全天回到 60%）`);
 
-            const modeExplain = mode === 'fixed_full'
+            const modeExplain = curMode === 'fixed_full'
               ? (curEn
                 ? 'Because owned servers cannot be returned at night, all 24 hours of depreciation and power fall on the tokens sold during active hours — dragging true margin below the standard 60% benchmark.'
                 : '自建机房不能在半夜退租，24 小时的折旧和电费必须全部由白天卖出的 Token 承担；因此全天平均利用率只有 36.7%，真实毛利低于常规 60% 假设。')
-              : mode === 'rd_reclass'
+              : curMode === 'rd_reclass'
                 ? (curEn
                   ? 'Many labs run internal training/evals on overnight idle GPUs and book 80% of that idle depreciation under R&D instead of Inference COGS. Total company cash burn is unchanged, but inference gross margin looks much higher on paper.'
                   : '现实中不少公司把半夜闲置的卡拿去跑内部研发，并把这部分空转折旧的 80% 记入「研发费用」而不是「推理成本」。公司总支出没变，但单独看推理毛利率时账面会漂亮很多。')
@@ -1598,18 +1725,18 @@
               .filter(r => r.fullPct != null && r.rdPct != null && r.gapPp != null)
               .slice(0, 5)
               .map(r => {
-                if (mode === 'agentic_24x7') {
+                if (curMode === 'agentic_24x7') {
                   const lift = r.agGapClosedPp != null ? r.agGapClosedPp : (r.agFullPct - r.fullPct);
                   return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${r.fullPct.toFixed(1)}% → ${r.agFullPct.toFixed(1)}% <em class="pos">(${curEn ? `+${lift.toFixed(1)} pts` : `提高 ${lift.toFixed(1)} 个百分点`})</em></span>`;
                 }
-                if (mode === 'fixed_full') {
+                if (curMode === 'fixed_full') {
                   const drag = r.ownedPct - r.fullPct;
                   return `<span class="fp-chip"><strong>${esc(r.label)}</strong> 60%口径 ${r.ownedPct.toFixed(1)}% → 36.7%口径 ${r.fullPct.toFixed(1)}% <em class="neg">(${curEn ? `−${drag.toFixed(1)} pts` : `少赚 ${drag.toFixed(1)} 个百分点`})</em></span>`;
                 }
                 return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${curEn ? 'True' : '真实'} ${r.fullPct.toFixed(1)}% vs ${curEn ? 'Reported' : '账面'} ${r.rdPct.toFixed(1)}% <em class="neg">(${curEn ? `+${r.gapPp.toFixed(1)} pts` : `多算 ${r.gapPp.toFixed(1)} 个百分点`})</em></span>`;
               }).join('');
 
-            s4CalloutEl.className = `story-fp-callout is-expanded mode-${esc(mode)}`;
+            s4CalloutEl.className = `story-fp-callout is-expanded mode-${esc(curMode)}`;
             s4CalloutEl.innerHTML = `
               <div class="fp-exp-head">
                 <span class="fp-tag">${esc(modeTitle)}</span>
@@ -1625,13 +1752,18 @@
         }
       };
 
+      s4GpuBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderScene4Mode(activeS4Mode, btn.getAttribute('data-s4-gpu') || 'b200');
+        });
+      });
       s4FpBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-          renderScene4Mode(btn.getAttribute('data-fp-mode') || 'elastic');
+          renderScene4Mode(btn.getAttribute('data-fp-mode') || 'elastic', activeS4Gpu);
         });
       });
 
-      renderScene4Mode('elastic');
+      renderScene4Mode('elastic', 'b200');
     }
 
     // ── Mount Compact Fracture Alert Strip in Story Mode (Full 4-card sparkline grid lives in Full Research Sandbox) ──
@@ -2412,10 +2544,10 @@
 
     const b200Ornn = _computeOrnn30d(store, 'B200');
     const b200D30 = b200Ornn ? b200Ornn.delta30dPct : null;
-    const ownedGm = app.ownedMedPct;
-    const rentalGm = app.rentalMedPct;
-    const rentModels = app.models.filter(m => m && m.hardware && m.hardware.b300 && m.hardware.b300.rental && num(m.hardware.b300.rental.gm60Pct, null) != null);
-    const rentPosCnt = rentModels.filter(m => Number(m.hardware.b300.rental.gm60Pct) > 0).length;
+    const ownedGm = app.b200OwnedMedPct != null ? app.b200OwnedMedPct : app.ownedMedPct;
+    const rentalGm = app.b200RentalMedPct != null ? app.b200RentalMedPct : app.rentalMedPct;
+    const rentModels = app.models.filter(m => m && m.hardware && m.hardware.b200 && m.hardware.b200.rental && num(m.hardware.b200.rental.gm60Pct, null) != null);
+    const rentPosCnt = rentModels.filter(m => Number(m.hardware.b200.rental.gm60Pct) > 0).length;
     const rentTotCnt = rentModels.length;
 
     // Official flip ONLY when backend Line C confirms VALUE_MIGRATION_TO_APP (90D B200 <= -5% & 90D US3 Token >= -5% & Vol >= 0%)
@@ -2507,7 +2639,7 @@
         fillTone: appFillTone,
         cls: appCls,
         readout: rentalGm != null ? fmtSigned(rentalGm, 1) : '—',
-        unit: 'B300 租卡毛利',
+        unit: 'B200 租卡毛利',
         zoneKind: 'positive',
         zoneLeft: appTickPct,
         zoneWidth: Math.max(0, 100 - appTickPct),
@@ -2521,7 +2653,7 @@
         axisMax: '+80% 租卡盈利',
         status: appStatus,
         target: 'section-c1',
-        tip: `正式切换口径（与主线 C 一致）：90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5% 且 用量不萎缩。当前 90D B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}、美系 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}（剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}）；局部信号：B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}、B300 租卡 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}。${appTipVerdict} 点击查看 C1 价值迁移剪刀差。`,
+        tip: `正式切换口径（与主线 C 一致）：90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5% 且 用量不萎缩。当前 90D B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}、美系 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}（剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}）；局部信号：B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}、B200 租卡 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}（B300 租卡 ${app.rentalMedPct != null ? fmtSigned(app.rentalMedPct, 1) : '—'}）。${appTipVerdict} 点击查看 C1 价值迁移剪刀差。`,
       },
     ];
 

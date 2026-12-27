@@ -267,7 +267,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                 """() => {
                     const data = window.__INLINE_DATA__ || {};
                     const stC = ((data.lineC || {}).stance || {}).state || '';
-                    const rentB300 = ((data.lineC || {}).c2Profitability || {}).medianB300RentalGm60Pct;
+                    const rentB200 = ((data.lineC || {}).c2Profitability || {}).medianB200RentalGm60Pct;
                     const b200Med = ((((data.lineB || {}).b1PricingDesk || {}).cards || {}).B200 || {}).median;
                     const gauge3 = document.querySelector("[data-kill-id='app-flip']");
                     const gauge3Pill = gauge3 ? (gauge3.querySelector('.ks-pill')?.innerText || '').trim() : '';
@@ -278,7 +278,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                         .reduce((acc, el) => acc + (parseFloat(el.style.width) || 0), 0);
                     const seesawTicks = (document.querySelector('#story-scene-5 .seesaw-scale-ticks')?.innerText || '').trim();
                     const f4Txt = (document.querySelector("[data-story-fractures-host]")?.innerText || '').trim();
-                    return { stC, rentB300, b200Med, gauge3Pill, stage5Txt, s4Anchor, s4LegendItems, volSegSum, seesawTicks, f4Txt };
+                    return { stC, rentB200, b200Med, gauge3Pill, stage5Txt, s4Anchor, s4LegendItems, volSegSum, seesawTicks, f4Txt };
                 }"""
             )
             if sem_story["stC"] == "VALUE_MIGRATION_TO_APP":
@@ -286,17 +286,17 @@ def run_smoke(custom_url: str | None = None) -> int:
             else:
                 record("ssot_app_migration_gauge_matches_line_c", sem_story["gauge3Pill"] != "已切向应用", json.dumps(sem_story, ensure_ascii=False))
 
-            if isinstance(sem_story["rentB300"], (int, float)) and sem_story["rentB300"] >= 0:
+            if isinstance(sem_story["rentB200"], (int, float)) and sem_story["rentB200"] >= 0:
                 record(
                     "ssot_scene4_rental_sign_consistent",
-                    ("租卡亏" not in sem_story["stage5Txt"]) and ("按需租卡却倒亏" not in sem_story["s4Anchor"]),
-                    f"rent={sem_story['rentB300']} stage5={sem_story['stage5Txt']} s4={sem_story['s4Anchor'][:80]}",
+                    ("租卡亏" not in sem_story["stage5Txt"]) and ("按需租卡倒亏" not in sem_story["s4Anchor"]),
+                    f"rent={sem_story['rentB200']} stage5={sem_story['stage5Txt']} s4={sem_story['s4Anchor'][:80]}",
                 )
-            elif isinstance(sem_story["rentB300"], (int, float)):
+            elif isinstance(sem_story["rentB200"], (int, float)):
                 record(
                     "ssot_scene4_rental_sign_consistent",
                     ("租卡赚" not in sem_story["stage5Txt"]) and ("已翻正至净赚" not in sem_story["s4Anchor"]),
-                    f"rent={sem_story['rentB300']} stage5={sem_story['stage5Txt']} s4={sem_story['s4Anchor'][:80]}",
+                    f"rent={sem_story['rentB200']} stage5={sem_story['stage5Txt']} s4={sem_story['s4Anchor'][:80]}",
                 )
 
             record(
@@ -373,6 +373,22 @@ def run_smoke(custom_url: str | None = None) -> int:
                 json.dumps(dh_expanded, ensure_ascii=False),
             )
             page.click(".horizon-compass-strip [data-hc-toggle]")
+
+            # Scene 03 GPU vintage toggle (B200 / H100 / B300)
+            s3_gpu_ok = True
+            for g in ("H100", "B300", "B200"):
+                page.click(f"#story-scene-3 [data-s3-gpu-toggle] [data-s3-gpu='{g}']")
+                if not _visible_chart_has_svg(page, "#story-scene-3 [data-story-chart='scene3-b200']"):
+                    s3_gpu_ok = False
+            record("v5_story_scene3_gpu_vintage_toggle", s3_gpu_ok)
+
+            # Scene 04 GPU vintage toggle (B200 / B300 / H100) + 4-cost toggle
+            s4_gpu_ok = True
+            for g in ("b300", "h100", "b200"):
+                page.click(f"#story-scene-4 [data-s4-gpu-toggle] [data-s4-gpu='{g}']")
+                if not _visible_chart_has_svg(page, "#story-scene-4 [data-story-chart='scene4-ledger']"):
+                    s4_gpu_ok = False
+            record("v5_story_scene4_gpu_vintage_toggle", s4_gpu_ok)
 
             # Scene 04 M3 Fixed-Pool toggle (elastic / fixed_full / rd_reclass / agentic_24x7)
             s4_fp_results: dict[str, Any] = {}
