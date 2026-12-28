@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "format": "monthly_json_gz",
-  "totalRows": 62202,
-  "totalBytesRaw": 11767317,
-  "totalBytesGz": 545715,
+  "totalRows": 63238,
+  "totalBytesRaw": 11964926,
+  "totalBytesGz": 553539,
   "months": [
     {
       "month": "2026-07",
@@ -58,16 +58,16 @@
     {
       "month": "2026-12",
       "file": "2026-12.json.gz",
-      "rows": 12795,
+      "rows": 13831,
       "frozen": false,
-      "bytes_raw": 2437518,
-      "bytes_gz": 108792,
-      "sha256_raw": "sha256:866a17e079405c3f840b55f1b9b3bf3788868facbd25372e90d772372cc693df",
-      "sha256_gz": "sha256:45a086a8aefa1bedbd68e29de536663c7324aea93304449e012631b194360ebe"
+      "bytes_raw": 2635127,
+      "bytes_gz": 116616,
+      "sha256_raw": "sha256:723d3b40b362aae47a0b5b2e5354fc7fd67a752a03245fca36272b8eaeed3ef4",
+      "sha256_gz": "sha256:2c2a0954c0146c54d21d94abecde22abd9c05a472c3f44910ee92993f804b850"
     }
   ],
   "metadata": {
-    "fetchedAt": "2026-12-27T05:29:54Z",
+    "fetchedAt": "2026-12-28T05:59:54Z",
     "refreshStatus": "fresh",
     "publishable": true,
     "rowSchema": [
@@ -82,17 +82,17 @@
     ],
     "attribution": "Data © gpu-rentalprices.com (adriannutiu/gpu-rental-prices), CC BY 4.0",
     "sourceUrl": "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json",
-    "sourceSha256": "sha256:6b6a190b04cad55678b9990285c9994713e18ed25c27010deb5522680e9e398a",
+    "sourceSha256": "sha256:f9f68eea6c271f63cd3b840ec92e31d7eaf65b786dbf0424c63c7482de305f27",
     "quality": [],
     "backfills": [],
     "backfillStatus": {
-      "checkedAt": "2026-12-27T05:29:57Z",
+      "checkedAt": "2026-12-28T05:59:57Z",
       "requested": 12,
       "filled": 0,
       "unavailable": [
         {
           "date": "2026-10-14",
-          "reason": "HTTP 404（上游无此日快照）"
+          "reason": "HTTP 503"
         },
         {
           "date": "2026-10-17",
@@ -120,7 +120,7 @@
         },
         {
           "date": "2026-11-22",
-          "reason": "HTTP 404（上游无此日快照）"
+          "reason": "HTTP 503"
         },
         {
           "date": "2026-12-03",
@@ -135,8 +135,8 @@
           "reason": "HTTP 404（上游无此日快照）"
         },
         {
-          "date": "2026-12-27",
-          "reason": "HTTP 404（上游无此日快照）"
+          "date": "2026-12-28",
+          "reason": "HTTP 503"
         }
       ],
       "rule": "只回补上游逐日快照真实存在的日期；上游缺失的日期保持空缺，不插值、不借用邻近日。",
