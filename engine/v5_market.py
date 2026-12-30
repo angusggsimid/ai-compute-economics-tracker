@@ -33,7 +33,9 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import statistics
+from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -972,7 +974,16 @@ def build_implied_spend_momentum(
         }
 
     d4 = _block_decomp(weekly_points[-4:], weekly_points[-8:-4]) if len(weekly_points) >= 8 else {}
-    d12 = _block_decomp(weekly_points[-12:], weekly_points[-24:-12]) if len(weekly_points) >= 24 else {}
+    trunc_weeks = {
+        str(w)[:10] for w in ((line_c_spend_barbell or {}).get("othersTruncationWeeks") or [])
+    }
+    w12_slice = weekly_points[-24:] if len(weekly_points) >= 24 else []
+    w12_overlap_weeks = sorted(p["date"] for p in w12_slice if p["date"] in trunc_weeks)
+    w12_suppressed = bool(w12_overlap_weeks)
+    if len(weekly_points) >= 24 and not w12_suppressed:
+        d12 = _block_decomp(weekly_points[-12:], weekly_points[-24:-12])
+    else:
+        d12 = {}
 
     clean_series = [
         {k: v for k, v in p.items() if not k.startswith("_")}
@@ -985,15 +996,19 @@ def build_implied_spend_momentum(
         "latest4wSpendUsdM": d4.get("curSpendUsdM"),
         "prior4wSpendUsdM": d4.get("prevSpendUsdM"),
         "change4wPct": d4.get("changePct"),
-        "change12wPct": d12.get("changePct"),
+        "change12wPct": None if w12_suppressed else d12.get("changePct"),
+        "change12wSuppressed": w12_suppressed,
+        "change12wSuppressedReason": "others_truncation_overlap" if w12_suppressed else None,
         "volumeContributionPp": d4.get("volumeContributionPp"),
         "priceContributionPp": d4.get("priceContributionPp"),
         "decompositionResidualPp": d4.get("residualPp", 0.0),
         "window12w": {
-            "cur12wSpendUsdM": d12.get("curSpendUsdM"),
-            "prev12wSpendUsdM": d12.get("prevSpendUsdM"),
-            "volumeContributionPp": d12.get("volumeContributionPp"),
-            "priceContributionPp": d12.get("priceContributionPp"),
+            "suppressed": w12_suppressed,
+            "overlapTruncationWeeks": w12_overlap_weeks,
+            "cur12wSpendUsdM": None if w12_suppressed else d12.get("curSpendUsdM"),
+            "prev12wSpendUsdM": None if w12_suppressed else d12.get("prevSpendUsdM"),
+            "volumeContributionPp": None if w12_suppressed else d12.get("volumeContributionPp"),
+            "priceContributionPp": None if w12_suppressed else d12.get("priceContributionPp"),
         },
         "caveat": "OpenRouter 公开 API 代理，不等同于 Ramp 企业全口径",
         "caveatEn": "OpenRouter public API router proxy (4:1 listed Volume x Price); NOT equivalent to Ramp full enterprise corporate AI spend.",
@@ -1462,58 +1477,27 @@ def build_b5_role_flips(
     events_path: Path | None = None,
     as_of_date: str | None = None,
 ) -> dict[str, Any]:
-    """M2: Join curated compute_role_flips with read-only Epoch topOwners share (sumForbidden=True)."""
-    if curated_flips is None:
-        curated_flips = load_and_validate_v5_curated_blocks(events_path)["computeRoleFlips"]
-
-    # Map normalized owner name -> Epoch operational IT power share (%)
-    owner_share: dict[str, float] = {}
-    for row in (epoch_dc_raw or {}).get("topOwners") or []:
-        if row.get("isOther"):
-            continue
-        owner_key = str(row.get("owner") or "").strip().lower()
-        share = _finite(row.get("operationalItSharePct"))
-        if owner_key and share is not None:
-            owner_share[owner_key] = round(share, 1)
-
-    ref_day = parse_iso_day(as_of_date) if as_of_date else None
-    counts = {state: 0 for state in ("buyer", "efficiency_pivot", "reallocator_seller", "sovereign_backstop")}
-    active_reallocator_count = 0
-    entities_out: list[dict[str, Any]] = []
-
-    for item in curated_flips:
-        ent = str(item.get("entity") or "")
-        norm_key = _OWNER_NORMALIZATION.get(ent.strip().lower(), ent.strip().lower())
-        ep_share = owner_share.get(norm_key)
-
-        role_state = str(item.get("roleState") or "")
-        if role_state in counts:
-            counts[role_state] += 1
-
-        if role_state == "reallocator_seller":
-            ev_day = parse_iso_day(item.get("eventDate"))
-            if ref_day is None or ev_day is None or (ref_day - ev_day).days <= 180:
-                active_reallocator_count += 1
-
-        enriched = dict(item)
-        enriched["epochOperationalGwSharePct"] = ep_share
-        entities_out.append(enriched)
-
-    entities_out.sort(key=lambda e: (str(e.get("eventDate") or ""), str(e.get("entity") or "")), reverse=True)
-
+    """M2 (Retired manual block): Returns clean retired/empty payload; SEC guidance & cash-flow metrics govern B5."""
     return {
-        "evidenceTier": "manual",
+        "retired": True,
+        "evidenceTier": "retired",
         "sumForbidden": True,
-        "sumForbiddenNote": "严禁跨实体加总参考 GW/MW（存在 Colo 与多云租约重叠）；仅单实体独立追踪角色状态跃迁。",
-        "countsByState": counts,
-        "activeReallocatorCount": active_reallocator_count,
-        "hasActiveReallocator": active_reallocator_count > 0,
-        "entities": entities_out,
+        "sumForbiddenNote": "已停用人工维护的角色翻转台账，统一由 SEC 资本开支指引与现金流指标自动跟踪。",
+        "sumForbiddenNoteEn": "Manual role-flip ledger retired; hyperscaler posture is tracked automatically via SEC CAPEX guidance and cash-flow filings.",
+        "countsByState": {
+            "buyer": 0,
+            "efficiency_pivot": 0,
+            "reallocator_seller": 0,
+            "sovereign_backstop": 0,
+        },
+        "activeReallocatorCount": 0,
+        "hasActiveReallocator": False,
+        "entities": [],
     }
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# M4 · VC Funding Tide (Non-Revenue Circular Demand Proxy · Line C4d)
+# M4 · VC Funding Tide (Retired manual block)
 # ══════════════════════════════════════════════════════════════════════════════
 
 
@@ -1522,41 +1506,15 @@ def build_c4d_vc_funding_tide(
     line_c_spend_barbell: dict[str, Any] | None = None,
     events_path: Path | None = None,
 ) -> dict[str, Any]:
-    """M4: Build isolated non-revenue primary VC funding tide layer."""
-    if curated_vc is None:
-        curated_vc = load_and_validate_v5_curated_blocks(events_path)["vcFundingTide"]
-
-    latest_wk = (line_c_spend_barbell or {}).get("latestWeek") or {}
-    mid_wk_usd_m = _finite(latest_wk.get("midpointUsdM"))
-    openrouter_ann_usd_b = round(mid_wk_usd_m * 52.0 / 1000.0, 2) if mid_wk_usd_m and mid_wk_usd_m > 0 else None
-
-    quarters_out: list[dict[str, Any]] = []
-    for row in curated_vc:
-        ai_vc = _finite(row.get("aiVcUsdB"))
-        basis = str(row.get("periodBasis") or "quarterly").lower()
-        ann_mult = 2.0 if basis == "half_year" else (1.0 if basis == "annual" else 4.0)
-        ratio = (
-            round((ai_vc * ann_mult) / openrouter_ann_usd_b, 1)
-            if ai_vc is not None and openrouter_ann_usd_b and openrouter_ann_usd_b > 0
-            else None
-        )
-        entry = dict(row)
-        entry["aiVcAnnualizedUsdB"] = round(ai_vc * ann_mult, 1) if ai_vc is not None else None
-        entry["aiVcVsOpenrouterAnnualizedRatio"] = ratio
-        quarters_out.append(entry)
-
-    quarters_out.sort(key=lambda r: str(r.get("quarter") or ""))
-
+    """M4 (Retired manual block): Returns clean retired/empty payload to maintain 100% automated data hygiene."""
     return {
-        "evidenceTier": "manual",
+        "retired": True,
+        "evidenceTier": "retired",
         "sumForbidden": True,
-        "nonRevenueWarning": "一级市场融资参照（非付费收入）：用于监测融资补贴循环需求风险，严禁等同商业化 ARR。",
-        "nonRevenueWarningEn": (
-            "Primary VC funding reference (NOT paid revenue): monitors financing-subsidized circular "
-            "demand risk; never equate with commercialized ARR."
-        ),
-        "openrouterAnnualizedMidUsdB": openrouter_ann_usd_b,
-        "quarters": quarters_out,
+        "nonRevenueWarning": "已停用静态人工一级市场 VC 融资表。",
+        "nonRevenueWarningEn": "Manual static VC funding table retired.",
+        "openrouterAnnualizedMidUsdB": None,
+        "quarters": [],
     }
 
 
@@ -1604,7 +1562,7 @@ def build_s2_memory_spread_audit(
     snapshots_sorted = sorted(curated_snapshots, key=lambda r: str(r.get("asOfDate") or ""), reverse=True)
 
     return {
-        "evidenceTier": "full_sec_plus_manual_spread",
+        "evidenceTier": "full_sec_plus_a6_automated",
         "secHardAnchors": {
             "ticker": "MU",
             "periodEnd": mu_latest.get("periodEnd"),
@@ -1622,7 +1580,634 @@ def build_s2_memory_spread_audit(
             "yoyPct": ppi_yoy,
             "status": ppi_status,
         },
-        "curatedSpotContractSnapshots": snapshots_sorted,
+        "curatedSpotContractSnapshots": [],
+        "retiredManualSnapshotsNote": "已停用手工存储快照，现货与合约价差改由 A6 自动化存储价格台实时驱动。",
+    }
+
+
+def build_a6_memory_price_desk(
+    memory_prices_raw: dict[str, Any] | None = None,
+    archive_history: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """A6: Build 100% automated, strictly objective multi-region Spot vs. Contract memory price desk.
+
+    Zero subjective judgment, zero falsification triggers. Covers Global/Taiwan (TrendForce &
+    DRAMeXchange), China (CFM), South Korea (BOK ECOS official USD export price indices),
+    and US/Europe (DiskPrices) across HBM, DRAM, NAND, and SSD/HDD/Tape.
+    """
+    if not isinstance(memory_prices_raw, dict) or not (
+        memory_prices_raw.get("bok") or memory_prices_raw.get("trendforce") or memory_prices_raw.get("cfm")
+    ):
+        return {
+            "available": False,
+            "asOfDate": None,
+            "sourceStatus": {},
+            "headlineMetrics": [],
+            "charts": {},
+            "rows": [],
+            "pressLinks": [],
+        }
+
+    bok = memory_prices_raw.get("bok") or {}
+    bok_ser = bok.get("series") or {}
+    tf = memory_prices_raw.get("trendforce") or {}
+    cfm = memory_prices_raw.get("cfm") or {}
+    dp = memory_prices_raw.get("diskprices") or {}
+    dp_loc = dp.get("locales") or {}
+
+    def _signed(v: Any, d: int = 1, sfx: str = "%") -> str:
+        n = _finite(v)
+        return f"{'+' if n >= 0 else ''}{n:.{d}f}{sfx}" if n is not None else "—"
+
+    def _tone(v: Any) -> str:
+        n = _finite(v)
+        if n is None or abs(n) < 0.05:
+            return "flat"
+        return "up" if n > 0 else "down"
+
+    def _find_item(mapping: dict[str, Any], *tokens: str) -> dict[str, Any] | None:
+        for k, v in (mapping or {}).items():
+            kl = k.lower()
+            if all(t.lower() in kl for t in tokens):
+                return v
+        return None
+
+    rows: list[dict[str, Any]] = []
+
+    def _add_row(
+        *,
+        region: str,
+        product: str,
+        spec_zh: str,
+        spec_en: str,
+        basis_zh: str,
+        basis_en: str,
+        price_text: str,
+        price_text_en: str | None = None,
+        change_text: str,
+        change_text_en: str | None = None,
+        change_tone: str = "flat",
+        spread_text_zh: str = "—",
+        spread_text_en: str = "—",
+        as_of: str = "—",
+        source_name: str = "",
+        source_name_en: str | None = None,
+        source_url: str = "",
+    ) -> None:
+        reg_map = {
+            "global": ("全球/台湾", "Global / TW"),
+            "china": ("中国", "China"),
+            "korea": ("韩国", "South Korea"),
+            "us_eu": ("美国/欧洲", "US / Europe"),
+        }
+        prod_map = {
+            "hbm": "HBM",
+            "dram": "DRAM",
+            "nand": "NAND",
+            "storage": "SSD / HDD",
+        }
+        rzh, ren = reg_map.get(region, (region, region))
+        rows.append(
+            {
+                "region": region,
+                "regionZh": rzh,
+                "regionEn": ren,
+                "product": product,
+                "productLabel": prod_map.get(product, product),
+                "specZh": spec_zh,
+                "specEn": spec_en,
+                "basisZh": basis_zh,
+                "basisEn": basis_en,
+                "priceText": price_text,
+                "priceTextEn": price_text_en or price_text,
+                "changeText": change_text,
+                "changeTextEn": change_text_en or change_text,
+                "changeTone": change_tone,
+                "spreadTextZh": spread_text_zh,
+                "spreadTextEn": spread_text_en,
+                "asOfDate": as_of,
+                "sourceName": source_name,
+                "sourceNameEn": source_name_en or source_name,
+                "sourceUrl": source_url,
+            }
+        )
+
+    # ── 1. HBM (Brutally honest: contract allocation only, no public spot) ──
+    bok_dram = bok_ser.get("dram") or {}
+    if bok_dram.get("latestValue") is not None:
+        _add_row(
+            region="korea",
+            product="hbm",
+            spec_zh="HBM3e / HBM4（韩国 DRAM 出口实收代理）",
+            spec_en="HBM3e / HBM4 (Korea DRAM Export Proxy)",
+            basis_zh="仅长协配额（无公开现货）· 美元出口指数",
+            basis_en="Contract Allocation Only (No Spot) · USD Export Index",
+            price_text=f"{bok_dram['latestValue']:.2f} (2020=100)",
+            change_text=f"月 {_signed(bok_dram.get('momPct'), 2)} / 年 {_signed(bok_dram.get('yoyPct'), 1)}",
+            change_text_en=f"MoM {_signed(bok_dram.get('momPct'), 2)} / YoY {_signed(bok_dram.get('yoyPct'), 1)}",
+            change_tone=_tone(bok_dram.get("momPct")),
+            spread_text_zh="无公开现货市场（100% LTA 长协）",
+            spread_text_en="No public spot (100% B2B LTA)",
+            as_of=str(bok_dram.get("latestMonth") or "—"),
+            source_name="BOK ECOS",
+            source_url=str(bok_dram.get("sourceUrl") or "https://ecos.bok.or.kr/"),
+        )
+
+    # ── 2. Global / Taiwan Benchmark (TrendForce + DRAMeXchange) ──
+    dxi = tf.get("dxi") or {}
+    if dxi.get("value") is not None:
+        dxi_as_of = str(dxi.get("asOfDate") or "")
+        if not dxi_as_of or dxi_as_of < "2025-01-01":
+            dxi_as_of = str(tf.get("dramSpotDate") or "—")
+        _add_row(
+            region="global",
+            product="dram",
+            spec_zh="DXI 现货综合指数",
+            spec_en="DXI Spot Composite Index",
+            basis_zh="日频现货指数",
+            basis_en="Daily Spot Index",
+            price_text=f"{dxi['value']:,.2f}",
+            change_text=f"{_signed(dxi.get('changePct'), 2)} (日)",
+            change_text_en=f"{_signed(dxi.get('changePct'), 2)} (1D)",
+            change_tone=_tone(dxi.get("changePct")),
+            as_of=dxi_as_of,
+            source_name="DRAMeXchange",
+            source_url="https://www.dramexchange.com/",
+        )
+
+    tf_ds = tf.get("dramDailySpot") or {}
+    tf_dc = tf.get("dramMonthlyContract") or {}
+    tf_dm = tf.get("dramWeeklyModule") or {}
+    tf_gddr = tf.get("dramWeeklyGddr") or {}
+    tf_spreads = tf.get("directSpreads") or {}
+
+    ddr5_16 = _find_item(tf_ds, "ddr5", "16gb", "4800")
+    if ddr5_16:
+        _add_row(
+            region="global",
+            product="dram",
+            spec_zh="DDR5 16Gb (2Gx8) 4800/5600",
+            spec_en="DDR5 16Gb (2Gx8) 4800/5600",
+            basis_zh="颗粒日现货均值",
+            basis_en="Die Daily Spot Avg",
+            price_text=f"${ddr5_16['avg']:.3f}",
+            change_text=f"{_signed(ddr5_16.get('changePct'), 2)} (日)",
+            change_text_en=f"{_signed(ddr5_16.get('changePct'), 2)} (1D)",
+            change_tone=_tone(ddr5_16.get("changePct")),
+            spread_text_zh=(f"区间 ${ddr5_16['low']:.2f}–${ddr5_16['high']:.2f}" if ddr5_16.get("low") and ddr5_16.get("high") else "—"),
+            spread_text_en=(f"Range ${ddr5_16['low']:.2f}–${ddr5_16['high']:.2f}" if ddr5_16.get("low") and ddr5_16.get("high") else "—"),
+            as_of=str(tf.get("dramSpotDate") or "—"),
+            source_name="TrendForce",
+            source_url="https://www.trendforce.com/price/dram/dram_spot",
+        )
+
+    ddr5_rdimm = _find_item(tf_dm, "ddr5", "rdimm", "32gb")
+    if ddr5_rdimm:
+        _add_row(
+            region="global",
+            product="dram",
+            spec_zh="DDR5 RDIMM 32GB 服务器模组",
+            spec_en="DDR5 RDIMM 32GB Server Module",
+            basis_zh="模组周现货",
+            basis_en="Module Weekly Spot",
+            price_text=f"${ddr5_rdimm['avg']:,.2f}",
+            change_text=f"{_signed(ddr5_rdimm.get('changePct'), 2)} (周)",
+            change_text_en=f"{_signed(ddr5_rdimm.get('changePct'), 2)} (1W)",
+            change_tone=_tone(ddr5_rdimm.get("changePct")),
+            spread_text_zh=(f"区间 ${ddr5_rdimm['low']:,.0f}–${ddr5_rdimm['high']:,.0f}" if ddr5_rdimm.get("low") and ddr5_rdimm.get("high") else "—"),
+            spread_text_en=(f"Range ${ddr5_rdimm['low']:,.0f}–${ddr5_rdimm['high']:,.0f}" if ddr5_rdimm.get("low") and ddr5_rdimm.get("high") else "—"),
+            as_of=str(tf.get("dramModuleDate") or "—"),
+            source_name="TrendForce",
+            source_url="https://www.trendforce.com/price/dram/dram_spot",
+        )
+
+    for key_sp, lbl_zh, lbl_en in (
+        ("ddr4_16gb", "DDR4 16Gb (2Gx8) 3200", "DDR4 16Gb (2Gx8) 3200"),
+        ("ddr4_8gb", "DDR4 8Gb (1Gx8) 3200", "DDR4 8Gb (1Gx8) 3200"),
+    ):
+        sp = tf_spreads.get(key_sp) or {}
+        s_row, c_row = sp.get("spot"), sp.get("contract")
+        sp_pct = sp.get("spotVsContractPct")
+        if s_row and c_row:
+            sd = str(tf.get("dramSpotDate") or "")[-5:]
+            cd = str(tf.get("dramContractDate") or "")[-5:]
+            _add_row(
+                region="global",
+                product="dram",
+                spec_zh=lbl_zh,
+                spec_en=lbl_en,
+                basis_zh="日现货 vs 月合约（同规格直比）",
+                basis_en="Daily Spot vs Monthly Contract",
+                price_text=f"现 ${s_row['avg']:.2f} / 合 ${c_row['avg']:.2f}",
+                price_text_en=f"Spot ${s_row['avg']:.2f} / Con ${c_row['avg']:.2f}",
+                change_text=f"现 {_signed(s_row.get('changePct'), 2)} / 合 {_signed(c_row.get('changePct'), 2)}",
+                change_text_en=f"S {_signed(s_row.get('changePct'), 2)} / C {_signed(c_row.get('changePct'), 2)}",
+                change_tone=_tone(c_row.get("changePct")),
+                spread_text_zh=f"现货较合约 {_signed(sp_pct, 1)}" if sp_pct is not None else "—",
+                spread_text_en=f"Spot vs Con {_signed(sp_pct, 1)}" if sp_pct is not None else "—",
+                as_of=f"{sd}/{cd}" if (sd and cd) else str(tf.get("dramSpotDate") or "—"),
+                source_name="TrendForce",
+                source_url="https://www.trendforce.com/price/dram/dram_contract",
+            )
+
+    ddr5_sodimm = _find_item(tf_dc, "ddr5", "so-dimm")
+    if ddr5_sodimm:
+        _add_row(
+            region="global",
+            product="dram",
+            spec_zh="DDR5 8GB SO-DIMM",
+            spec_en="DDR5 8GB SO-DIMM",
+            basis_zh="月频合约",
+            basis_en="Monthly Contract",
+            price_text=f"${ddr5_sodimm['avg']:.2f}",
+            change_text=f"{_signed(ddr5_sodimm.get('changePct'), 2)} (月)",
+            change_text_en=f"{_signed(ddr5_sodimm.get('changePct'), 2)} (1M)",
+            change_tone=_tone(ddr5_sodimm.get("changePct")),
+            as_of=str(tf.get("dramContractDate") or "—"),
+            source_name="TrendForce",
+            source_url="https://www.trendforce.com/price/dram/dram_contract",
+        )
+
+    gddr6 = _find_item(tf_gddr, "gddr6")
+    if gddr6:
+        _add_row(
+            region="global",
+            product="dram",
+            spec_zh="GDDR6 8Gb 显存颗粒",
+            spec_en="GDDR6 8Gb Graphics DRAM",
+            basis_zh="周现货",
+            basis_en="Weekly Spot",
+            price_text=f"${gddr6['avg']:.3f}",
+            change_text=f"{_signed(gddr6.get('changePct'), 2)} (周)",
+            change_text_en=f"{_signed(gddr6.get('changePct'), 2)} (1W)",
+            change_tone=_tone(gddr6.get("changePct")),
+            as_of=str(tf.get("dramModuleDate") or "—"),
+            source_name="TrendForce",
+            source_url="https://www.trendforce.com/price/dram/dram_spot",
+        )
+
+    for wafer_tok, w_zh, w_en in (("512gb tlc", "NAND 512Gb TLC 晶圆", "NAND 512Gb TLC Wafer"), ("256gb tlc", "NAND 256Gb TLC 晶圆", "NAND 256Gb TLC Wafer")):
+        w = _find_item(tf.get("flashWaferSpot") or {}, wafer_tok)
+        if w:
+            _add_row(
+                region="global",
+                product="nand",
+                spec_zh=w_zh,
+                spec_en=w_en,
+                basis_zh="晶圆周现货",
+                basis_en="Wafer Weekly Spot",
+                price_text=f"${w['avg']:.3f}",
+                change_text=f"{_signed(w.get('changePct'), 2)} (周)",
+                change_text_en=f"{_signed(w.get('changePct'), 2)} (1W)",
+                change_tone=_tone(w.get("changePct")),
+                spread_text_zh=(f"区间 ${w['low']:.2f}–${w['high']:.2f}" if w.get("low") and w.get("high") else "—"),
+                spread_text_en=(f"Range ${w['low']:.2f}–${w['high']:.2f}" if w.get("low") and w.get("high") else "—"),
+                as_of=str(tf.get("flashWaferDate") or "—"),
+                source_name="TrendForce",
+                source_url="https://www.trendforce.com/price/flash/flash_spot",
+            )
+
+    mlc128 = _find_item(tf.get("flashMlcContract") or {}, "128gb")
+    if mlc128:
+        _add_row(
+            region="global",
+            product="nand",
+            spec_zh="NAND 128Gb MLC 颗粒",
+            spec_en="NAND 128Gb MLC Die",
+            basis_zh="月频合约",
+            basis_en="Monthly Contract",
+            price_text=f"${mlc128['avg']:.3f}",
+            change_text=f"{_signed(mlc128.get('changePct'), 2)} (月)",
+            change_text_en=f"{_signed(mlc128.get('changePct'), 2)} (1M)",
+            change_tone=_tone(mlc128.get("changePct")),
+            as_of=str(tf.get("flashMlcDate") or "—"),
+            source_name="TrendForce",
+            source_url="https://www.trendforce.com/price/flash/flash_contract",
+        )
+
+    oem_ssd_1tb = _find_item(tf.get("flashOemSsdContract") or {}, "1tb")
+    if oem_ssd_1tb:
+        _add_row(
+            region="global",
+            product="storage",
+            spec_zh="PC-Client OEM SSD 1TB (M.2 TLC)",
+            spec_en="PC-Client OEM SSD 1TB (M.2 TLC)",
+            basis_zh="季度 OEM 合约",
+            basis_en="Quarterly OEM Contract",
+            price_text=f"${oem_ssd_1tb['avg']:.2f}",
+            change_text="季频合约",
+            change_text_en="Quarterly",
+            change_tone="flat",
+            spread_text_zh=(f"区间 ${oem_ssd_1tb['low']:.0f}–${oem_ssd_1tb['high']:.0f}" if oem_ssd_1tb.get("low") and oem_ssd_1tb.get("high") else "—"),
+            spread_text_en=(f"Range ${oem_ssd_1tb['low']:.0f}–${oem_ssd_1tb['high']:.0f}" if oem_ssd_1tb.get("low") and oem_ssd_1tb.get("high") else "—"),
+            as_of=str(tf.get("flashSsdDate") or "—"),
+            source_name="TrendForce",
+            source_url="https://www.trendforce.com/price/flash/flash_contract",
+        )
+
+    # ── 3. China Market (CFM 闪存市场) ──
+    cfm_items = cfm.get("items") or {}
+    cfm_dram = cfm.get("dramIndex") or {}
+    cfm_nand = cfm.get("nandIndex") or {}
+    cfm_date = str(cfm.get("asOfDate") or "—")
+
+    if cfm_dram.get("latest") is not None:
+        _add_row(
+            region="china",
+            product="dram",
+            spec_zh="CFM 中国 DRAM 价格指数",
+            spec_en="CFM China DRAM Price Index",
+            basis_zh="周频综合指数",
+            basis_en="Weekly Composite Index",
+            price_text=f"{cfm_dram['latest']:,.2f}",
+            change_text=f"{_signed(cfm_dram.get('wowPct'), 2)} (周)",
+            change_text_en=f"{_signed(cfm_dram.get('wowPct'), 2)} (1W)",
+            change_tone=_tone(cfm_dram.get("wowPct")),
+            spread_text_zh=f"较31周高点 {_signed(cfm_dram.get('fromPeakPct'), 1)}",
+            spread_text_en=f"vs 31W Peak {_signed(cfm_dram.get('fromPeakPct'), 1)}",
+            as_of=cfm_date,
+            source_name="CFM 闪存市场",
+            source_name_en="CFM China",
+            source_url="https://en.chinaflashmarket.com/",
+        )
+    if cfm_nand.get("latest") is not None:
+        _add_row(
+            region="china",
+            product="nand",
+            spec_zh="CFM 中国 NAND Flash 价格指数",
+            spec_en="CFM China NAND Flash Price Index",
+            basis_zh="周频综合指数",
+            basis_en="Weekly Composite Index",
+            price_text=f"{cfm_nand['latest']:,.2f}",
+            change_text=f"{_signed(cfm_nand.get('wowPct'), 2)} (周)",
+            change_text_en=f"{_signed(cfm_nand.get('wowPct'), 2)} (1W)",
+            change_tone=_tone(cfm_nand.get("wowPct")),
+            spread_text_zh=f"较31周高点 {_signed(cfm_nand.get('fromPeakPct'), 1)}",
+            spread_text_en=f"vs 31W Peak {_signed(cfm_nand.get('fromPeakPct'), 1)}",
+            as_of=cfm_date,
+            source_name="CFM 闪存市场",
+            source_name_en="CFM China",
+            source_url="https://en.chinaflashmarket.com/",
+        )
+
+    for tokens, p_cat, szh, sen, bzh, ben in (
+        (("ddr5", "rdimm", "64gb"), "dram", "中国服务器 DDR5 RDIMM 64GB", "China Server DDR5 RDIMM 64GB", "月频行业价", "Monthly Server Price"),
+        (("ddr5", "rdimm", "32gb"), "dram", "中国服务器 DDR5 RDIMM 32GB", "China Server DDR5 RDIMM 32GB", "月频行业价", "Monthly Server Price"),
+        (("ddr4", "rdimm", "64gb"), "dram", "中国服务器 DDR4 RDIMM 64GB", "China Server DDR4 RDIMM 64GB", "月频行业价", "Monthly Server Price"),
+        (("ddr5", "16gb", "major"), "dram", "中国 DDR5 16Gb Major 颗粒", "China DDR5 16Gb Major Die", "周现货", "Weekly Spot"),
+        (("2tb", "qlc"), "nand", "中国 NAND 2Tb QLC 晶圆", "China NAND 2Tb QLC Wafer", "日现货", "Daily Spot"),
+        (("1tb", "tlc"), "nand", "中国 NAND 1Tb TLC 晶圆", "China NAND 1Tb TLC Wafer", "日现货", "Daily Spot"),
+        (("512gb", "tlc"), "nand", "中国 NAND 512Gb TLC 晶圆", "China NAND 512Gb TLC Wafer", "日现货", "Daily Spot"),
+    ):
+        it = _find_item(cfm_items, *tokens)
+        if it:
+            _add_row(
+                region="china",
+                product=p_cat,
+                spec_zh=szh,
+                spec_en=sen,
+                basis_zh=bzh,
+                basis_en=ben,
+                price_text=f"${it['latest']:,.2f}",
+                change_text=_signed(it.get("changePct"), 2),
+                change_tone=_tone(it.get("changePct")),
+                as_of=cfm_date,
+                source_name="CFM 闪存市场",
+                source_name_en="CFM China",
+                source_url="https://en.chinaflashmarket.com/",
+            )
+
+    ch_ssd = _find_item(cfm_items, "channel ssd", "1tb", "pcie 4.0") or cfm.get("ssd1tbChannel")
+    oem_ssd = _find_item(cfm_items, "oem ssd", "1tb", "pcie 4.0") or cfm.get("ssd1tbOem")
+    oem_vs_ch_pct = (
+        round((oem_ssd["latest"] / ch_ssd["latest"] - 1.0) * 100.0, 1)
+        if (ch_ssd and oem_ssd and ch_ssd.get("latest") and oem_ssd.get("latest"))
+        else cfm.get("ssd1tbOemVsChannelPct")
+    )
+    if ch_ssd and oem_ssd and ch_ssd.get("latest") and oem_ssd.get("latest"):
+        _add_row(
+            region="china",
+            product="storage",
+            spec_zh="中国 1TB PCIe 4.0 SSD（渠道 vs 行业 OEM）",
+            spec_en="China 1TB PCIe 4.0 SSD (Channel vs OEM)",
+            basis_zh="周渠道现货 vs 行业 OEM",
+            basis_en="Weekly Channel Spot vs Industry OEM",
+            price_text=f"渠道 ${ch_ssd['latest']:.0f} / OEM ${oem_ssd['latest']:.0f}",
+            price_text_en=f"Ch ${ch_ssd['latest']:.0f} / OEM ${oem_ssd['latest']:.0f}",
+            change_text=f"渠道 {_signed(ch_ssd.get('changePct'), 2)} / OEM {_signed(oem_ssd.get('changePct'), 2)}",
+            change_text_en=f"Ch {_signed(ch_ssd.get('changePct'), 2)} / OEM {_signed(oem_ssd.get('changePct'), 2)}",
+            change_tone=_tone(oem_ssd.get("changePct")),
+            spread_text_zh=f"OEM 较渠道 {_signed(oem_vs_ch_pct, 1)}",
+            spread_text_en=f"OEM vs Ch {_signed(oem_vs_ch_pct, 1)}",
+            as_of=cfm_date,
+            source_name="CFM 闪存市场",
+            source_name_en="CFM China",
+            source_url="https://en.chinaflashmarket.com/",
+        )
+
+    ufs_spot = _find_item(cfm_items, "ufs 2.2", "256gb")
+    ufs_con = _find_item(cfm_items, "ufs 4.0", "256gb") or _find_item(cfm_items, "ufs 3.1", "256gb")
+    if ufs_spot and ufs_con and ufs_spot.get("latest") and ufs_con.get("latest"):
+        ufs_sp = round((ufs_con["latest"] / ufs_spot["latest"] - 1.0) * 100.0, 1)
+        _add_row(
+            region="china",
+            product="nand",
+            spec_zh="中国 UFS 256GB（2.2 现货 vs 4.0 合约）",
+            spec_en="China UFS 256GB (2.2 Spot vs 4.0 Contract)",
+            basis_zh="周现货 vs 合约",
+            basis_en="Weekly Spot vs Contract",
+            price_text=f"现 ${ufs_spot['latest']:.0f} / 合 ${ufs_con['latest']:.0f}",
+            price_text_en=f"Spot ${ufs_spot['latest']:.0f} / Con ${ufs_con['latest']:.0f}",
+            change_text=f"现 {_signed(ufs_spot.get('changePct'), 2)} / 合 {_signed(ufs_con.get('changePct'), 2)}",
+            change_text_en=f"S {_signed(ufs_spot.get('changePct'), 2)} / C {_signed(ufs_con.get('changePct'), 2)}",
+            change_tone="flat",
+            spread_text_zh=f"合约较现货 {_signed(ufs_sp, 1)}",
+            spread_text_en=f"Con vs Spot {_signed(ufs_sp, 1)}",
+            as_of=cfm_date,
+            source_name="CFM 闪存市场",
+            source_name_en="CFM China",
+            source_url="https://en.chinaflashmarket.com/",
+        )
+
+    # ── 4. Korea Supply Center (BOK ECOS Flash & SSD; DRAM already added under HBM/DRAM) ──
+    for bk, prod, szh, sen in (
+        ("flash", "nand", "韩国 Flash Memory 美元出口价格指数", "Korea Flash Memory USD Export Index"),
+        ("ssd", "storage", "韩国 SSD 存储单元美元出口价格指数", "Korea SSD Units USD Export Index"),
+    ):
+        bs = bok_ser.get(bk) or {}
+        if bs.get("latestValue") is not None:
+            _add_row(
+                region="korea",
+                product=prod,
+                spec_zh=szh,
+                spec_en=sen,
+                basis_zh="月频官方报关出口指数（2020=100）",
+                basis_en="Monthly Official Export Index (2020=100)",
+                price_text=f"{bs['latestValue']:.2f}",
+                change_text=f"月 {_signed(bs.get('momPct'), 2)} / 年 {_signed(bs.get('yoyPct'), 1)}",
+                change_text_en=f"MoM {_signed(bs.get('momPct'), 2)} / YoY {_signed(bs.get('yoyPct'), 1)}",
+                change_tone=_tone(bs.get("momPct")),
+                as_of=str(bs.get("latestMonth") or "—"),
+                source_name="BOK ECOS",
+                source_url=str(bs.get("sourceUrl") or "https://ecos.bok.or.kr/"),
+            )
+
+    # ── 5. US & Europe Retail/Channel Spot (DiskPrices) ──
+    dp_date = str(dp.get("asOfDate") or "—")
+    us_cats = (dp_loc.get("us") or {}).get("categories") or {}
+    for ck, prod, szh, sen in (
+        ("u2_nvme_ssd_new", "storage", "美国企业级 U.2/U.3 NVMe SSD（全新中位）", "US Enterprise U.2/U.3 NVMe SSD (New Median)"),
+        ("nvme_ssd_new", "storage", "美国 M.2 NVMe SSD（全新零售中位）", "US M.2 NVMe SSD (New Retail Median)"),
+        ("sata_ssd_new", "storage", "美国 2.5\" SATA SSD（全新零售中位）", "US 2.5\" SATA SSD (New Retail Median)"),
+        ("sas_hdd_new", "storage", "美国企业级 SAS HDD（全新中位）", "US Enterprise SAS HDD (New Median)"),
+        ("hdd_35_new", "storage", "美国 3.5\" 机械硬盘 HDD（全新中位）", "US 3.5\" HDD (New Median)"),
+        ("lto9_tape_new", "storage", "美国 LTO-9 企业磁带（全新中位）", "US LTO-9 Enterprise Tape (New Median)"),
+        ("ddr5_udimm_new", "dram", "美国 DDR5 UDIMM 内存（全新中位）", "US DDR5 UDIMM Memory (New Median)"),
+        ("ddr4_udimm_new", "dram", "美国 DDR4 UDIMM 内存（全新中位）", "US DDR4 UDIMM Memory (New Median)"),
+    ):
+        c = us_cats.get(ck)
+        if c:
+            _add_row(
+                region="us_eu",
+                product=prod,
+                spec_zh=szh,
+                spec_en=sen,
+                basis_zh=f"小时频零售现货 (n={c['n']})",
+                basis_en=f"Hourly Retail Spot (n={c['n']})",
+                price_text=f"{c['median']:.2f} {c['unit']}",
+                change_text=f"P10 {c['p10']:.2f} / 最低 {c['min']:.2f}",
+                change_text_en=f"P10 {c['p10']:.2f} / Min {c['min']:.2f}",
+                change_tone="flat",
+                as_of=dp_date,
+                source_name="DiskPrices US",
+                source_url="https://diskprices.com/",
+            )
+
+    for loc, loc_zh, loc_en, url in (
+        ("uk", "英国", "UK", "https://diskprices.com/?locale=uk"),
+        ("de", "德国", "DE", "https://diskprices.com/?locale=de"),
+    ):
+        cats = (dp_loc.get(loc) or {}).get("categories") or {}
+        nv = cats.get("nvme_ssd_new")
+        d5 = cats.get("ddr5_udimm_new")
+        if nv:
+            _add_row(
+                region="us_eu",
+                product="storage",
+                spec_zh=f"{loc_zh} M.2 NVMe SSD（全新零售中位）",
+                spec_en=f"{loc_en} M.2 NVMe SSD (New Retail Median)",
+                basis_zh=f"小时频零售现货 (n={nv['n']})",
+                basis_en=f"Hourly Retail Spot (n={nv['n']})",
+                price_text=f"{nv['median']:.2f} {nv['unit']}",
+                change_text=f"P10 {nv['p10']:.2f} / 最低 {nv['min']:.2f}",
+                change_text_en=f"P10 {nv['p10']:.2f} / Min {nv['min']:.2f}",
+                change_tone="flat",
+                as_of=dp_date,
+                source_name=f"DiskPrices {loc.upper()}",
+                source_url=url,
+            )
+        if d5:
+            _add_row(
+                region="us_eu",
+                product="dram",
+                spec_zh=f"{loc_zh} DDR5 UDIMM 内存（全新中位）",
+                spec_en=f"{loc_en} DDR5 UDIMM Memory (New Median)",
+                basis_zh=f"小时频零售现货 (n={d5['n']})",
+                basis_en=f"Hourly Retail Spot (n={d5['n']})",
+                price_text=f"{d5['median']:.2f} {d5['unit']}",
+                change_text=f"P10 {d5['p10']:.2f} / 最低 {d5['min']:.2f}",
+                change_text_en=f"P10 {d5['p10']:.2f} / Min {d5['min']:.2f}",
+                change_tone="flat",
+                as_of=dp_date,
+                source_name=f"DiskPrices {loc.upper()}",
+                source_url=url,
+            )
+
+    # ── 4 Objective Headline KPIs ──
+    ddr4_16_sp = tf_spreads.get("ddr4_16gb") or {}
+    nvme_us = us_cats.get("nvme_ssd_new") or {}
+    sas_us = us_cats.get("sas_hdd_new") or {}
+
+    headline_metrics = [
+        {
+            "key": "bok_dram",
+            "labelZh": "韩国 DRAM 出口指数（含 HBM 代理）",
+            "labelEn": "Korea DRAM Export Index (HBM Proxy)",
+            "value": f"{bok_dram['latestValue']:.1f}" if bok_dram.get("latestValue") is not None else "—",
+            "subZh": f"同比 {_signed(bok_dram.get('yoyPct'), 1)} · 环比 {_signed(bok_dram.get('momPct'), 2)}（{bok_dram.get('latestMonth') or '—'}）",
+            "subEn": f"YoY {_signed(bok_dram.get('yoyPct'), 1)} · MoM {_signed(bok_dram.get('momPct'), 2)} ({bok_dram.get('latestMonth') or '—'})",
+            "tone": _tone(bok_dram.get("yoyPct")),
+        },
+        {
+            "key": "ddr4_spread",
+            "labelZh": "台湾 DDR4 16Gb 现货 vs 月合约",
+            "labelEn": "TW DDR4 16Gb Spot vs Monthly Contract",
+            "value": _signed(ddr4_16_sp.get("spotVsContractPct"), 1) if ddr4_16_sp.get("spotVsContractPct") is not None else "—",
+            "subZh": (
+                f"现货 ${ddr4_16_sp['spot']['avg']:.2f} vs 合约 ${ddr4_16_sp['contract']['avg']:.2f}"
+                if ddr4_16_sp.get("spot") and ddr4_16_sp.get("contract")
+                else "—"
+            ),
+            "subEn": (
+                f"Spot ${ddr4_16_sp['spot']['avg']:.2f} vs Contract ${ddr4_16_sp['contract']['avg']:.2f}"
+                if ddr4_16_sp.get("spot") and ddr4_16_sp.get("contract")
+                else "—"
+            ),
+            "tone": _tone(ddr4_16_sp.get("spotVsContractPct")),
+        },
+        {
+            "key": "china_ssd",
+            "labelZh": "中国 1TB SSD 行业 OEM vs 渠道现货",
+            "labelEn": "China 1TB SSD OEM vs Channel Spot",
+            "value": _signed(oem_vs_ch_pct, 1) if oem_vs_ch_pct is not None else "—",
+            "subZh": (
+                f"OEM ${oem_ssd['latest']:.0f} vs 渠道 ${ch_ssd['latest']:.0f} · CFM NAND 较峰值 {_signed(cfm_nand.get('fromPeakPct'), 1)}"
+                if ch_ssd and oem_ssd
+                else "—"
+            ),
+            "subEn": (
+                f"OEM ${oem_ssd['latest']:.0f} vs Channel ${ch_ssd['latest']:.0f} · CFM NAND {_signed(cfm_nand.get('fromPeakPct'), 1)} vs peak"
+                if ch_ssd and oem_ssd
+                else "—"
+            ),
+            "tone": "flat",
+        },
+        {
+            "key": "us_channel",
+            "labelZh": "美国零售中位：NVMe SSD / 企业 SAS HDD",
+            "labelEn": "US Retail Median: NVMe SSD / Enterprise SAS",
+            "value": (
+                f"${nvme_us['median']:.0f} / ${sas_us['median']:.1f}"
+                if nvme_us.get("median") and sas_us.get("median")
+                else "—"
+            ),
+            "subZh": f"单位 $/TB（全新中位 · {dp_date}）",
+            "subEn": f"USD / TB (New Median · {dp_date})",
+            "tone": "flat",
+        },
+    ]
+
+    return {
+        "available": len(rows) > 0,
+        "asOfDate": memory_prices_raw.get("lastDataDate"),
+        "fetchedAt": memory_prices_raw.get("fetchedAt"),
+        "sourceStatus": memory_prices_raw.get("sourceStatus") or {},
+        "headlineMetrics": headline_metrics,
+        "charts": {
+            "bokKorea": {
+                "asOfMonth": bok.get("asOfMonth"),
+                "basis": bok.get("basis"),
+                "series": bok_ser,
+            },
+            "cfmChina": {
+                "asOfDate": cfm.get("asOfDate"),
+                "dramIndex": cfm_dram,
+                "nandIndex": cfm_nand,
+            },
+            "archiveHistory": (archive_history or [])[-180:],
+        },
+        "rows": rows,
+        "pressLinks": tf.get("pressLinks") or [],
     }
 
 
@@ -1767,9 +2352,9 @@ def build_s1_scarcity_transfer_matrix(
                 else (f"L4 ODM {l4_gm:.1f}%" if l4_gm is not None else "—")
             ),
             "spreadReading": (
-                f"{p1_spread_smci:.1f}–{p1_spread_l4:.1f} 百分点"
+                f"{p1_spread_smci:.1f}–{p1_spread_l4:.1f} 个百分点"
                 if p1_spread_smci is not None and p1_spread_l4 is not None
-                else (f"{p1_spread_l4:.1f} 百分点" if p1_spread_l4 is not None else "—")
+                else (f"{p1_spread_l4:.1f} 个百分点" if p1_spread_l4 is not None else "—")
             ),
             "spreadReadingEn": (
                 f"{p1_spread_smci:.1f}–{p1_spread_l4:.1f} pp"
@@ -1788,7 +2373,7 @@ def build_s1_scarcity_transfer_matrix(
         }
     )
 
-    # ── P2: HBM/Memory (MU GM% + DIO) -> Rack ODM & Big-4 D&A/Rev ──
+    # ── P2: HBM/Memory (MU GM% + Live Automated A6 Memory Price Desk) -> Rack ODM & Big-4 D&A/Rev ──
     mu = sec_map.get("MU") or {}
     mu_l = mu.get("latest") or {}
     mu_gm = _finite(mu_l.get("gmPct"))
@@ -1798,30 +2383,73 @@ def build_s1_scarcity_transfer_matrix(
         ((capex_raw or {}).get("ttmSummary") or {}).get("big4ExOracle") or {}
     )
     da_rev = _finite(b45_ttm.get("depreciationToRevenuePct"))
-    mem_snaps = (memory_audit or {}).get("curatedSpotContractSnapshots") or []
-    spot_widening = any(s.get("spreadDirection") == "spot_below_contract_widening" for s in mem_snaps)
+
+    # Wire directly to live automated A6 Memory Price Desk (Korea DRAM export / TW DDR4 spread / China CFM NAND)
+    a6_desk = (line_a or {}).get("a6MemoryPriceDesk") or {}
+    a6_headlines = {str(h.get("key") or ""): h for h in (a6_desk.get("headlineMetrics") or []) if isinstance(h, dict)}
+
+    def _parse_pct_from_text(txt: Any) -> float | None:
+        if not txt:
+            return None
+        m = re.search(r"([+-]?\d+(?:\.\d+)?)\s*%", str(txt))
+        return float(m.group(1)) if m else None
+
+    ddr4_sp_pct = _parse_pct_from_text((a6_headlines.get("ddr4_spread") or {}).get("value"))
+    bok_yoy_pct = None
+    bok_sub = (a6_headlines.get("bok_dram") or {}).get("subEn") or (a6_headlines.get("bok_dram") or {}).get("subZh") or ""
+    m_bok = re.search(r"(?:YoY|同比)\s*([+-]?\d+(?:\.\d+)?)%", str(bok_sub))
+    if m_bok:
+        bok_yoy_pct = float(m_bok.group(1))
+    cfm_nand_peak_pct = None
+    china_sub = (a6_headlines.get("china_ssd") or {}).get("subEn") or (a6_headlines.get("china_ssd") or {}).get("subZh") or ""
+    m_nand = re.search(r"NAND[^+-]*([+-]?\d+(?:\.\d+)?)%", str(china_sub))
+    if m_nand:
+        cfm_nand_peak_pct = float(m_nand.group(1))
+
+    dram_spot_discount = ddr4_sp_pct is not None and ddr4_sp_pct <= -10.0
+    nand_pullback = cfm_nand_peak_pct is not None and cfm_nand_peak_pct <= -15.0
 
     if mu_gm is None:
-        p2_st, p2_zh, p2_en, p2_tone = "pending", "待补全", "Pending", "neutral"
+        p2_st, p2_zh, p2_en, p2_tone = "pending", "待更新", "Pending", "neutral"
     elif mu_qoq is not None and mu_qoq <= -200 and (l4_qoq is not None and l4_qoq >= 50):
         p2_st, p2_zh, p2_en, p2_tone = "relief_materializing", "成本减负兑现", "Cost Relief Materializing", "positive"
-    elif (mu_qoq is not None and mu_qoq <= -200) or spot_widening:
-        p2_st, p2_zh, p2_en, p2_tone = "pre_fade_watch", "溢价退潮前兆", "Fade Warning (Spot Gap)", "watch"
+    elif (mu_qoq is not None and mu_qoq <= -200) or dram_spot_discount:
+        p2_st, p2_zh, p2_en, p2_tone = "pre_fade_watch", "溢价退潮前兆", "Fade Warning (Spot Discount)", "watch"
+    elif mu_gm >= 65.0 and nand_pullback and (ddr4_sp_pct is None or ddr4_sp_pct > 0):
+        p2_st, p2_zh, p2_en, p2_tone = "dram_tight_nand_split", "DRAM 极紧 · NAND 回调", "DRAM Tight · NAND Cooling", "danger"
     elif mu_gm >= 65.0:
         p2_st, p2_zh, p2_en, p2_tone = "extreme_scarcity_tax", "极端稀缺税", "Extreme Scarcity Tax", "danger"
     else:
         p2_st, p2_zh, p2_en, p2_tone = "balanced_watch", "均衡观察", "Balanced Watch", "watch"
 
     p2_spread = round(mu_gm - l4_gm, 1) if (mu_gm is not None and l4_gm is not None) else None
+    p2_spread_bits_zh = []
+    p2_spread_bits_en = []
+    if p2_spread is not None:
+        p2_spread_bits_zh.append(f"毛利差 {p2_spread:.1f} 个百分点")
+        p2_spread_bits_en.append(f"GM gap {p2_spread:.1f} pp")
+    if ddr4_sp_pct is not None:
+        p2_spread_bits_zh.append(f"台 DDR4 现货较合约 {ddr4_sp_pct:+.1f}%")
+        p2_spread_bits_en.append(f"TW DDR4 spot vs con {ddr4_sp_pct:+.1f}%")
+    if cfm_nand_peak_pct is not None:
+        p2_spread_bits_zh.append(f"中国 CFM NAND 较峰 {cfm_nand_peak_pct:+.1f}%")
+        p2_spread_bits_en.append(f"CFM NAND {cfm_nand_peak_pct:+.1f}% vs peak")
+
+    p2_up_zh = f"美光 {mu_gm:.1f}% · 存货 {mu_dio:.1f}天" if mu_gm is not None and mu_dio is not None else (f"美光 {mu_gm:.1f}%" if mu_gm is not None else "—")
+    p2_up_en = f"MU {mu_gm:.1f}% · DIO {mu_dio:.1f}d" if mu_gm is not None and mu_dio is not None else (f"MU {mu_gm:.1f}%" if mu_gm is not None else "—")
+    if bok_yoy_pct is not None:
+        p2_up_zh += f" · 韩国 DRAM 出口同比 {bok_yoy_pct:+.1f}%"
+        p2_up_en += f" · KR DRAM export {bok_yoy_pct:+.1f}% YoY"
+
     pairs.append(
         {
             "id": "P2",
-            "upstreamLabel": "HBM 与存储原厂（美光毛利率·存货）",
-            "upstreamLabelEn": "HBM / Memory (MU GAAP GM% · DIO)",
+            "upstreamLabel": "HBM 与存储原厂（美光 + A6 实测现货/出口）",
+            "upstreamLabelEn": "HBM / Memory (MU GAAP + Live A6 Desk)",
             "downstreamLabel": "机柜整机与四大云厂折旧占营收",
             "downstreamLabelEn": "Rack ODM & Big-4 D&A/Rev",
-            "upstreamReading": f"美光 {mu_gm:.1f}% · 存货 {mu_dio:.1f}天" if mu_gm is not None and mu_dio is not None else (f"美光 {mu_gm:.1f}%" if mu_gm is not None else "—"),
-            "upstreamReadingEn": f"MU {mu_gm:.1f}% · DIO {mu_dio:.1f}d" if mu_gm is not None and mu_dio is not None else (f"MU {mu_gm:.1f}%" if mu_gm is not None else "—"),
+            "upstreamReading": p2_up_zh,
+            "upstreamReadingEn": p2_up_en,
             "downstreamReading": (
                 f"整机 {l4_gm:.1f}% · 四大云厂折旧/营收 {da_rev:.2f}%"
                 if l4_gm is not None and da_rev is not None
@@ -1832,25 +2460,17 @@ def build_s1_scarcity_transfer_matrix(
                 if l4_gm is not None and da_rev is not None
                 else (f"L4 {l4_gm:.1f}%" if l4_gm is not None else "—")
             ),
-            "spreadReading": (
-                f"{p2_spread:.1f} 百分点" + (" · NAND 现货折价>20%" if spot_widening else "")
-                if p2_spread is not None
-                else "—"
-            ),
-            "spreadReadingEn": (
-                f"{p2_spread:.1f} pp" + (" · NAND spot <-20%" if spot_widening else "")
-                if p2_spread is not None
-                else "—"
-            ),
+            "spreadReading": " · ".join(p2_spread_bits_zh) if p2_spread_bits_zh else "—",
+            "spreadReadingEn": " · ".join(p2_spread_bits_en) if p2_spread_bits_en else "—",
             "status": p2_st,
             "statusLabel": p2_zh,
             "statusLabelEn": p2_en,
             "tone": p2_tone,
             "evidenceBadge": "full",
             "trend4q": _last4_sec_gm(mu),
-            "watchFor": "美光毛利率环比降 ≥200 基点或现货-合约倒挂加深，将率先预告存储稀缺税退潮。",
-            "watchForEn": "MU GM down >=200bp QoQ or widening spot-contract discount signals memory tax fading.",
-            "targetAnchor": "section-a4",
+            "watchFor": "美光毛利率环比降 ≥200 基点或 A6 台湾 DDR4 现货较合约转深贴水（≤-10%），将率先预告存储稀缺税退潮。",
+            "watchForEn": "MU GM down >=200bp QoQ or A6 TW DDR4 spot flipping to <=-10% discount vs contract signals memory scarcity tax fading.",
+            "targetAnchor": "section-a6",
         }
     )
 
@@ -2021,8 +2641,8 @@ def build_s1_scarcity_transfer_matrix(
             "tone": p5_tone,
             "evidenceBadge": "proxy",
             "trend4q": [],
-            "watchFor": "剪刀差回落至 ≤ 0.95× 且主流卡按需推理毛利全面转正，标志价值真正迁向应用层。",
-            "watchForEn": "Scissors <=0.95x with positive mainstream rental GM marks true value migration to apps.",
+            "watchFor": "剪刀差回落至 ≤ 0.95× 且 B200/B300 主力卡按需推理毛利稳固为正（区别于旧代 H100/H200 残值压力），标志价值真正迁向应用层。",
+            "watchForEn": "Scissors <=0.95x with durable positive B200/B300 flagship rental GM (distinct from stranded H100/H200) marks true value migration to apps.",
             "targetAnchor": "section-c1",
         }
     )
@@ -2036,15 +2656,15 @@ def build_s1_scarcity_transfer_matrix(
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# S4 · Quarterly Earnings Falsification Scorecard (Q1..Q8)
+# S4 · Quarterly Earnings Tracker & Current Assessment (Q1..Q8)
 # ══════════════════════════════════════════════════════════════════════════════
 
 
 _STATUS_LABELS = {
-    "intact": ("未证伪", "Intact", "positive"),
-    "watch": ("预警", "Watch", "watch"),
-    "falsified": ("触发证伪", "Falsified", "danger"),
-    "pending": ("待补全", "Pending", "neutral"),
+    "intact": ("趋势稳健", "On Track", "positive"),
+    "watch": ("边际承压", "Marginal Pressure", "watch"),
+    "falsified": ("红线触发", "Redline Triggered", "danger"),
+    "pending": ("待更新", "Pending", "neutral"),
 }
 
 
@@ -2055,14 +2675,16 @@ def _scorecard_item(
     status: str,
     reading: str,
     reading_en: str,
-    rule_intact: str,
-    rule_falsified: str,
+    verdict: str,
+    flip_trigger: str,
     evidence_badge: str,
     target_anchor: str,
-    rule_intact_en: str | None = None,
-    rule_falsified_en: str | None = None,
+    verdict_en: str | None = None,
+    flip_trigger_en: str | None = None,
 ) -> dict[str, Any]:
     zh, en, tone = _STATUS_LABELS[status]
+    v_en = verdict_en or verdict
+    f_en = flip_trigger_en or flip_trigger
     return {
         "id": qid,
         "title": title,
@@ -2073,10 +2695,15 @@ def _scorecard_item(
         "tone": tone,
         "reading": reading,
         "readingEn": reading_en,
-        "ruleIntact": rule_intact,
-        "ruleIntactEn": rule_intact_en or rule_intact,
-        "ruleFalsified": rule_falsified,
-        "ruleFalsifiedEn": rule_falsified_en or rule_falsified,
+        "verdict": verdict,
+        "verdictEn": v_en,
+        "flipTrigger": flip_trigger,
+        "flipTriggerEn": f_en,
+        # Backward-compatible aliases (plain directional wording, zero 证伪)
+        "ruleIntact": verdict,
+        "ruleIntactEn": v_en,
+        "ruleFalsified": flip_trigger,
+        "ruleFalsifiedEn": f_en,
         "evidenceBadge": evidence_badge,
         "targetAnchor": target_anchor,
     }
@@ -2251,88 +2878,195 @@ def build_s4_earnings_falsification_scorecard(
         )
     items.append(q2)
 
-    # ── Q3: Cloud AI Growth & RPO Execution ──
+    # ── Q3: Cloud AI Growth & RPO Execution (Big-4 Core Clouds ex-ORCL, deduplicated by company) ──
+    big4_cloud_tks = {"MSFT", "AMZN", "GOOGL"}
     cloud_revs = [e for e in official_events if e.get("eventType") == "cloud_ai_revenue" and _finite(e.get("value")) is not None]
     rpo_evs = [e for e in official_events if e.get("eventType") == "rpo" and _finite(e.get("value")) is not None]
     if not cloud_revs and not rpo_evs:
         q3 = _scorecard_item(
-            "Q3", "云 AI 增速与 RPO 兑现", "Cloud AI Growth & RPO", "pending",
-            "暂无云增速/RPO 披露", "Cloud/RPO disclosures pending",
-            "主流云增速强劲且 RPO 续增", "≥2 家大云 YoY 跌破 20% 或 RPO 转缩", "full", "section-b5",
+            "Q3", "主云 AI 增速与在手订单兑现", "Core Cloud AI Growth & RPO", "pending",
+            "暂无云增速/在手订单披露", "Cloud/RPO disclosures pending",
+            "三大主云增速稳健且在手订单续增", "≥2 家主云同比跌破 20% 或在手订单转缩", "full", "section-b5",
+            "Core cloud growth robust with expanding RPO", ">=2 core clouds <20% YoY or contracting RPO",
         )
     else:
-        latest_by_co: dict[str, float] = {}
+        latest_cloud_core: dict[str, float] = {}
+        latest_cloud_orcl: float | None = None
         for e in sorted(cloud_revs, key=lambda x: str(x.get("date") or "")):
-            latest_by_co[str(e.get("ticker") or e.get("company"))] = float(e["value"])
-        low_growth = sum(1 for v in latest_by_co.values() if v < 20.0)
-        med_yoy = _median_finite(list(latest_by_co.values()))
-        if low_growth >= 2:
+            tk = str(e.get("ticker") or "").upper()
+            val = float(e["value"])
+            if tk in big4_cloud_tks:
+                latest_cloud_core[tk] = val
+            elif tk == "ORCL":
+                latest_cloud_orcl = val
+
+        # Deduplicate RPO by company & verify actual expansion vs prior filing or positive YoY note
+        rpo_hist_by_co: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for e in sorted(rpo_evs, key=lambda x: str(x.get("date") or "")):
+            tk = str(e.get("ticker") or e.get("company") or "").upper()
+            if tk:
+                rpo_hist_by_co[tk].append(e)
+
+        core_rpo_expanding: list[str] = []
+        core_rpo_contracting: list[str] = []
+        for tk in ("MSFT", "AMZN", "GOOGL"):
+            hist = rpo_hist_by_co.get(tk) or []
+            if not hist:
+                continue
+            latest_ev = hist[-1]
+            latest_val = float(latest_ev["value"])
+            note = str(latest_ev.get("yoyNote") or "")
+            if len(hist) >= 2:
+                prev_val = float(hist[-2]["value"])
+                if latest_val >= prev_val:
+                    core_rpo_expanding.append(f"{tk} ${latest_val:.1f}B" if abs(latest_val - round(latest_val)) > 0.05 else f"{tk} ${latest_val:.0f}B")
+                else:
+                    core_rpo_contracting.append(tk)
+            elif "+" in note or "up from" in note.lower():
+                core_rpo_expanding.append(f"{tk} ${latest_val:.1f}B" if abs(latest_val - round(latest_val)) > 0.05 else f"{tk} ${latest_val:.0f}B")
+
+        low_growth = sum(1 for v in latest_cloud_core.values() if v < 20.0)
+        med_yoy = _median_finite(list(latest_cloud_core.values()))
+        if low_growth >= 2 or len(core_rpo_contracting) >= 1:
             st3 = "falsified"
-        elif low_growth == 1 or not rpo_evs:
+        elif low_growth == 1 or not core_rpo_expanding:
             st3 = "watch"
         else:
             st3 = "intact"
+
+        orcl_suffix_zh = f"；甲骨文 OCI +{latest_cloud_orcl:.1f}%" if latest_cloud_orcl is not None else ""
+        orcl_suffix_en = f"; ORCL OCI +{latest_cloud_orcl:.1f}%" if latest_cloud_orcl is not None else ""
+        rpo_summary_zh = (
+            f"{len(core_rpo_expanding)} 家披露在手订单续增（{' / '.join(core_rpo_expanding)}）"
+            if core_rpo_expanding
+            else "暂无主云在手订单增量"
+        )
+        rpo_summary_en = (
+            f"{len(core_rpo_expanding)} expanding RPO ({' / '.join(core_rpo_expanding)})"
+            if core_rpo_expanding
+            else "No core cloud RPO update"
+        )
         q3 = _scorecard_item(
-            "Q3", "云 AI 增速与在手订单兑现", "Cloud AI Growth & RPO", st3,
-            f"{len(latest_by_co)} 家云中位同比 {med_yoy:+.1f}% · {len(rpo_evs)} 条在手订单续增披露" if med_yoy is not None else f"{len(rpo_evs)} 条在手订单披露",
-            f"{len(latest_by_co)} clouds median YoY {med_yoy:+.1f}% · {len(rpo_evs)} RPO filings" if med_yoy is not None else f"{len(rpo_evs)} RPO filings",
-            "主流云增速维持高位且在手订单续增", "≥2 家大云增速跌破 20% 或在手订单萎缩", "full", "section-b5",
-            "Major cloud growth elevated with expanding RPO", ">=2 hyperscalers <20% YoY or contracting RPO",
+            "Q3", "主云 AI 增速与在手订单兑现", "Core Cloud AI Growth & RPO", st3,
+            (f"{len(latest_cloud_core)} 家主云（不含甲骨文）中位同比 {med_yoy:+.1f}% · {rpo_summary_zh}{orcl_suffix_zh}" if med_yoy is not None else f"{rpo_summary_zh}{orcl_suffix_zh}"),
+            (f"{len(latest_cloud_core)} core clouds (ex-ORCL) median {med_yoy:+.1f}% YoY · {rpo_summary_en}{orcl_suffix_en}" if med_yoy is not None else f"{rpo_summary_en}{orcl_suffix_en}"),
+            "三大主云（微软/亚马逊/谷歌）增速保持高位且在手订单续增",
+            "≥2 家主云同比跌破 20% 或任意主云在手订单转缩",
+            "full", "section-b5",
+            "Core 3 clouds (MSFT/AMZN/GOOGL) stay elevated with expanding RPO",
+            ">=2 core clouds <20% YoY or any core cloud RPO contracts",
         )
     items.append(q3)
 
-    # ── Q4: Server Useful-Life Accounting Changes ──
+    # ── Q4: Server Useful-Life Accounting Changes (100% Dynamic from SEC Events) ──
     life_evs = [e for e in official_events if e.get("eventType") in ("useful_life_change", "useful_life_policy")]
     if not life_evs:
         q4 = _scorecard_item(
             "Q4", "服务器折旧年限会计变更", "Server Useful-Life Accounting", "pending",
             "暂无折旧年限披露", "Useful-life disclosures pending",
-            "无折旧年限变更", "≥2 家缩短折旧（确认贬值加速）或逆势拉长", "full", "section-b5",
+            "主要云厂折旧年限保持稳定", "≥2 家集中缩短年限（确认贬值加速）或集中拉长掩盖利润", "full", "section-b5",
+            "Server depreciation lives remain stable across hyperscalers",
+            ">=2 clustered shortenings (faster obsolescence) or extensions",
         )
     else:
+        co_zh_map = {"Amazon": "亚马逊", "Microsoft": "微软", "Alphabet": "谷歌", "Meta": "Meta", "Oracle": "甲骨文"}
         changes = [e for e in life_evs if e.get("eventType") == "useful_life_change"]
-        shortened = sum(1 for e in changes if "shortened" in str(e.get("usefulLifeChange") or "").lower() or "6y -> 5y" in str(e.get("usefulLifeChange") or "").lower())
-        extended = sum(1 for e in changes if "extended" in str(e.get("usefulLifeChange") or "").lower() or "5y -> 5.5y" in str(e.get("usefulLifeChange") or "").lower())
+        short_list_zh: list[str] = []
+        short_list_en: list[str] = []
+        ext_list_zh: list[str] = []
+        ext_list_en: list[str] = []
+        for e in changes:
+            co_en = str(e.get("company") or e.get("ticker") or "")
+            co_zh = co_zh_map.get(co_en, co_en)
+            chg_raw = str(e.get("usefulLifeChange") or "")
+            m_arrow = re.search(r"([\d.]+)\s*Y\s*->\s*([\d.]+)\s*Y", chg_raw, re.IGNORECASE)
+            arrow_zh = f"{m_arrow.group(1)}年→{m_arrow.group(2)}年" if m_arrow else chg_raw.split("(")[0].strip()
+            arrow_en = f"{m_arrow.group(1)}Y->{m_arrow.group(2)}Y" if m_arrow else chg_raw.split("(")[0].strip()
+            is_short = "shortened" in chg_raw.lower() or (m_arrow and float(m_arrow.group(2)) < float(m_arrow.group(1)))
+            is_ext = "extended" in chg_raw.lower() or (m_arrow and float(m_arrow.group(2)) > float(m_arrow.group(1)))
+            if is_short:
+                short_list_zh.append(f"{co_zh} {arrow_zh}".strip())
+                short_list_en.append(f"{co_en} {arrow_en}".strip())
+            elif is_ext:
+                ext_list_zh.append(f"{co_zh} {arrow_zh}".strip())
+                ext_list_en.append(f"{co_en} {arrow_en}".strip())
+        shortened = len(short_list_zh)
+        extended = len(ext_list_zh)
         if shortened >= 2 or extended >= 2:
             st4 = "falsified"
         elif len(changes) >= 1:
             st4 = "watch"
         else:
             st4 = "intact"
+        if changes:
+            parts4_zh = []
+            parts4_en = []
+            if shortened:
+                parts4_zh.append(f"{shortened} 家缩短（{'、'.join(short_list_zh)}）")
+                parts4_en.append(f"{shortened} shortened ({', '.join(short_list_en)})")
+            if extended:
+                parts4_zh.append(f"{extended} 家拉长（{'、'.join(ext_list_zh)}）")
+                parts4_en.append(f"{extended} extended ({', '.join(ext_list_en)})")
+            r4_zh = "近周期 " + " · ".join(parts4_zh)
+            r4_en = " · ".join(parts4_en)
+        else:
+            r4_zh = "全部主要云厂服务器折旧年限未变更"
+            r4_en = "No server useful-life changes across tracked hyperscalers"
         q4 = _scorecard_item(
             "Q4", "服务器折旧年限会计变更", "Server Useful-Life Accounting", st4,
-            f"近周期 {shortened} 家缩短（亚马逊 6年→5年）· {extended} 家拉长（Meta 5年→5.5年）" if changes else "全部主要云厂年限未变",
-            f"{shortened} shortened · {extended} extended across tracked hyperscalers" if changes else "No useful-life changes",
-            "无激进拉长或集中缩短", "≥2 家缩短折旧年限或集中拉长掩盖利润", "full", "section-b5",
-            "No aggressive extensions or clustered shortenings", ">=2 shortenings or clustered extensions masking margin",
+            r4_zh, r4_en,
+            "未出现集中缩短或激进拉长折旧年限",
+            "≥2 家集中缩短年限（贬值加速）或集中拉长平滑利润",
+            "full", "section-b5",
+            "No clustered shortenings or aggressive useful-life extensions",
+            ">=2 shortenings (faster obsolescence) or clustered extensions",
         )
     items.append(q4)
 
-    # ── Q5: Hyperscaler / Oligopoly Role Flips (wired directly to M2 b5RoleFlips) ──
-    if not flips or not isinstance(flips, dict) or not (flips.get("entities") or []):
+    # ── Q5: Big-5 CAPEX Intensity incl. Oracle (100% Automated SEC EDGAR replacement for manual role flips) ──
+    big5_ttm = b45.get("big5Ttm") or (((capex_raw or {}).get("ttmSummary") or {}).get("big5") or {})
+    b5_cap_ocf = _finite(big5_ttm.get("capexToOcfPct"))
+    b5_cap_da = _finite(big5_ttm.get("capexToDepreciationRatio"))
+    if b5_cap_da is None:
+        _b5_c = _finite(big5_ttm.get("capexUsdB"))
+        _b5_d = _finite(big5_ttm.get("depreciationUsdB"))
+        if _b5_c is not None and _b5_d is not None and _b5_d > 0:
+            b5_cap_da = round(_b5_c / _b5_d, 2)
+    b5_efcf = _finite(big5_ttm.get("econFcfMarginPct"))
+
+    if b5_cap_ocf is None:
         q5 = _scorecard_item(
-            "Q5", "寡头算力角色翻转 (M2)", "Oligopoly Compute Role Flips (M2)", "pending",
-            "待 M2 寡头角色台账接入", "Pending M2 role-flip ledger",
-            "全部维持 buyer / sovereign_backstop", "出现 ≥1 家大买家转为 reallocator_seller", "manual", "section-b5",
+            "Q5", "五大云厂资本开支强度（含甲骨文）", "Big-5 CAPEX Intensity (incl. ORCL)", "pending",
+            "暂无五大云厂 TTM 资本开支数据", "Big-5 TTM CAPEX intensity pending",
+            "五大云厂开支÷经营现金流 < 85% 且开支÷折旧 < 3.5倍",
+            "五大云厂开支÷经营现金流 ≥ 100% 或开支÷折旧 ≥ 5.0倍",
+            "full", "section-b4",
+            "Big-5 CAPEX/OCF < 85% and CAPEX/D&A < 3.5x",
+            "Big-5 CAPEX/OCF >= 100% or CAPEX/D&A >= 5.0x",
         )
     else:
-        cnts = flips.get("countsByState") or {}
-        realloc = int(cnts.get("reallocator_seller") or 0)
-        pivots = int(cnts.get("efficiency_pivot") or 0)
-        buyers = int(cnts.get("buyer") or 0)
-        sov = int(cnts.get("sovereign_backstop") or 0)
-        if realloc >= 1:
+        if b5_cap_ocf >= 100.0 or (b5_cap_da is not None and b5_cap_da >= 5.0):
             st5 = "falsified"
-        elif pivots >= 1:
+        elif b5_cap_ocf >= 85.0 or (b5_cap_da is not None and b5_cap_da >= 3.5):
             st5 = "watch"
         else:
             st5 = "intact"
+        r5_zh = f"近4季开支÷经营现金流 {b5_cap_ocf:.1f}%"
+        r5_en = f"TTM CAPEX/OCF {b5_cap_ocf:.1f}%"
+        if b5_cap_da is not None:
+            r5_zh += f" · 开支÷折旧 {b5_cap_da:.2f}倍"
+            r5_en += f" · CAPEX/D&A {b5_cap_da:.2f}x"
+        if b5_efcf is not None:
+            r5_zh += f" · 扣租赁 FCF {b5_efcf:+.2f}%"
+            r5_en += f" · Ex-lease FCF {b5_efcf:+.2f}%"
         q5 = _scorecard_item(
-            "Q5", "算力大买家角色翻转", "Oligopoly Compute Role Flips", st5,
-            f"净买方 {buyers} · 效率转向 {pivots} · 转租卖方 {realloc} · 主权托底 {sov}",
-            f"Buyer {buyers} · Pivot {pivots} · Reallocator {realloc} · Sovereign {sov}",
-            "零转租卖方且无效率缩表转向", "出现 ≥1 家大买家转为对外转租或削减产能", "manual", "section-b5",
-            "Zero reallocator/sellers and no efficiency capex pivot", ">=1 major buyer flips to subleasing or cutting clusters",
+            "Q5", "五大云厂资本开支强度（含甲骨文）", "Big-5 CAPEX Intensity (incl. ORCL)", st5,
+            r5_zh, r5_en,
+            "五大云厂（含甲骨文）经营现金流仍可覆盖资本开支，但缓冲已收窄",
+            "五大云厂总开支突破经营现金流 100% 红线或开支÷折旧 ≥ 5.0倍",
+            "full", "section-b4",
+            "Big-5 operating cash flow still covers CAPEX, though buffer is thin",
+            "Big-5 CAPEX exceeds 100% of OCF or CAPEX/D&A >= 5.0x",
         )
     items.append(q5)
 
@@ -2450,6 +3184,10 @@ def build_s4_earnings_falsification_scorecard(
 
     return {
         "asOfDate": as_of_date or (b6.get("asOf") or date.today().isoformat()),
+        "titleZh": "财报季核心跟踪与当前判断",
+        "titleEn": "Quarterly Earnings Tracker & Current Assessment",
+        "subtitleZh": "基于 SEC 财报、上游供应链与信用利差自动更新，逐项跟踪 AI 资本周期关键变量与转向观察点。",
+        "subtitleEn": "Automated quarterly tracker across CAPEX, FCF, cloud backlog, useful life, CAPEX intensity, margins, power orders & credit.",
         "summaryCounts": counts,
         "items": items,
     }

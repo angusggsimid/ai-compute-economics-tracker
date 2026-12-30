@@ -921,7 +921,7 @@ def evaluate_line_a_stance(
             "targetAnchor": "section-a1",
             "status": p2_status,
             "headline": f"{gm_cnt}/{gm_tot} ({gm_pct:.0f}%)" if gm_cnt is not None and gm_tot else "—",
-            "sub": f"NVDA {nvda_gm:.1f}% ({nvda_gm_bp:+}bp) · MU {mu_gm:.1f}% ({mu_gm_bp:+}bp)" if isinstance(nvda_gm, (int, float)) and isinstance(mu_gm, (int, float)) else "",
+            "sub": f"15 股中 {gm_cnt} 家毛利稳中偏强" if gm_cnt is not None else "",
             "amberCallout": l1_callout,
             "l1AllDipFlag": l1_dip,
             "metrics": {
@@ -930,10 +930,6 @@ def evaluate_line_a_stance(
                 "gmBreadthPct": gm_pct,
                 "l1AllDipFlag": l1_dip,
                 "l1GmQoqBp": l1_bp,
-                "nvdaGmPct": nvda_gm,
-                "nvdaGmQoqBp": nvda_gm_bp,
-                "muGmPct": mu_gm,
-                "muGmQoqBp": mu_gm_bp,
             },
         },
         {
@@ -1308,7 +1304,7 @@ def neocloud_b1_pricing_desk(
                 "stickyExcluded": sorted(sticky_p),
             }
 
-        # Window changes (7D / 30D / 90D) on primary Tier-1 series
+        # Window changes (7D / 30D / 90D) on primary Tier-1 series (closest-day selection)
         def _win_chg(series_pts: List[Dict[str, Any]], days: int) -> Optional[float]:
             if len(series_pts) < 2:
                 return None
@@ -1316,15 +1312,18 @@ def neocloud_b1_pricing_desk(
             end_v = series_pts[-1]["value"]
             if not end_d or not end_v:
                 return None
-            lo = end_d - timedelta(days=days + 7)
-            hi = end_d - timedelta(days=max(1, days - 7))
-            for pt in reversed(series_pts[:-1]):
+            tol = 3 if days <= 7 else 10
+            lo = end_d - timedelta(days=days + tol)
+            hi = end_d - timedelta(days=max(1, days - tol))
+            cands: List[Tuple[int, float]] = []
+            for pt in series_pts[:-1]:
                 dd = parse_iso_day(pt["date"])
                 if dd and lo <= dd <= hi and pt["value"] > 0:
-                    return round((end_v / pt["value"] - 1.0) * 100.0, 2)
-                if dd and dd < lo:
-                    break
-            return None
+                    cands.append((abs((end_d - dd).days - days), float(pt["value"])))
+            if not cands:
+                return None
+            _, base_v = min(cands, key=lambda x: x[0])
+            return round((end_v / base_v - 1.0) * 100.0, 2)
 
         hs_discount = (
             round((latest_od["value"] / latest_hs["value"] - 1.0) * 100.0, 1)
@@ -1616,46 +1615,47 @@ def neocloud_b2_basis_and_term_structure(
 
         latest_aligned = aligned_series[-1] if aligned_series else {}
         latest_shadow = shadow_series[-1] if shadow_series else None
-        # Compute 30D / 90D change on Tier-1 panel & Ornn for divergence flag and D1 read-only mirror
-        def _chg30(pts: List[Tuple[str, float]]) -> Optional[float]:
+        # Compute 30D / 90D change on Tier-1 panel & Ornn via closest-day selection
+        def _chg_closest(
+            pts: List[Tuple[str, float]],
+            target_days: int,
+            tol_days: int,
+            ndigits: int,
+        ) -> Optional[float]:
             if len(pts) < 2:
                 return None
             ed = parse_iso_day(pts[-1][0])
             ev = pts[-1][1]
             if not ed or not ev:
                 return None
-            lo, hi = ed - timedelta(days=40), ed - timedelta(days=20)
-            for ds, v in reversed(pts[:-1]):
+            lo = ed - timedelta(days=target_days + tol_days)
+            hi = ed - timedelta(days=max(1, target_days - tol_days))
+            cands: List[Tuple[int, float]] = []
+            for ds, v in pts[:-1]:
                 dd = parse_iso_day(ds)
                 if dd and lo <= dd <= hi and v > 0:
-                    return round((ev / v - 1.0) * 100.0, 2)
-                if dd and dd < lo:
-                    break
-            return None
+                    cands.append((abs((ed - dd).days - target_days), float(v)))
+            if not cands:
+                return None
+            _, base_v = min(cands, key=lambda x: x[0])
+            return round((ev / base_v - 1.0) * 100.0, ndigits)
+
+        def _chg30(pts: List[Tuple[str, float]]) -> Optional[float]:
+            return _chg_closest(pts, 30, 10, 2)
 
         def _chg90(pts: List[Tuple[str, float]]) -> Optional[float]:
-            if len(pts) < 2:
-                return None
-            ed = parse_iso_day(pts[-1][0])
-            ev = pts[-1][1]
-            if not ed or not ev:
-                return None
-            lo, hi = ed - timedelta(days=98), ed - timedelta(days=82)
-            for ds, v in reversed(pts[:-1]):
-                dd = parse_iso_day(ds)
-                if dd and lo <= dd <= hi and v > 0:
-                    return round((ev / v - 1.0) * 100.0, 1)
-                if dd and dd < lo:
-                    break
-            return None
+            return _chg_closest(pts, 90, 10, 1)
 
         t1_90 = _chg90([(p["date"], p["chainIndex"]) for p in panel_pts])
         ornn_30 = _chg30(sorted(ornn_map.items()))
         ornn_90 = _chg90(sorted(ornn_map.items()))
         semi_90 = _chg90(sorted(semi_map.items()))
+        # Unified opposite-direction divergence detector (matches thesis_engine.py):
+        # Flag divergence ONLY when listed/composite and realized layers move in opposite directions
+        # (one >= +10% while the other <= -3%, or vice versa).
         divergent = bool(
             t1_90 is not None and ornn_90 is not None
-            and ((t1_90 >= 5.0 and ornn_90 <= -3.0) or (t1_90 <= -5.0 and ornn_90 >= 3.0) or (abs(t1_90 - ornn_90) >= 15.0))
+            and ((t1_90 >= 10.0 and ornn_90 <= -3.0) or (t1_90 <= -10.0 and ornn_90 >= 3.0))
         )
 
         by_gpu[gpu] = {
@@ -1749,15 +1749,51 @@ def line_b3_availability_and_orderbook(
     uc = latest_multi.get("unitedCompute") or {}
     rp = latest_multi.get("runpod") or {}
 
+    # Compute 7D availability change (pp) from daily history snapshots
+    hist_list = sorted(
+        [h for h in (avail_multi_raw.get("history") or []) if isinstance(h, dict) and h.get("date")],
+        key=lambda x: str(x.get("date") or ""),
+    )
+    prior_7d_cons: Dict[str, Any] = {}
+    prior_7d_date: Optional[str] = None
+    if len(hist_list) >= 2:
+        as_of_d = str(avail_multi_raw.get("asOfDate") or hist_list[-1].get("date") or "")
+        # Pick snapshot closest to 7 days prior (at least 5 days earlier)
+        target_snap = None
+        for h in reversed(hist_list[:-1]):
+            hd = str(h.get("date") or "")
+            try:
+                gap_d = (date.fromisoformat(as_of_d) - date.fromisoformat(hd)).days
+            except ValueError:
+                continue
+            if gap_d >= 7:
+                target_snap = h
+                break
+            if gap_d >= 4 and target_snap is None:
+                target_snap = h
+        if target_snap:
+            prior_7d_cons = target_snap.get("consensus") or {}
+            prior_7d_date = str(target_snap.get("date") or "")
+
     avail_cards: List[Dict[str, Any]] = []
     for gpu in BENCHMARK_FAMILIES:
         c = consensus.get(gpu) or {}
         s = sf.get(gpu) or {}
         u = uc.get(gpu) or {}
         r = rp.get(gpu) or {}
+        cur_pct = c.get("consensusAvailPct") if c.get("consensusAvailPct") is not None else c.get("availabilityPct")
+        prev_c = prior_7d_cons.get(gpu) or {}
+        prev_pct = prev_c.get("consensusAvailPct") if prev_c.get("consensusAvailPct") is not None else prev_c.get("availabilityPct")
+        delta_7d_pp = (
+            round(float(cur_pct) - float(prev_pct), 1)
+            if isinstance(cur_pct, (int, float)) and isinstance(prev_pct, (int, float))
+            else None
+        )
         avail_cards.append({
             "gpu": gpu,
-            "consensusPct": c.get("consensusAvailPct") if c.get("consensusAvailPct") is not None else c.get("availabilityPct"),
+            "consensusPct": cur_pct,
+            "delta7dPp": delta_7d_pp,
+            "prior7dDate": prior_7d_date,
             "weights": c.get("effectiveWeights") or c.get("weights"),
             "thinSample": bool(c.get("thinSample") or s.get("thinSample")),
             "thinSampleNote": c.get("thinSampleNote"),
@@ -2010,6 +2046,109 @@ def line_b4_b5_hyperscaler(
             if tk not in server_life_ev:
                 server_life_ev[tk] = ev
 
+    def _build_bilingual_cloud_read(
+        tk: str,
+        c_ev: Optional[Dict[str, Any]],
+        r_ev: Optional[Dict[str, Any]],
+    ) -> Tuple[str, str]:
+        """Dynamically generate ZH/EN cloud & RPO summary from SEC officialEvents (zero hardcoding)."""
+        if tk == "META" and not c_ev and not r_ev:
+            return (
+                "非公有云（AI 广告与生态变现，无云端待履约订单）",
+                "Non-public cloud (AI ad monetization; no cloud RPO)",
+            )
+
+        cloud_brand = {
+            "MSFT": ("Azure", "Azure"),
+            "AMZN": ("AWS", "AWS"),
+            "GOOGL": ("Google Cloud", "Google Cloud"),
+            "ORCL": ("OCI 基础设施", "OCI (IaaS)"),
+            "META": ("AI 变现", "AI Monetization"),
+        }.get(tk, (tk, tk))
+
+        parts_zh: List[str] = []
+        parts_en: List[str] = []
+
+        if c_ev:
+            val = c_ev.get("value")
+            note = str(c_ev.get("yoyNote") or "").strip()
+            # Extract optional annualized run rate or quarterly revenue from yoyNote
+            m_ann = re.search(r"\$([\d.]+)\s*B\s*annualized", note, re.IGNORECASE)
+            m_qrev = re.search(r"to\s*\$([\d.]+)\s*B", note, re.IGNORECASE)
+            m_msft_cloud = re.search(r"Microsoft Cloud\s*\$([\d.]+)\s*B\s*\(([^)]+)\)", note, re.IGNORECASE)
+            if isinstance(val, (int, float)):
+                v_str = f"{val:.1f}%" if abs(val - round(val)) > 0.05 else f"{val:.0f}%"
+                sep_zh = "" if cloud_brand[0][-1] > "\u007f" else " "
+                zh_bit = f"{cloud_brand[0]}{sep_zh}同比 +{v_str}"
+                en_bit = f"{cloud_brand[1]} +{v_str} YoY"
+                if m_msft_cloud:
+                    mc_rev, mc_yoy = m_msft_cloud.group(1), m_msft_cloud.group(2)
+                    zh_bit += f"；微软云单季 ${mc_rev}B（{mc_yoy.replace('YoY', '同比').replace('CC', '固定汇率')}）"
+                    en_bit += f"; Microsoft Cloud ${mc_rev}B ({mc_yoy})"
+                elif m_qrev and m_ann and m_qrev.group(1) != m_ann.group(1):
+                    zh_bit += f" 至 ${m_qrev.group(1)}B（年化 ${m_ann.group(1)}B）"
+                    en_bit += f" to ${m_qrev.group(1)}B (${m_ann.group(1)}B ann.)"
+                elif m_ann:
+                    zh_bit += f"（年化 ${m_ann.group(1)}B）"
+                    en_bit += f" (${m_ann.group(1)}B ann. run rate)"
+                elif m_qrev:
+                    zh_bit += f" 至 ${m_qrev.group(1)}B"
+                    en_bit += f" to ${m_qrev.group(1)}B"
+                parts_zh.append(zh_bit)
+                parts_en.append(en_bit)
+            elif note:
+                parts_zh.append(note)
+                parts_en.append(note)
+
+        if r_ev:
+            r_val = r_ev.get("value")
+            r_note = str(r_ev.get("yoyNote") or "").strip()
+            if isinstance(r_val, (int, float)):
+                r_str = f"${r_val:.1f}B" if abs(r_val - round(r_val)) > 0.05 else f"${r_val:.0f}B"
+                m_yoy_pct = re.search(r"([+-][\d.]+%\s*YoY)", r_note, re.IGNORECASE)
+                m_yoy_usd = re.search(r"([+-]\$[\d.]+B\s*YoY)", r_note, re.IGNORECASE)
+                m_tot_rpo = re.search(r"total RPO\s*\$([\d.]+)\s*B", r_note, re.IGNORECASE)
+                if tk == "MSFT":
+                    # Explicitly reconcile Commercial RPO vs 10-Q Total RPO
+                    sub_zh_bits: List[str] = []
+                    sub_en_bits: List[str] = []
+                    if m_yoy_pct:
+                        sub_zh_bits.append(m_yoy_pct.group(1).replace("YoY", "同比").strip())
+                        sub_en_bits.append(m_yoy_pct.group(1).strip())
+                    if m_tot_rpo:
+                        sub_zh_bits.append(f"10-Q 总 RPO ${m_tot_rpo.group(1)}B")
+                        sub_en_bits.append(f"10-Q total RPO ${m_tot_rpo.group(1)}B")
+                    s_zh = f"（{' · '.join(sub_zh_bits)}）" if sub_zh_bits else ""
+                    s_en = f" ({', '.join(sub_en_bits)})" if sub_en_bits else ""
+                    parts_zh.append(f"商业待履约订单 {r_str}{s_zh}")
+                    parts_en.append(f"Commercial RPO {r_str}{s_en}")
+                elif tk == "GOOGL":
+                    tot_match = re.search(r"of\s*\$([\d.]+)\s*B\s*total RPO", r_note, re.IGNORECASE)
+                    if tot_match:
+                        parts_zh.append(f"云待履约订单 {r_str}（总 RPO ${tot_match.group(1)}B）")
+                        parts_en.append(f"Cloud backlog {r_str} (total RPO ${tot_match.group(1)}B)")
+                    else:
+                        parts_zh.append(f"云待履约订单 {r_str}")
+                        parts_en.append(f"Cloud backlog {r_str}")
+                else:
+                    yoy_tag_zh = ""
+                    yoy_tag_en = ""
+                    if m_yoy_usd:
+                        yoy_tag_zh = f"（同比 {m_yoy_usd.group(1).replace('YoY', '').strip()}）"
+                        yoy_tag_en = f" ({m_yoy_usd.group(1).strip()})"
+                    elif m_yoy_pct:
+                        yoy_tag_zh = f"（同比 {m_yoy_pct.group(1).replace('YoY', '').strip()}）"
+                        yoy_tag_en = f" ({m_yoy_pct.group(1).strip()})"
+                    parts_zh.append(f"总待履约订单 {r_str}{yoy_tag_zh}")
+                    parts_en.append(f"Total RPO {r_str}{yoy_tag_en}")
+            elif r_note:
+                parts_zh.append(f"待履约订单：{r_note}")
+                parts_en.append(f"RPO: {r_note}")
+
+        if not parts_zh:
+            return ("—", "—")
+        return ("；".join(parts_zh), "; ".join(parts_en))
+
     scorecard_rows: List[Dict[str, Any]] = []
     for tk in ("MSFT", "AMZN", "GOOGL", "META", "ORCL"):
         co = ticker_to_name[tk]
@@ -2025,6 +2164,7 @@ def line_b4_b5_hyperscaler(
         c_ev = latest_cloud_ev.get(tk)
         r_ev = latest_rpo_ev.get(tk)
         sl_ev = server_life_ev.get(tk)
+        cloud_read_zh, cloud_read_en = _build_bilingual_cloud_read(tk, c_ev, r_ev)
 
         scorecard_rows.append({
             "ticker": tk,
@@ -2043,6 +2183,8 @@ def line_b4_b5_hyperscaler(
             "daToRevYoyBp": da_yoy_bp,
             "depreciationXbrlTag": latest_f.get("depreciationXbrlTag"),
             "leaseExposure": lease_node,
+            "cloudReadZh": cloud_read_zh,
+            "cloudReadEn": cloud_read_en,
             "cloudAiNote": c_ev.get("yoyNote") if c_ev else None,
             "cloudAiValue": c_ev.get("value") if c_ev else None,
             "cloudAiUrl": c_ev.get("sourceUrl") if c_ev else None,
@@ -2155,7 +2297,7 @@ def evaluate_line_b_stance(
 
     div_note = f"（注：{'/'.join(divergent_fams)} 挂牌与实成交方向背离）" if divergent_fams else ""
     summary_txt = (
-        f"前沿卡现货有卡率中位 {avail_med:.1f}%（偏紧），但四大云厂过去 12 个月资本开支已占经营现金流 {cap_ocf:.1f}%、"
+        f"4主力卡有卡率中位 (H100–B300) 为 {avail_med:.1f}%（偏紧），但四大云厂过去 12 个月资本开支已占经营现金流 {cap_ocf:.1f}%、"
         f"扣租赁后的真实自由现金流率压缩至 {econ_fcf:+.2f}%，且开支指引开始分化（{len(g_up)} 家上调 / {len(g_down)} 家下调）{div_note}。"
         if all(isinstance(v, (int, float)) for v in (avail_med, cap_ocf, econ_fcf))
         else "云租与资本开支核心指标已更新。"
@@ -2228,7 +2370,7 @@ def evaluate_line_b_stance(
     orcl_cap_ocf = (b4_b5.get("orclStressBadge") or {}).get("capexToOcfPct")
     kpis = [
         {"id": "t1_b200", "label": "头部算力云 B200 / H100 时租", "value": f"${b200.get('median'):.2f} / ${h100.get('median'):.2f}" if isinstance(b200.get("median"), (int, float)) and isinstance(h100.get("median"), (int, float)) else "—", "sub": f"B200 实成交较挂牌 {shadow_b200:+.1f}%" if isinstance(shadow_b200, (int, float)) else ""},
-        {"id": "avail_payback", "label": "前沿卡现货有卡率 · B200 回本", "value": f"{avail_med:.1f}% · {b200_pb:.0f} 个月" if isinstance(avail_med, (int, float)) and isinstance(b200_pb, (int, float)) else "—", "sub": (f"B300 有卡率 {b300_avail:.0f}% · 警戒线 36 个月" if isinstance(b300_avail, (int, float)) else "警戒线 36 个月")},
+        {"id": "avail_payback", "label": "4主力卡有卡率中位 (H100–B300) · B200 回本", "value": f"{avail_med:.1f}% · {b200_pb:.0f} 个月" if isinstance(avail_med, (int, float)) and isinstance(b200_pb, (int, float)) else "—", "sub": (f"B300 有卡率 {b300_avail:.0f}% · 警戒线 36 个月" if isinstance(b300_avail, (int, float)) else "警戒线 36 个月")},
         {"id": "big4_cap_ocf", "label": "四大云厂资本开支 ÷ 经营现金流", "value": f"{cap_ocf:.1f}%" if isinstance(cap_ocf, (int, float)) else "—", "sub": f"过去12月开支 ${big4.get('capexUsdB', 0):.0f}B · 甲骨文 {orcl_cap_ocf:.0f}%" if isinstance(orcl_cap_ocf, (int, float)) else f"过去12月开支 ${big4.get('capexUsdB', 0):.0f}B"},
         {"id": "big4_econ_fcf", "label": "四大云厂真实自由现金流率 (扣租赁)", "value": f"{econ_fcf:+.2f}%" if isinstance(econ_fcf, (int, float)) else "—", "sub": f"折旧占营收 {da_rev:.1f}% · 开支/折旧 {cap_da:.2f} 倍" if isinstance(da_rev, (int, float)) and isinstance(cap_da, (int, float)) else ""},
     ]
@@ -3090,24 +3232,47 @@ def line_c3_volume_spend_barbell(
     }
 
 
-def line_c4_revisions_and_app_roi(
+def count_canonical_price_revisions(
     ledger_raw: Dict[str, Any],
-    active_models: Sequence[Dict[str, Any]],
-    capex_raw: Dict[str, Any],
+    *,
+    window_days: int = 90,
+    top_bare_ids: Optional[set[str]] = None,
 ) -> Dict[str, Any]:
-    """Build Line C4a (Bare-only 90D Hikes & Cuts revisions) and C4b (Unsummed App ROI Ledger + Macro Payback Bridge)."""
-    models_map = ledger_raw.get("models") or {}
+    """Canonical bare-slug 90D price revision counter (7D-median smoothed for open-weight routing, >=3% threshold).
+
+    Shared single source of truth between Line C4a and thesis_engine.py so summary/feed/C4a always match.
+    """
+    import statistics as _stats
+
+    if not isinstance(ledger_raw, dict):
+        return {
+            "windowDays": window_days,
+            "bareOnly": True,
+            "asOf": date.today().isoformat(),
+            "hikesCount": 0,
+            "cutsCount": 0,
+            "netBreadth": 0,
+            "totalRevisedModels": 0,
+            "rows": [],
+        }
+
+    models_map = ledger_raw.get("models") or ledger_raw.get("history") or {}
     as_of_d = parse_iso_day(ledger_raw.get("asOf")) or date.today()
-    cutoff_d = as_of_d - timedelta(days=90)
-    top_bare_ids = {str(m.get("baseId") or "") for m in (active_models or []) if m.get("baseId")}
+    cutoff_d = as_of_d - timedelta(days=window_days)
+    top_set = top_bare_ids or set()
 
     revisions: List[Dict[str, Any]] = []
     hikes_cnt = 0
     cuts_cnt = 0
+    top_hikes_cnt = 0
+    top_cuts_cnt = 0
 
     for model_id, entry in models_map.items():
-        # Strictly BARE slugs only — never count :batch, :tee, :nitro, :free variants!
-        if ":" in str(model_id):
+        mid_str = str(model_id)
+        # Strictly BARE non-alias slugs only — exclude :batch/:tee/:free variants AND ~floating-latest aliases!
+        if ":" in mid_str or mid_str.startswith("~"):
+            continue
+        if not isinstance(entry, dict):
             continue
         pts = entry.get("points") or []
         if len(pts) < 2:
@@ -3121,41 +3286,103 @@ def line_c4_revisions_and_app_roi(
         if len(parsed) < 2:
             continue
 
-        # Find latest output price revision within trailing 90D
-        latest_rev = None
-        for i in range(1, len(parsed)):
-            d_cur, in_cur, out_cur = parsed[i]
-            _d_prev, in_prev, out_prev = parsed[i - 1]
-            if d_cur < cutoff_d:
-                continue
-            if abs(out_cur - out_prev) > 1e-6 or abs(in_cur - in_prev) > 1e-6:
-                if out_cur < out_prev - 1e-6 or (abs(out_cur - out_prev) <= 1e-6 and in_cur < in_prev - 1e-6):
-                    direction = "cut"
-                elif out_cur > out_prev + 1e-6 or (abs(out_cur - out_prev) <= 1e-6 and in_cur > in_prev + 1e-6):
-                    direction = "hike"
-                else:
-                    continue
-                chg_pct = round((out_cur / out_prev - 1.0) * 100.0, 1) if out_prev > 0 else None
-                latest_rev = {
-                    "modelId": model_id,
-                    "name": entry.get("name") or model_id,
-                    "direction": direction,
-                    "changeDate": d_cur.isoformat(),
-                    "oldInput": round(in_prev, 4),
-                    "newInput": round(in_cur, 4),
-                    "oldOutput": round(out_prev, 4),
-                    "newOutput": round(out_cur, 4),
-                    "outputChangePct": chg_pct,
-                    "inTopActive": model_id in top_bare_ids,
-                }
-        if latest_rev:
-            revisions.append(latest_rev)
-            if latest_rev["direction"] == "hike":
-                hikes_cnt += 1
-            else:
-                cuts_cnt += 1
+        in_win = [p for p in parsed if p[0] >= cutoff_d]
+        if not in_win:
+            continue
 
-    revisions.sort(key=lambda r: (r["changeDate"], r["inTopActive"]), reverse=True)
+        is_ow = bool(entry.get("isOpenWeight"))
+        before = [p for p in parsed if p[0] <= cutoff_d]
+        if before:
+            base_d = before[-1][0]
+            if is_ow:
+                b_pts = [p for p in parsed if abs((p[0] - cutoff_d).days) <= 7] or [before[-1]]
+                base_in = float(_stats.median(p[1] for p in b_pts))
+                base_out = float(_stats.median(p[2] for p in b_pts))
+            else:
+                base_in, base_out = before[-1][1], before[-1][2]
+        else:
+            base_d = in_win[0][0]
+            if (in_win[-1][0] - base_d).days < 7:
+                continue
+            if is_ow:
+                b_pts = [p for p in in_win if (p[0] - base_d).days <= 7]
+                base_in = float(_stats.median(p[1] for p in b_pts))
+                base_out = float(_stats.median(p[2] for p in b_pts))
+            else:
+                base_in, base_out = in_win[0][1], in_win[0][2]
+
+        last_d = in_win[-1][0]
+        if is_ow:
+            e_pts = [p for p in in_win if (last_d - p[0]).days <= 6]
+            cur_in = float(_stats.median(p[1] for p in e_pts))
+            cur_out = float(_stats.median(p[2] for p in e_pts))
+        else:
+            cur_in, cur_out = in_win[-1][1], in_win[-1][2]
+
+        out_pct = ((cur_out / base_out) - 1.0) * 100.0 if base_out > 0 else 0.0
+        in_pct = ((cur_in / base_in) - 1.0) * 100.0 if base_in > 0 else 0.0
+        # Require material >=3% net window move (eliminates sub-1% rounding & 1-day OpenRouter routing bounce)
+        if abs(out_pct) >= 3.0:
+            direction = "hike" if out_pct > 0 else "cut"
+        elif abs(in_pct) >= 3.0:
+            direction = "hike" if in_pct > 0 else "cut"
+        else:
+            continue
+
+        in_top = model_id in top_set
+        rev_row = {
+            "modelId": model_id,
+            "name": entry.get("name") or model_id,
+            "direction": direction,
+            "baseDate": base_d.isoformat(),
+            "changeDate": last_d.isoformat(),
+            "oldInput": round(base_in, 4),
+            "newInput": round(cur_in, 4),
+            "oldOutput": round(base_out, 4),
+            "newOutput": round(cur_out, 4),
+            "outputChangePct": round(out_pct, 1),
+            "inTopActive": in_top,
+            "isOpenWeight": is_ow,
+            "pricingType": "open_routed" if is_ow else "official_1p",
+        }
+        revisions.append(rev_row)
+        if direction == "hike":
+            hikes_cnt += 1
+            if in_top:
+                top_hikes_cnt += 1
+        else:
+            cuts_cnt += 1
+            if in_top:
+                top_cuts_cnt += 1
+
+    revisions.sort(key=lambda r: (r["inTopActive"], r["changeDate"], abs(r.get("outputChangePct") or 0.0)), reverse=True)
+    return {
+        "windowDays": window_days,
+        "bareOnly": True,
+        "asOf": as_of_d.isoformat(),
+        "hikesCount": hikes_cnt,
+        "cutsCount": cuts_cnt,
+        "netBreadth": hikes_cnt - cuts_cnt,
+        "topHikesCount": top_hikes_cnt,
+        "topCutsCount": top_cuts_cnt,
+        "totalRevisedModels": len(revisions),
+        "rows": revisions[:40],
+    }
+
+
+def line_c4_revisions_and_app_roi(
+    ledger_raw: Dict[str, Any],
+    active_models: Sequence[Dict[str, Any]],
+    capex_raw: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Build Line C4a (Bare-only 90D net price revisions, 7D-median smoothed for open-weight routing)
+    and C4b (Unsummed App ROI Ledger + Macro Payback Bridge)."""
+    top_bare_ids = {str(m.get("baseId") or "") for m in (active_models or []) if m.get("baseId")}
+    active_revisions = count_canonical_price_revisions(
+        ledger_raw,
+        window_days=90,
+        top_bare_ids=top_bare_ids,
+    )
 
     # C4b App ROI Ledger (strictly unsummed across Cloud AI / SaaS AI / Lab ARR)
     roi_rows = capex_raw.get("lineCAppRoi") or []
@@ -3224,16 +3451,7 @@ def line_c4_revisions_and_app_roi(
     }
 
     return {
-        "activePriceRevisions": {
-            "windowDays": 90,
-            "bareOnly": True,
-            "asOf": as_of_d.isoformat(),
-            "hikesCount": hikes_cnt,
-            "cutsCount": cuts_cnt,
-            "netBreadth": hikes_cnt - cuts_cnt,
-            "totalRevisedModels": len(revisions),
-            "rows": revisions[:40],
-        },
+        "activePriceRevisions": active_revisions,
         "appRoiLedger": {
             "sumForbidden": True,
             "count": len(roi_rows),
@@ -3373,25 +3591,33 @@ def evaluate_line_c_stance(
         },
         {
             "id": "P4",
-            "title": "裸模型调价广度 & 应用变现",
+            "title": "基础模型调价广度 (90D)",
             "targetAnchor": "section-c4",
             "status": "watch" if net_rev < 0 else "healthy",
             "headline": f"90D ↑{hikes} / ↓{cuts}",
-            "sub": f"净广度 {net_rev:+d} · 应用变现 {c4.get('appRoiLedger', {}).get('count', 0)} 项一手披露",
+            "sub": (
+                f"净降价 {abs(net_rev)} 款 · 7日平滑 ≥3% 调价（剔除变体）"
+                if net_rev < 0
+                else (f"净涨价 {net_rev} 款 · 7日平滑 ≥3% 调价（剔除变体）" if net_rev > 0 else "涨降持平 · 7日平滑 ≥3% 调价")
+            ),
             "metrics": {
                 "hikes90d": hikes,
                 "cuts90d": cuts,
                 "netBreadth90d": net_rev,
-                "appRoiCount": (c4.get("appRoiLedger") or {}).get("count", 0),
             },
         },
     ]
 
+    net_rev_sub_zh = (
+        f"净降价 {abs(net_rev)} 款 · 已剔除批处理等变体"
+        if net_rev < 0
+        else (f"净涨价 {net_rev} 款 · 已剔除批处理等变体" if net_rev > 0 else "涨降持平 · 已剔除批处理等变体")
+    )
     kpis = [
         {"id": "scissors", "label": "算力 vs Token 90天剪刀差", "value": f"{scissors:.2f} 倍" if isinstance(scissors, (int, float)) else "—", "sub": f"B200 租金 {b200_90:+.1f}% vs 美系 Token {us3_90:+.1f}%" if isinstance(b200_90, (int, float)) and isinstance(us3_90, (int, float)) else ""},
         {"id": "inf_gm", "label": "热榜模型推理毛利 (自建 B300)", "value": f"{gm_b300_own:+.1f}%" if isinstance(gm_b300_own, (int, float)) else "—", "sub": f"租卡外跑 B300 {gm_b300_rent:+.1f}% · 覆盖 {c2.get('top9MatchedCount', 0)}/9 热榜" if isinstance(gm_b300_rent, (int, float)) else ""},
         {"id": "or_spend", "label": f"OpenRouter 周消耗量 ({latest_wk.get('date', '')})", "value": f"{latest_wk.get('totalTokensT', 0):.1f}T", "sub": f"估算周支出 ${latest_wk.get('floor15to1Cache75UsdM', 0):.1f}M–${latest_wk.get('ceiling4to1UsdM', 0):.1f}M"},
-        {"id": "price_revs", "label": "近90天基础模型 API 调价", "value": f"{hikes} 涨 / {cuts} 降", "sub": f"净涨价 {net_rev:+d} 款 · 已剔除批处理等变体"},
+        {"id": "price_revs", "label": "近90天基础模型 API 调价", "value": f"{hikes} 涨 / {cuts} 降", "sub": net_rev_sub_zh},
     ]
 
     from engine.v5_market import classify_deflation_driver
@@ -3422,14 +3648,30 @@ def build_line_a_v5_extensions(
     credit_raw: Optional[Dict[str, Any]],
     epoch_dc_raw: Optional[Dict[str, Any]],
     sec_supply_raw: Optional[Dict[str, Any]],
+    eia_permitting_raw: Optional[Dict[str, Any]] = None,
+    memory_prices_raw: Optional[Dict[str, Any]] = None,
+    memory_archive_raw: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Assemble additive v5 Line A analytics from ``v5_capital_cycle`` and ``v5_market``."""
-    from engine.v5_capital_cycle import build_a4_bullwhip_tab, build_grid_starts_momentum
-    from engine.v5_market import build_s2_memory_spread_audit, build_s3_physical_friction
+    from engine.v5_capital_cycle import (
+        build_a3_grid_permitting,
+        build_a4_bullwhip_tab,
+        build_grid_starts_momentum,
+    )
+    from engine.v5_market import (
+        build_a6_memory_price_desk,
+        build_s2_memory_spread_audit,
+        build_s3_physical_friction,
+    )
 
     grid_starts = build_grid_starts_momentum(credit_raw, epoch_dc_raw)
     bullwhip = build_a4_bullwhip_tab(sec_supply_raw)
     power_seq_3m = (((grid_starts.get("censusMomentum") or {}).get("power") or {}).get("seq3m3mPct"))
+    epoch_drift_delta = (grid_starts.get("epochDrift") or {}).get("netFixedQuarterDeltaGw")
+    a3_permitting = build_a3_grid_permitting(
+        eia_permitting_raw,
+        epoch_drift_net_delta_gw=epoch_drift_delta,
+    )
     phys_friction = build_s3_physical_friction(
         epoch_dc_raw=epoch_dc_raw,
         credit_financing_raw=credit_raw,
@@ -3439,11 +3681,17 @@ def build_line_a_v5_extensions(
         sec_supply_chain_raw=sec_supply_raw,
         credit_financing_raw=credit_raw,
     )
+    a6_memory_desk = build_a6_memory_price_desk(
+        memory_prices_raw=memory_prices_raw,
+        archive_history=memory_archive_raw,
+    )
     return {
         "gridStartsMomentum": grid_starts,
+        "a3GridPermitting": a3_permitting,
         "bullwhipTab": bullwhip,
         "a3PhysicalFriction": phys_friction,
         "a4MemorySpreadAudit": mem_audit,
+        "a6MemoryPriceDesk": a6_memory_desk,
     }
 
 

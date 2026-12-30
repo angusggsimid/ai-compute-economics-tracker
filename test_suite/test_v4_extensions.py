@@ -92,12 +92,14 @@ def test_line_b6_live_backfill_produces_regime_and_neocloud_peers():
 
 def test_coverage_payload_merges_registry_and_rejected_sources():
     cov = build_coverage_payload(root=ROOT)
-    assert cov["summary"]["totalIndicators"] >= 15
+    assert cov["summary"]["totalIndicators"] >= 20
     assert cov["summary"]["rejectedCount"] >= 4
-    assert cov["summary"]["totalCollectors"] >= 14
+    assert cov["summary"]["totalCollectors"] >= 19
+    assert cov["summary"]["manualCount"] == 0
     ids = {i["id"] for i in cov["indicators"]}
     assert "b6_credit_financing" in ids
-    assert "c4b_app_roi" in ids
+    assert "a6_memory_price_desk" in ids
+    assert "c4b_sdk_telemetry" in ids
 
 
 def test_openrouter_51_52_jitter_filter():

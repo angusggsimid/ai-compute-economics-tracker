@@ -372,10 +372,150 @@ def load_frozen_gpu_history(path: Path | None = None) -> dict[str, Any]:
     return payload
 
 
+ALL_COLLECTOR_OUTPUTS: dict[str, str] = {
+    "openrouter_active_prices": "tracker_data/backfills/openrouter_active_price_history.json",
+    "openrouter_usage": "tracker_data/backfills/openrouter_cost_index.json",
+    "sec_capex": "tracker_data/backfills/capex_official_history.json",
+    "sec_supply_chain": "tracker_data/backfills/sec_supply_chain.json",
+    "gpu_orderbook": "tracker_data/archive/orderbook/index.json",
+    "gpu_availability_multisource": "tracker_data/backfills/gpu_availability_multisource.json",
+    "reference_indices": "tracker_data/backfills/reference_index_history.json",
+    "neocloud_provider_prices": "tracker_data/archive/neocloud/index.json",
+    "neocloud_gap_backfill": "tracker_data/archive/neocloud/index.json",
+    "epoch_supply": "tracker_data/backfills/epoch_chip_sales.json",
+    "fred_cost_anchors": "tracker_data/backfills/fred_cost_anchors.json",
+    "throughput_benchmarks": "tracker_data/backfills/inferencex_benchmarks.json",
+    "grabgpu_market": "tracker_data/backfills/gpu_market_stock.json",
+    "taiwan_supply_chain": "tracker_data/backfills/taiwan_supply_chain_revenue.json",
+    "credit_financing": "tracker_data/backfills/credit_financing.json",
+    "neocloud_debt": "tracker_data/backfills/neocloud_debt.json",
+    "ecosystem_proxies": "tracker_data/backfills/ecosystem_proxies.json",
+    "eia_grid_permitting": "tracker_data/backfills/eia_grid_permitting.json",
+    "memory_prices": "tracker_data/backfills/memory_prices.json",
+}
+
+
+def _extract_last_data_date(bp: dict[str, Any], file_path: Path | None = None) -> str | None:
+    """Extract the most accurate YYYY-MM-DD data date from a tracker backfill/archive JSON."""
+    if not isinstance(bp, dict):
+        return None
+    for key in ("lastDataDate", "asOfDate", "asOf", "latestDate"):
+        val = bp.get(key)
+        if isinstance(val, str) and len(val) >= 10 and val[:4].isdigit():
+            return val[:10]
+    data_sub = bp.get("data")
+    if isinstance(data_sub, dict):
+        for key in ("asOf", "asOfDate", "lastDataDate"):
+            val = data_sub.get(key)
+            if isinstance(val, str) and len(val) >= 10 and val[:4].isdigit():
+                return val[:10]
+    # Monthly archive index.json -> read latest month's .json.gz for exact max row date
+    months = bp.get("months")
+    if isinstance(months, list) and months:
+        cand_dates = []
+        for m in months:
+            if isinstance(m, dict):
+                for mk in ("maxDate", "max_date", "endDate", "lastDate"):
+                    mv = m.get(mk)
+                    if isinstance(mv, str) and len(mv) >= 10 and mv[:4].isdigit():
+                        cand_dates.append(mv[:10])
+        if cand_dates:
+            return max(cand_dates)
+        if file_path is not None:
+            latest_m = max(
+                (m for m in months if isinstance(m, dict) and m.get("file")),
+                key=lambda x: str(x.get("month") or ""),
+                default=None,
+            )
+            if latest_m:
+                gz_path = file_path.parent / str(latest_m["file"])
+                if gz_path.exists():
+                    try:
+                        import gzip
+
+                        with gzip.open(gz_path, "rt", encoding="utf-8") as fh:
+                            m_payload = json.load(fh)
+                        m_rows = m_payload if isinstance(m_payload, list) else (m_payload.get("rows") or [])
+                        mdates = [
+                            str(r.get("date") or "")[:10]
+                            for r in m_rows
+                            if isinstance(r, dict) and r.get("date")
+                        ]
+                        mdates = [d for d in mdates if len(d) == 10 and d[:4].isdigit()]
+                        if mdates:
+                            return max(mdates)
+                    except Exception:
+                        pass
+        meta = bp.get("metadata")
+        if isinstance(meta, dict):
+            for mk in ("fetchedAt", "asOfDate", "lastDataDate"):
+                mv = meta.get(mk)
+                if isinstance(mv, str) and len(mv) >= 10 and mv[:4].isdigit():
+                    return mv[:10]
+    # OpenRouter weekly cost index
+    weeks = bp.get("weeks")
+    if isinstance(weeks, list) and weeks:
+        wdates = [str(w.get("date") or "")[:10] for w in weeks if isinstance(w, dict) and w.get("date")]
+        wdates = [d for d in wdates if len(d) == 10 and d[:4].isdigit()]
+        if wdates:
+            return max(wdates)
+    # SEC CAPEX cacheCoverage
+    cc = bp.get("cacheCoverage")
+    if isinstance(cc, dict) and cc:
+        cdates = [
+            str(v.get("latestDate") or "")[:10]
+            for v in cc.values()
+            if isinstance(v, dict) and v.get("latestDate")
+        ]
+        cdates = [d for d in cdates if len(d) == 10 and d[:4].isdigit()]
+        if cdates:
+            return max(cdates)
+    # FRED / Reference datasets dict
+    ds = bp.get("datasets")
+    if isinstance(ds, dict) and ds:
+        ddates = []
+        for rows in ds.values():
+            if not isinstance(rows, list) or not rows:
+                continue
+            last = rows[-1]
+            if isinstance(last, list) and last and isinstance(last[0], str) and len(last[0]) >= 10:
+                ddates.append(last[0][:10])
+            elif isinstance(last, dict):
+                d_str = str(last.get("date") or "")[:10]
+                if len(d_str) == 10 and d_str[:4].isdigit():
+                    ddates.append(d_str)
+        if ddates:
+            return max(ddates)
+    # Rows list
+    rows_top = bp.get("rows")
+    if isinstance(rows_top, list) and rows_top:
+        rdates = [
+            str(r.get("date") or r.get("periodEnd") or "")[:10]
+            for r in rows_top
+            if isinstance(r, dict) and (r.get("date") or r.get("periodEnd"))
+        ]
+        rdates = [d for d in rdates if len(d) == 10 and d[:4].isdigit()]
+        if rdates:
+            return max(rdates)
+    # Epoch quarterly fallback
+    lcq = bp.get("latestCompleteQuarter")
+    if isinstance(lcq, str) and len(lcq) == 7 and "-Q" in lcq:
+        yr, qn = lcq.split("-Q", 1)
+        q_end = {"1": "03-31", "2": "06-30", "3": "09-30", "4": "12-31"}.get(qn)
+        if yr.isdigit() and q_end:
+            return f"{yr}-{q_end}"
+    for key in ("capturedAt", "fetchedAt", "generatedAt", "generated_at"):
+        val = bp.get(key)
+        if isinstance(val, str) and len(val) >= 10 and val[:4].isdigit():
+            return val[:10]
+    return None
+
+
 def build_coverage_payload(
     registry_path: Path | None = None,
     status_path: Path | None = None,
     root: Path | None = None,
+    generated_at: str | None = None,
 ) -> dict[str, Any]:
     """Merge coverage_registry.yml with deploy_refresh_status.json into coverage.json."""
     base = root or ROOT
@@ -394,29 +534,41 @@ def build_coverage_payload(
             deploy_status = {}
 
     sources_list = deploy_status.get("sources") or []
-    source_map = {str(s.get("source")): s for s in sources_list if isinstance(s, dict)}
+    source_map = {str(s.get("source")): dict(s) for s in sources_list if isinstance(s, dict)}
 
-    # Also inspect local backfills for any newly added collectors not yet in deploy_refresh_status.json
-    extra_backfills = {
-        "credit_financing": base / "tracker_data" / "backfills" / "credit_financing.json",
-        "neocloud_debt": base / "tracker_data" / "backfills" / "neocloud_debt.json",
-        "ecosystem_proxies": base / "tracker_data" / "backfills" / "ecosystem_proxies.json",
-    }
-    for sid, bpath in extra_backfills.items():
-        if sid not in source_map and bpath.exists():
-            try:
-                bp = json.loads(bpath.read_text(encoding="utf-8"))
-                source_map[sid] = {
-                    "source": sid,
-                    "status": bp.get("refreshStatus", "fresh"),
-                    "publishable": bp.get("publishable", True),
-                    "blocking": False,
-                    "lastDataDate": bp.get("lastDataDate"),
-                    "qualityWarnings": bp.get("quality") or [],
-                    "output": str(bpath.relative_to(base)),
-                }
-            except Exception:
-                pass
+    # Ensure ALL 19 collectors (including newly added eia_grid_permitting & memory_prices)
+    # are represented and have real lastDataDate populated from actual tracker files.
+    for sid, rel_out in ALL_COLLECTOR_OUTPUTS.items():
+        bpath = base / rel_out
+        if sid not in source_map:
+            if bpath.exists():
+                try:
+                    bp = json.loads(bpath.read_text(encoding="utf-8"))
+                    inferred_date = _extract_last_data_date(bp, bpath)
+                    qw = bp.get("quality") or []
+                    source_map[sid] = {
+                        "source": sid,
+                        "status": bp.get("refreshStatus", "fresh"),
+                        "publishable": bp.get("publishable", True),
+                        "blocking": False,
+                        "lastDataDate": inferred_date,
+                        "qualityWarnings": qw,
+                        "output": rel_out,
+                    }
+                except Exception:
+                    pass
+        else:
+            row = source_map[sid]
+            if not row.get("output"):
+                row["output"] = rel_out
+            if not row.get("lastDataDate") and bpath.exists():
+                try:
+                    bp = json.loads(bpath.read_text(encoding="utf-8"))
+                    inferred_date = _extract_last_data_date(bp, bpath)
+                    if inferred_date:
+                        row["lastDataDate"] = inferred_date
+                except Exception:
+                    pass
 
     collectors: list[dict[str, Any]] = []
     for sid, row in sorted(source_map.items()):
@@ -445,10 +597,15 @@ def build_coverage_payload(
     manual_cnt = sum(1 for i in indicators if i.get("status") == "manual")
     healthy_collectors = sum(1 for c in collectors if c["healthy"])
 
+    cov_generated_at = (
+        generated_at
+        or datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    )
     return {
         "schemaVersion": 5,
-        "registryVersion": registry.get("version") or "2026-12-21.5",
-        "generatedAt": deploy_status.get("generatedAt"),
+        "registryVersion": registry.get("version") or "2026-12-30.5",
+        "generatedAt": cov_generated_at,
+        "lastRefreshAt": deploy_status.get("generatedAt"),
         "publishable": deploy_status.get("publishable", True),
         "summary": {
             "totalIndicators": len(indicators),
@@ -507,6 +664,13 @@ def build_transitions_ledger(
         "commitment": "B · 巨头资本开支",
         "commitment_monetization": "B · 巨头开支与变现",
     }
+    en_clock_name = {
+        "supply_price": "B · Compute Rent",
+        "capacity": "B · Supply Depth",
+        "demand_unit_economics": "C · Demand & Inference Economics",
+        "commitment": "B · Hyperscaler CAPEX",
+        "commitment_monetization": "B · Hyperscaler CAPEX & Monetization",
+    }
     zh_state_map = {
         "Observing": "观察期",
         "Trend": "趋势形成",
@@ -517,6 +681,7 @@ def build_transitions_ledger(
     zh_dir_map = {
         "intensifying": "强化",
         "easing": "趋缓",
+        "loosening": "趋缓",
         "diverging": "分化",
         "tightening": "收紧",
         "neutral": "中性",
@@ -527,6 +692,11 @@ def build_transitions_ledger(
         if dr and str(dr) in zh_dir_map and str(dr) != "neutral":
             return f"{base}（{zh_dir_map[str(dr)]}）"
         return base
+
+    def _fmt_en_state(st: str, dr: Any) -> str:
+        if dr and str(dr) != "neutral":
+            return f"{st} ({dr})"
+        return st
 
     def _is_crawler_warmup_noise(summary_txt: str) -> bool:
         return any(
@@ -540,6 +710,7 @@ def build_transitions_ledger(
         return summary_txt[:180]
 
     filtered_warmup = 0
+    filtered_noop = 0
 
     for fpath in files:
         day = fpath.stem
@@ -568,19 +739,28 @@ def build_transitions_ledger(
                     else:
                         from_lbl = _fmt_zh_state(p["state"], p["direction"])
                         to_lbl = _fmt_zh_state(state, direction)
+                        from_lbl_en = _fmt_en_state(p["state"], p["direction"])
+                        to_lbl_en = _fmt_en_state(state, direction)
                         if p["div"] != div and div:
                             to_lbl += f" · 分化:{'/'.join(div)}"
-                        events.append({
-                            "date": day,
-                            "category": "clock_transition",
-                            "clockId": cid,
-                            "clockTitle": zh_clock_name.get(cid, str(c.get("title") or cid)),
-                            "fromState": from_lbl,
-                            "toState": to_lbl,
-                            "direction": direction or "neutral",
-                            "summary": _clean_transition_summary(raw_summary),
-                            "anchor": anchor_by_clock.get(cid, "overview"),
-                        })
+                            to_lbl_en += f" · Div:{'/'.join(div)}"
+                        if from_lbl == to_lbl:
+                            filtered_noop += 1
+                        else:
+                            events.append({
+                                "date": day,
+                                "category": "clock_transition",
+                                "clockId": cid,
+                                "clockTitle": zh_clock_name.get(cid, str(c.get("title") or cid)),
+                                "clockTitleEn": en_clock_name.get(cid, str(c.get("title") or cid)),
+                                "fromState": from_lbl,
+                                "toState": to_lbl,
+                                "fromStateEn": from_lbl_en,
+                                "toStateEn": to_lbl_en,
+                                "direction": direction or "neutral",
+                                "summary": _clean_transition_summary(raw_summary),
+                                "anchor": anchor_by_clock.get(cid, "overview"),
+                            })
             prev_map[cid] = {
                 "sig": sig,
                 "state": state,
@@ -592,8 +772,13 @@ def build_transitions_ledger(
     # Merge credit regime transitions (already filtered with 30-day cooldown)
     credit_events = (credit_analysis or {}).get("regimeTransitions") or []
     for ce in credit_events:
+        if ce.get("fromState") == ce.get("toState"):
+            filtered_noop += 1
+            continue
         if ce.get("clockTitle") == "B6 边际信用融资体制":
-            ce = dict(ce, clockTitle="B6 · 边际信用融资")
+            ce = dict(ce, clockTitle="B6 · 边际信用融资", clockTitleEn="B6 · Marginal Credit Regime")
+        elif "clockTitleEn" not in ce:
+            ce = dict(ce, clockTitleEn="B6 · Marginal Credit Regime")
         events.append(ce)
     events.sort(key=lambda e: (str(e.get("date") or ""), str(e.get("clockId") or "")), reverse=True)
 
@@ -606,6 +791,7 @@ def build_transitions_ledger(
         "snapshotsAudited": len(files),
         "filteredJitterCount": filtered_jitter,
         "filteredWarmupCount": filtered_warmup,
+        "filteredNoopCount": filtered_noop,
         "totalEvents": len(events),
         "events": events[:40],
     }
@@ -652,26 +838,34 @@ def build_fracture_cards(
             b200_drop = round((b200_series[-1]["value"] / peak_v - 1.0) * 100.0, 1)
 
     if isinstance(tw_seq, (int, float)) and isinstance(b200_drop, (int, float)) and tw_seq >= 10.0 and b200_drop <= -10.0:
-        f1_st, f1_lbl, f1_tone = "fracture", "早期撕裂", "danger"
+        f1_st, f1_lbl, f1_lbl_en, f1_tone = "fracture", "早期撕裂", "Early Fracture", "danger"
     elif isinstance(tw_seq, (int, float)) and isinstance(b200_drop, (int, float)) and tw_seq >= 5.0 and b200_drop <= -5.0:
-        f1_st, f1_lbl, f1_tone = "diverging", "轻度分化", "watch"
+        f1_st, f1_lbl, f1_lbl_en, f1_tone = "diverging", "轻度分化", "Mild Divergence", "watch"
     else:
-        f1_st, f1_lbl, f1_tone = "aligned", "同向共振", "positive"
+        f1_st, f1_lbl, f1_lbl_en, f1_tone = "aligned", "同向共振", "Aligned", "positive"
 
     cards.append({
         "id": "F1",
         "pair": "供给 × 租金",
+        "pairEn": "Supply × Rent",
         "title": "上游台系出货 vs B200 实成交租金",
+        "titleEn": "Taiwan Supply Shipments vs. B200 Realized Rent",
         "status": f1_st,
         "statusLabel": f1_lbl,
+        "statusLabelEn": f1_lbl_en,
         "tone": f1_tone,
         "evidenceBadge": "实测",
+        "evidenceBadgeEn": "Observed",
         "readingA": f"台系近3月环比 {tw_seq:+.1f}%" if isinstance(tw_seq, (int, float)) else "台系环比 —",
+        "readingAEn": f"TW 3M/3M {tw_seq:+.1f}%" if isinstance(tw_seq, (int, float)) else "TW 3M/3M —",
         "readingB": f"B200 实成交离峰 {b200_drop:+.1f}%" if isinstance(b200_drop, (int, float)) else "B200 实成交 —",
+        "readingBEn": f"B200 realized {b200_drop:+.1f}% vs peak" if isinstance(b200_drop, (int, float)) else "B200 realized —",
         "storyAlert": f"台系出货环比 {tw_seq:+.1f}% 仍在冲高，B200 大单实成交已离峰 {b200_drop:+.1f}%" if isinstance(tw_seq, (int, float)) and isinstance(b200_drop, (int, float)) else "上游出货与旗舰租金出现分化",
+        "storyAlertEn": f"Taiwan shipments are still surging ({tw_seq:+.1f}% 3M/3M) while B200 realized rent sits {b200_drop:+.1f}% below peak" if isinstance(tw_seq, (int, float)) and isinstance(b200_drop, (int, float)) else "Upstream shipments and flagship rent are diverging",
         "watchFor": "上游月营收环比仍在冲高，而当代旗舰卡实成交租金率先转跌 → 典型产能滞后过剩前兆。",
-        "seriesA": {"name": "台系近3月环比 (%)", "points": _norm_spark(tw_comp[-18:], "month", "fourLinkMedianSeq3m3mPct")},
-        "seriesB": {"name": "B200 实成交租金 ($/h)", "points": _norm_spark(b200_series)},
+        "watchForEn": "Upstream monthly revenue keeps accelerating while flagship realized rent turns lower first — classic lagged oversupply early warning.",
+        "seriesA": {"name": "台系近3月环比 (%)", "nameEn": "TW 3M/3M Revenue (%)", "points": _norm_spark(tw_comp[-18:], "month", "fourLinkMedianSeq3m3mPct")},
+        "seriesB": {"name": "B200 实成交租金 ($/h)", "nameEn": "B200 Realized Rent ($/h)", "points": _norm_spark(b200_series)},
         "sandboxIds": ["line_a:taiwan_3m_yoy", "line_b:ornn_b200", "gpu:B200"],
         "anchor": "section-b2",
     })
@@ -685,17 +879,26 @@ def build_fracture_cards(
             continue
         q = str(row["calendarQuarter"])
         b = q_buckets.setdefault(q, {"num": 0.0, "rev": 0.0, "neg": 0, "cnt": 0})
-        ocf = row.get("ocfUsdB")
-        capex = row.get("capexUsdB")
-        lease = row.get("financeLeaseRepayUsdB") or 0.0
         rev = row.get("revenueUsdB")
-        if isinstance(ocf, (int, float)) and isinstance(capex, (int, float)) and isinstance(rev, (int, float)) and rev > 0:
-            fcf = ocf - capex - (lease if isinstance(lease, (int, float)) else 0.0)
-            b["num"] += fcf
-            b["rev"] += rev
-            b["cnt"] += 1
-            if fcf < 0:
-                b["neg"] += 1
+        econ_fcf = row.get("econFcfUsdB")
+        if isinstance(econ_fcf, (int, float)) and isinstance(rev, (int, float)) and rev > 0:
+            fcf = float(econ_fcf)
+        else:
+            ocf = row.get("ocfUsdB")
+            capex = row.get("capexUsdB")
+            lease = (
+                row.get("finLeasePrincipalUsdB")
+                if row.get("finLeasePrincipalUsdB") is not None
+                else (row.get("financeLeaseRepayUsdB") or 0.0)
+            )
+            if not (isinstance(ocf, (int, float)) and isinstance(capex, (int, float)) and isinstance(rev, (int, float)) and rev > 0):
+                continue
+            fcf = float(ocf) - float(capex) - (float(lease) if isinstance(lease, (int, float)) else 0.0)
+        b["num"] += fcf
+        b["rev"] += float(rev)
+        b["cnt"] += 1
+        if fcf < 0:
+            b["neg"] += 1
     big4_q_series = [
         {"date": q, "value": round(v["num"] / v["rev"] * 100.0, 2), "neg": int(v["neg"]), "cnt": int(v["cnt"])}
         for q, v in sorted(q_buckets.items())
@@ -727,31 +930,51 @@ def build_fracture_cards(
     neg_cnt = last_fcf.get("neg", 0)
 
     if isinstance(fcf_val, (int, float)) and fcf_val <= 2.0 and neg_cnt >= 3:
-        f2_st, f2_lbl, f2_tone = "fracture", "现金逼近红线", "danger"
+        f2_st, f2_lbl, f2_lbl_en, f2_tone = "fracture", "现金逼近红线", "Cash Near Redline", "danger"
     elif isinstance(fcf_val, (int, float)) and fcf_val <= 8.0:
-        f2_st, f2_lbl, f2_tone = "diverging", "资本开支承压", "watch"
+        f2_st, f2_lbl, f2_lbl_en, f2_tone = "diverging", "资本开支承压", "CAPEX Strain", "watch"
     else:
-        f2_st, f2_lbl, f2_tone = "aligned", "造血覆盖开支", "positive"
+        f2_st, f2_lbl, f2_lbl_en, f2_tone = "aligned", "造血覆盖开支", "Cash Covers CAPEX", "positive"
 
     spend_read = (
         f"路由周支出 ${spend_latest:.1f}M" + (f"（近4周 {spend_4w_pct:+.1f}%）" if spend_4w_pct is not None else "")
         if spend_latest is not None
         else "路由周支出 —"
     )
+    spend_read_en = (
+        f"Router spend ${spend_latest:.1f}M/wk" + (f" ({spend_4w_pct:+.1f}% 4W)" if spend_4w_pct is not None else "")
+        if spend_latest is not None
+        else "Router spend —"
+    )
+    if isinstance(spend_4w_pct, (int, float)) and spend_4w_pct >= 0:
+        f2_watch = f"四大云厂单季扣租赁自由现金流已跌破 0% 水位；虽下游路由周支出维持增长（近4周 {spend_4w_pct:+.1f}%），但绝对变现体量尚难覆盖百亿级资本开支 → 回报期拉长。"
+        f2_watch_en = f"Big-4 single-Q ex-lease FCF dropped below 0%; while router USD spend is still growing ({spend_4w_pct:+.1f}% 4W), absolute monetization scale lags quarterly CAPEX -> payback stretches."
+    else:
+        f2_watch = "四大云厂单季扣租赁自由现金流跌破 0% 水位，同时下游路由美元支出同步走弱 → 资本开支回报期显著拉长。"
+        f2_watch_en = "Big-4 single-Q ex-lease FCF dropped below 0% alongside softening downstream router USD spend -> CAPEX payback stretches sharply."
+
     cards.append({
         "id": "F2",
         "pair": "烧钱 × 变现",
+        "pairEn": "Cash Burn × Monetization",
         "title": "四大云厂单季扣租赁 FCF% vs 路由周支出",
+        "titleEn": "Big-4 Single-Q Ex-Lease FCF% vs. Router Weekly Spend",
         "status": f2_st,
         "statusLabel": f2_lbl,
+        "statusLabelEn": f2_lbl_en,
         "tone": f2_tone,
         "evidenceBadge": "实测",
+        "evidenceBadgeEn": "Observed",
         "readingA": f"四大云厂单季 FCF 率 {fcf_val:+.1f}%（{neg_cnt}/4 转负）" if isinstance(fcf_val, (int, float)) else "四大云厂 FCF —",
+        "readingAEn": f"Big-4 Single-Q FCF {fcf_val:+.1f}% ({neg_cnt}/4 neg)" if isinstance(fcf_val, (int, float)) else "Big-4 FCF —",
         "readingB": spend_read,
+        "readingBEn": spend_read_en,
         "storyAlert": f"四大云厂单季 FCF 率跌至 {fcf_val:+.1f}%（{neg_cnt}/4 家转负），下游路由周支出约 ${spend_latest:.0f}M" if isinstance(fcf_val, (int, float)) and spend_latest is not None else "云厂资本开支压低自由现金流",
-        "watchFor": "云厂扣租赁自由现金流跌破 0% 水位，同时下游 API 降价压低美元变现增速 → 资本开支回报期拉长。",
-        "seriesA": {"name": "四大云厂单季扣租赁 FCF%", "points": _norm_spark(big4_q_series[-10:])},
-        "seriesB": {"name": "OpenRouter 估算周支出中值 ($M)", "points": _norm_spark(c3_spend[-24:])},
+        "storyAlertEn": f"Big-4 single-Q ex-lease FCF fell to {fcf_val:+.1f}% ({neg_cnt}/4 negative), while public router spend runs ~${spend_latest:.0f}M/wk" if isinstance(fcf_val, (int, float)) and spend_latest is not None else "Hyperscaler CAPEX is compressing free cash flow",
+        "watchFor": f2_watch,
+        "watchForEn": f2_watch_en,
+        "seriesA": {"name": "四大云厂单季扣租赁 FCF%", "nameEn": "Big-4 Single-Q Ex-Lease FCF%", "points": _norm_spark(big4_q_series[-10:])},
+        "seriesB": {"name": "OpenRouter 估算周支出中值 ($M)", "nameEn": "OpenRouter Implied Weekly Spend ($M)", "points": _norm_spark(c3_spend[-24:])},
         "sandboxIds": ["line_c:openrouter_vol", "line_c:us3_otpi", "gpu:B200"],
         "anchor": "section-b4",
     })
@@ -768,11 +991,11 @@ def build_fracture_cards(
 
     reg_code = reg.get("code", "benign")
     if reg_code == "tightening":
-        f3_st, f3_lbl, f3_tone = "fracture", "融资窗口收紧", "danger"
+        f3_st, f3_lbl, f3_lbl_en, f3_tone = "fracture", "融资窗口收紧", "Credit Tightening", "danger"
     elif reg_code == "watch":
-        f3_st, f3_lbl, f3_tone = "diverging", "信用分化预警", "watch"
+        f3_st, f3_lbl, f3_lbl_en, f3_tone = "diverging", "信用分化预警", "Credit Bifurcation Watch", "watch"
     else:
-        f3_st, f3_lbl, f3_tone = "aligned", "信用窗口平稳", "positive"
+        f3_st, f3_lbl, f3_lbl_en, f3_tone = "aligned", "信用窗口平稳", "Credit Window Benign", "positive"
 
     ccc_pct = ccc_info.get("latestPct")
     ccc_90 = ccc_info.get("delta90dBps")
@@ -780,20 +1003,29 @@ def build_fracture_cards(
     crwv_x = crwv.get("capexToOcfX")
     crwv_debt = crwv.get("totalDebtB")
     crwv_tag = f" · 敞口 {crwv.get('ticker', 'CRWV')} 负债 ${crwv_debt:.1f}B ({crwv_x:.1f}×)" if crwv_debt and crwv_x else ""
+    crwv_tag_en = f" · {crwv.get('ticker', 'CRWV')} Debt ${crwv_debt:.1f}B ({crwv_x:.1f}x)" if crwv_debt and crwv_x else ""
     cards.append({
         "id": "F3",
         "pair": "融资 × 杠杆",
+        "pairEn": "Credit × Leverage",
         "title": "高风险垃圾债 vs 投资级信用分层撕裂",
+        "titleEn": "CCC High-Yield vs. Investment-Grade Credit Split",
         "status": f3_st,
         "statusLabel": f3_lbl,
+        "statusLabelEn": f3_lbl_en,
         "tone": f3_tone,
         "evidenceBadge": "实测",
-        "readingA": f"CCC 利差 {ccc_pct:.2f}%（90D {ccc_90:+.0f} bps）" if ccc_pct is not None and ccc_90 is not None else "CCC 利差 —",
+        "evidenceBadgeEn": "Observed",
+        "readingA": f"CCC 利差 {ccc_pct:.2f}%（90D {ccc_90:+.0f} 基点）" if ccc_pct is not None and ccc_90 is not None else "CCC 利差 —",
+        "readingAEn": f"CCC OAS {ccc_pct:.2f}% ({ccc_90:+.0f}bp 90D)" if ccc_pct is not None and ccc_90 is not None else "CCC OAS —",
         "readingB": (f"投资级 IG {ig_pct:.2f}%{crwv_tag}" if ig_pct is not None else f"投资级 IG —{crwv_tag}"),
+        "readingBEn": (f"IG OAS {ig_pct:.2f}%{crwv_tag_en}" if ig_pct is not None else f"IG OAS —{crwv_tag_en}"),
         "storyAlert": f"高风险借债利率 90 天飙升 +{ccc_90/100:.1f} 个百分点（CCC {ccc_pct:.1f}% vs 投资级 {ig_pct:.2f}%），CoreWeave 等高杠杆算力云承压" if ccc_pct is not None and ccc_90 is not None and ig_pct is not None else "边际信用利差分层走阔",
+        "storyAlertEn": f"CCC junk spreads widened {ccc_90:+.0f}bp over 90D (CCC {ccc_pct:.1f}% vs IG {ig_pct:.2f}%), pressuring levered neoclouds like CoreWeave" if ccc_pct is not None and ccc_90 is not None and ig_pct is not None else "Marginal credit spreads are bifurcating",
         "watchFor": "高风险 CCC 利差大幅飙升而优质投资级利差平稳，代表资本市场只抽低评级借款人的血 → 靠 4×+ 杠杆买卡的算力云先承压。",
-        "seriesA": {"name": "CCC 高风险信用利差 (%)", "points": _norm_spark(ccc_series[-180:])},
-        "seriesB": {"name": "投资级 IG 信用利差 (%)", "points": _norm_spark(ig_series[-180:])},
+        "watchForEn": "CCC spreads blow out while IG stays calm, signaling capital markets selectively ration lower-rated borrowers -> 4x+ levered GPU clouds feel pain first.",
+        "seriesA": {"name": "CCC 高风险信用利差 (%)", "nameEn": "CCC High-Yield OAS (%)", "points": _norm_spark(ccc_series[-180:])},
+        "seriesB": {"name": "投资级 IG 信用利差 (%)", "nameEn": "Investment-Grade IG OAS (%)", "points": _norm_spark(ig_series[-180:])},
         "sandboxIds": ["line_b:credit_ccc_oas", "line_b:ornn_b200"],
         "anchor": "section-b6",
     })
@@ -815,38 +1047,101 @@ def build_fracture_cards(
     if scissors is None:
         scissors = c1_win.get("scissorsRatio")
 
+    # Compute 90D peak scissors to distinguish widening vs narrowing-from-peak
+    ratio_vals = []
+    for r in c1_series:
+        oc = r.get("b200OcpiBase100")
+        ot = r.get("us3GeoMeanBase100")
+        if isinstance(oc, (int, float)) and isinstance(ot, (int, float)) and ot > 0:
+            ratio_vals.append(float(oc) / float(ot))
+        elif isinstance(r.get("scissorsRatio"), (int, float)):
+            ratio_vals.append(float(r["scissorsRatio"]))
+    peak_scissors = max(ratio_vals) if ratio_vals else None
+    drop_from_peak_pct = (
+        round((float(scissors) / peak_scissors - 1.0) * 100.0, 1)
+        if isinstance(scissors, (int, float)) and peak_scissors and peak_scissors > 0
+        else None
+    )
+    narrowing_from_peak = bool(
+        isinstance(scissors, (int, float))
+        and scissors >= 1.08
+        and drop_from_peak_pct is not None
+        and drop_from_peak_pct <= -15.0
+    )
+
     if isinstance(scissors, (int, float)) and scissors >= 1.15 and isinstance(rent_gm, (int, float)) and rent_gm < 0:
-        f4_st, f4_lbl, f4_tone = "fracture", "算力挤压应用", "danger"
+        f4_st, f4_lbl, f4_lbl_en, f4_tone = "fracture", "算力挤压应用", "Compute Squeezing Apps", "danger"
+    elif narrowing_from_peak:
+        f4_st, f4_lbl, f4_lbl_en, f4_tone = "diverging", "高位收窄", "Narrowing from Peak", "watch"
     elif isinstance(scissors, (int, float)) and scissors >= 1.08:
-        f4_st, f4_lbl, f4_tone = "diverging", "剪刀差走阔", "watch"
+        f4_st, f4_lbl, f4_lbl_en, f4_tone = "diverging", "剪刀差走阔", "Scissors Widening", "watch"
     else:
-        f4_st, f4_lbl, f4_tone = "aligned", "利润传导均衡", "positive"
+        f4_st, f4_lbl, f4_lbl_en, f4_tone = "aligned", "利润传导均衡", "Balanced Transfer", "positive"
 
     if isinstance(scissors, (int, float)) and isinstance(rent_gm, (int, float)):
         b200_clause = f"存量 B200 租卡中位仍亏 {abs(rent_gm):.0f}%" if rent_gm < 0 else f"B200 租卡中位净赚 {rent_gm:.0f}%"
+        b200_clause_en = f"B200 rental median still loses {abs(rent_gm):.0f}%" if rent_gm < 0 else f"B200 rental median earns +{rent_gm:.0f}%"
         b300_clause = (
             f"（新代 B300 已翻正至 {b300_rent_gm:+.0f}%）"
             if isinstance(b300_rent_gm, (int, float)) and b300_rent_gm >= 0 and rent_gm < 0
             else (f"（B300 租卡 {b300_rent_gm:+.0f}%）" if isinstance(b300_rent_gm, (int, float)) else "")
         )
-        f4_story_alert = f"算力价相对 Token 价高出 {scissors:.2f} 倍，{b200_clause}{b300_clause}"
+        b300_clause_en = (
+            f" (B300 rental {b300_rent_gm:+.0f}%)"
+            if isinstance(b300_rent_gm, (int, float))
+            else ""
+        )
+        peak_note = f"（已较90日高点 {peak_scissors:.2f}× 收窄 {abs(drop_from_peak_pct):.0f}%）" if narrowing_from_peak and peak_scissors else ""
+        peak_note_en = f" (down {abs(drop_from_peak_pct):.0f}% from {peak_scissors:.2f}x 90D peak)" if narrowing_from_peak and peak_scissors else ""
+        f4_story_alert = f"算力价相对 Token 价高出 {scissors:.2f} 倍{peak_note}，{b200_clause}{b300_clause}"
+        f4_story_alert_en = f"Compute/Token ratio stands at {scissors:.2f}x{peak_note_en}; {b200_clause_en}{b300_clause_en}"
     else:
         f4_story_alert = "算力成本仍挤压应用推理毛利"
+        f4_story_alert_en = "Compute pricing continues to pressure application inference margins"
+
+    if isinstance(rent_gm, (int, float)) and rent_gm < 0:
+        f4_watch = "算力成交价坚挺而 Token 售价下行、B200 租卡推理中位仍亏损 → 利润大头仍滞留硬件与自持云厂。"
+        f4_watch_en = "Firm realized compute prices vs falling token prices leave B200 rental inference negative -> value remains trapped in hardware and self-owned clouds."
+    elif narrowing_from_peak:
+        f4_watch = f"B200/B300 租卡中位毛利已翻正且剪刀差较90日峰值（{peak_scissors:.2f}×）显著收窄，但绝对水平仍偏高 → 价值向应用转移进入验证期，留意低价模型毛利再受挤压。"
+        f4_watch_en = f"B200/B300 rental GM is positive and scissors narrowed {abs(drop_from_peak_pct):.0f}% off the {peak_scissors:.2f}x 90D peak, but stays elevated -> app margin transfer is in proof-of-durability phase."
+    elif isinstance(scissors, (int, float)) and scissors >= 1.08:
+        f4_watch = "B200/B300 租卡中位毛利虽已翻正，但算力/Token 剪刀差仍高（Token 降价快于算力回落）→ 价值向应用转移尚未稳固，警惕低价模型毛利再被压缩。"
+        f4_watch_en = "B200/B300 rental GM is positive, yet the compute/token scissors remains elevated -> app margin transfer is not yet secure; watch low-priced models for re-compression."
+    else:
+        f4_watch = "算力成交价与 Token 均价同步收敛、主流租卡推理毛利维持正值 → 利润正由硬件泵站平稳传导至应用层。"
+        f4_watch_en = "Compute and token prices are converging with positive mainstream rental GM -> profits are transferring smoothly from compute to apps."
 
     cards.append({
         "id": "F4",
         "pair": "算力 × 应用",
+        "pairEn": "Compute × Apps",
         "title": "B200 算力成交价 vs 美系大模型 Token 均价",
+        "titleEn": "B200 Realized Rent vs. US Frontier Token Price",
         "status": f4_st,
         "statusLabel": f4_lbl,
+        "statusLabelEn": f4_lbl_en,
         "tone": f4_tone,
         "evidenceBadge": "推算",
-        "readingA": f"90日算力/Token 剪刀差 {scissors:.2f}×" if isinstance(scissors, (int, float)) else "剪刀差 —",
+        "evidenceBadgeEn": "Proxy",
+        "readingA": (
+            f"90日算力/Token 剪刀差 {scissors:.2f}×" + (f"（较峰 {drop_from_peak_pct:+.0f}%）" if narrowing_from_peak else "")
+            if isinstance(scissors, (int, float))
+            else "剪刀差 —"
+        ),
+        "readingAEn": (
+            f"90D Compute/Token {scissors:.2f}x" + (f" ({drop_from_peak_pct:+.0f}% vs peak)" if narrowing_from_peak else "")
+            if isinstance(scissors, (int, float))
+            else "Scissors —"
+        ),
         "readingB": f"B200 租卡毛利 {rent_gm:+.1f}%" + (f" · B300 {b300_rent_gm:+.1f}%" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "租卡毛利 —",
+        "readingBEn": f"B200 rental GM {rent_gm:+.1f}%" + (f" · B300 {b300_rent_gm:+.1f}%" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "Rental GM —",
         "storyAlert": f4_story_alert,
-        "watchFor": "算力成交价坚挺而 Token 售价下行、存量 B200 租卡推理深度亏损 → 利润大头仍滞留硬件与自持云厂。",
-        "seriesA": {"name": "B200 算力成交指数 (起点=100)", "points": _norm_spark(ocpi_pts)},
-        "seriesB": {"name": "美系三厂 Token 均价 (起点=100)", "points": _norm_spark(otpi_pts)},
+        "storyAlertEn": f4_story_alert_en,
+        "watchFor": f4_watch,
+        "watchForEn": f4_watch_en,
+        "seriesA": {"name": "B200 算力成交指数 (起点=100)", "nameEn": "B200 Compute Index (Start=100)", "points": _norm_spark(ocpi_pts)},
+        "seriesB": {"name": "美系三厂 Token 均价 (起点=100)", "nameEn": "US-3 Token Price Index (Start=100)", "points": _norm_spark(otpi_pts)},
         "sandboxIds": ["line_b:ornn_b200", "line_c:us3_otpi", "line_c:openrouter_vol"],
         "anchor": "section-c1",
     })

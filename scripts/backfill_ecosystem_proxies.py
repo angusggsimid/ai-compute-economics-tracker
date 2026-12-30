@@ -25,16 +25,19 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_PATH = ROOT / "tracker_data" / "backfills" / "ecosystem_proxies.json"
 
 NPM_PACKAGES = [
-    {"id": "npm:openai", "pkg": "openai", "label": "OpenAI (npm)", "ecosystem": "npm", "lab": "OpenAI"},
-    {"id": "npm:@anthropic-ai/sdk", "pkg": "@anthropic-ai/sdk", "label": "Anthropic SDK (npm)", "ecosystem": "npm", "lab": "Anthropic"},
-    {"id": "npm:@google/genai", "pkg": "@google/genai", "label": "Google GenAI (npm)", "ecosystem": "npm", "lab": "Google"},
-    {"id": "npm:ai", "pkg": "ai", "label": "Vercel AI SDK (npm)", "ecosystem": "npm", "lab": "Multi-Model"},
+    {"id": "npm:openai", "pkg": "openai", "label": "OpenAI (npm)", "ecosystem": "npm", "lab": "OpenAI", "layer": "model_direct"},
+    {"id": "npm:@anthropic-ai/sdk", "pkg": "@anthropic-ai/sdk", "label": "Anthropic SDK (npm)", "ecosystem": "npm", "lab": "Anthropic", "layer": "model_direct"},
+    {"id": "npm:@google/genai", "pkg": "@google/genai", "label": "Google GenAI (npm)", "ecosystem": "npm", "lab": "Google", "layer": "model_direct"},
+    {"id": "npm:@modelcontextprotocol/sdk", "pkg": "@modelcontextprotocol/sdk", "label": "MCP SDK (npm)", "ecosystem": "npm", "lab": "MCP", "layer": "agent_mcp"},
+    {"id": "npm:ai", "pkg": "ai", "label": "Vercel AI SDK (npm)", "ecosystem": "npm", "lab": "Multi-Model", "layer": "agent_mcp"},
 ]
 
 PYPI_PACKAGES = [
-    {"id": "pypi:openai", "pkg": "openai", "label": "OpenAI (PyPI)", "ecosystem": "pypi", "lab": "OpenAI"},
-    {"id": "pypi:anthropic", "pkg": "anthropic", "label": "Anthropic (PyPI)", "ecosystem": "pypi", "lab": "Anthropic"},
-    {"id": "pypi:google-genai", "pkg": "google-genai", "label": "Google GenAI (PyPI)", "ecosystem": "pypi", "lab": "Google"},
+    {"id": "pypi:openai", "pkg": "openai", "label": "OpenAI (PyPI)", "ecosystem": "pypi", "lab": "OpenAI", "layer": "model_direct"},
+    {"id": "pypi:anthropic", "pkg": "anthropic", "label": "Anthropic (PyPI)", "ecosystem": "pypi", "lab": "Anthropic", "layer": "model_direct"},
+    {"id": "pypi:google-genai", "pkg": "google-genai", "label": "Google GenAI (PyPI)", "ecosystem": "pypi", "lab": "Google", "layer": "model_direct"},
+    {"id": "pypi:mcp", "pkg": "mcp", "label": "MCP (PyPI)", "ecosystem": "pypi", "lab": "MCP", "layer": "agent_mcp"},
+    {"id": "pypi:langgraph", "pkg": "langgraph", "label": "LangGraph (PyPI)", "ecosystem": "pypi", "lab": "LangGraph", "layer": "agent_mcp"},
 ]
 
 
@@ -134,13 +137,9 @@ def main() -> int:
 
     all_specs = NPM_PACKAGES + PYPI_PACKAGES
     results: dict[str, tuple[list[dict[str, Any]] | None, str | None]] = {}
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        futs = {}
-        for spec in all_specs:
-            if spec["ecosystem"] == "npm":
-                futs[pool.submit(fetch_npm, spec, end_day)] = spec["id"]
-            else:
-                futs[pool.submit(fetch_pypi, spec)] = spec["id"]
+    # Fetch npm packages in parallel, and pace PyPI sequentially (pypistats.org throttles concurrent bursts)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {pool.submit(fetch_npm, spec, end_day): spec["id"] for spec in NPM_PACKAGES}
         for fut in as_completed(futs):
             pid = futs[fut]
             try:
@@ -150,6 +149,24 @@ def main() -> int:
                 results[pid] = (wks, None)
             except Exception as exc:
                 results[pid] = (None, str(exc))
+
+    import time
+    for idx, spec in enumerate(PYPI_PACKAGES):
+        if idx > 0:
+            time.sleep(0.4)
+        last_err = None
+        wks = None
+        for attempt in range(2):
+            try:
+                wks = fetch_pypi(spec)
+                if not wks:
+                    raise ValueError("0 complete weeks returned")
+                last_err = None
+                break
+            except Exception as exc:
+                last_err = str(exc)
+                time.sleep(1.0)
+        results[spec["id"]] = (wks, last_err)
 
     packages: list[dict[str, Any]] = []
     quality: list[dict[str, str]] = []

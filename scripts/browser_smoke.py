@@ -7,7 +7,7 @@ Verifies BOTH Dual-Reading Modes (incl. v5 Static Kernel Tracks A+B+C + Citadel 
      story scenes with annotated live SVG charts, Scene 04 M3 Fixed-Pool toggle, and Scene 05
      4-Vintage Cannibalization Seesaw (B200/B300/H200/H100 + H100 unviable callout).
   2. Full Research Mode (完整研报): All Line A / B / C / Sandbox interactive modules incl.
-     A3 Drift/Friction, A4 Bullwhip/Memory, B2 Term Structure, B4b Depreciation Cliff (8Q,
+     A3 Schedule Changes & Starts, A4 Bullwhip/Memory, B2 Term Structure, B4b Depreciation Cliff (8Q,
      3Y>4Y>5Y>6Y monotonic), B5 Role-Flips, C2 4-Vintage + Fixed-Pool (`?c2u=fixed`),
      C3 Bennet Waterfall + Implied Spend, C4 VC Tide, S1 5-Pair Scarcity Matrix (zero stock/PE),
      S4 8-Item Scorecard, Coverage Drawer (27 indicators, Manual 3, 12 rejected, 3 tabs),
@@ -203,7 +203,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                     return {
                         anchors,
                         s1Callout: s1Txt.includes('暴涨') && s1Txt.includes('×'),
-                        s2pCallout: s2pTxt.includes('错配') && s2pTxt.includes('单季'),
+                        s2pCallout: s2pTxt.includes('单季') && s2pTxt.includes('×'),
                         s2fDangerAndCallout: s2fTxt.includes('水下烧钱区') && s2fTxt.includes('微软'),
                         s3Callout: s3Txt.includes('峰值') && s3Txt.includes('$') && !s3Txt.includes('100.0%') && !s3Txt.includes('$0.0/hr'),
                         s4LedgerLabels: s4Txt.includes('自建') && s4Txt.includes('租卡') && s4Txt.includes('$'),
@@ -670,14 +670,15 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("line_c2_chart_view", _visible_chart_has_svg(page, "#c2-chart"))
             page.click("#c2-view-tabs button[data-view='table']")
 
-            # C3: Corridor / Barbell (bars + stack) / Volume
+            # C3: 3 focused mutually-exclusive tabs (Spend & Volume / Barbell / Waterfall)
             record("line_c3_corridor_chart", _visible_chart_has_svg(page, "#c3-chart"))
+            page.click("#c3-growth-sub button[data-growth-sub='volume']")
+            record("line_c3_volume_chart", _visible_chart_has_svg(page, "#c3-chart"))
+            page.click("#c3-growth-sub button[data-growth-sub='spend']")
             page.click("#c3-view-tabs button[data-view='barbell']")
             record("line_c3_barbell_bars", page.locator("#c3-barbell-box").inner_text().strip() != "")
             page.click("#c3-barbell-sub button[data-sub='stack']")
             record("line_c3_barbell_stack", _visible_chart_has_svg(page, "#c3-chart"))
-            page.click("#c3-view-tabs button[data-view='volume']")
-            record("line_c3_volume_chart", _visible_chart_has_svg(page, "#c3-chart"))
             page.click("#c3-view-tabs button[data-view='corridor']")
 
             # C4a: Revisions / Basket & model select
@@ -692,30 +693,26 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("line_c4a_model_select", _visible_chart_has_svg(page, "#model-basket-chart") and opt_count >= 2)
             page.click("#c4a-view-tabs button[data-view='revisions']")
 
-            # C4b: Macro Payback Bridge & ROI filter pills + C4c Isolated Ecosystem Proxy
-            record("line_c4b_bridge_present", page.locator("#c4b-bridge").inner_text().strip() != "")
-            for cat in ("cloud_ai", "saas_ai", "lab_arr", "all"):
+            # C4b: 100% Automated Enterprise AI SDK Incorporation Desk
+            record("line_c4b_sdk_kpis_present", page.locator("#c4b-bridge .c4b-kpi-card").count() == 4)
+            for cat in ("share", "mcp_vs_direct", "volume"):
                 page.click(f"#c4b-filter-tabs button[data-cat='{cat}']")
-                record(f"line_c4b_filter_{cat}", page.locator("#c4b-events-grid .event-card").count() >= 1)
-            page.click("#c4b-filter-tabs button[data-cat='eco_proxy']")
+                record(f"line_c4b_view_{cat}", _visible_chart_has_svg(page, "#c4b-sdk-chart"))
             eco_banner = page.locator("#c4b-events-grid .eco-proxy-banner").inner_text()
             record(
                 "line_c4c_eco_proxy_isolated",
-                "非收入" in eco_banner and page.locator("#c4b-events-grid tbody tr").count() >= 6,
+                "非收入" in eco_banner and page.locator("#c4b-events-grid tbody tr").count() >= 9,
             )
-            page.click("#c4b-filter-tabs button[data-cat='all']")
+            page.click("#c4b-filter-tabs button[data-cat='share']")
 
             # B1 Frozen 2023-2025 historical anchor toggle (M5b)
             page.click("#b1-show-history")
             record("line_b1_frozen_history_seam", _visible_chart_has_svg(page, "#b1-trend-chart"))
             page.click("#b1-show-history")
 
-            # B6 Marginal Credit Stress, Neocloud Debt & US Construction (M1)
+            # B6 Marginal Credit Stress & Neocloud Debt (US Construction unified into A3)
             record("line_b6_spreads_chart", _visible_chart_has_svg(page, "#b6-spreads-chart"))
             record("line_b6_neocloud_debt_rows", page.locator("#b6-debt-table tbody tr").count() >= 4)
-            page.click("#b6-right-tabs button[data-tab='construction']")
-            record("line_b6_construction_chart", _visible_chart_has_svg(page, "#b6-construction-chart"))
-            page.click("#b6-right-tabs button[data-tab='debt']")
 
             # M4 Transitions Audit Ledger
             record(
@@ -723,13 +720,17 @@ def run_smoke(custom_url: str | None = None) -> int:
                 page.locator("#transitions-ledger-details tbody tr").count() >= 5,
             )
 
-            # Layer 3: Cycle Fracture Cards (M3) + Cross-Clock Sandbox + Full Mode Seesaw Simulator
+            # Layer 3: Cycle Fracture Cards (M3) + Cross-Clock Sandbox + Collapsible Full Seesaw Simulator
             record("layer_3_fracture_cards_4", page.locator("#sandbox-fractures-slot .fracture-card").count() == 4)
             record("layer_3_sandbox_svg", _visible_chart_has_svg(page, "#sandbox-chart"))
+            seesaw_starts_collapsed = page.evaluate("() => !document.getElementById('full-seesaw-collapse')?.open")
+            page.click("#full-seesaw-summary")
             record(
                 "layer_3_full_seesaw_svg",
-                _visible_chart_has_svg(page, "#full-seesaw-slot .seesaw-svg", min_width=200.0),
+                bool(seesaw_starts_collapsed)
+                and _visible_chart_has_svg(page, "#full-seesaw-slot .seesaw-svg", min_width=200.0),
             )
+            page.click("#full-seesaw-summary")
             page.click("#sandbox-fractures-slot [data-fracture-id='F3'] [data-fracture-sandbox]")
             record("layer_3_fracture_sandbox_link", _visible_chart_has_svg(page, "#sandbox-chart"))
 
@@ -749,45 +750,55 @@ def run_smoke(custom_url: str | None = None) -> int:
             zh_full_topbar_h = page.evaluate("document.querySelector('.topbar')?.getBoundingClientRect().height || 999")
             record("v5_full_topbar_zh_single_row", zh_full_topbar_h <= 56.5, f"h={zh_full_topbar_h:.1f}px")
 
-            # A3 View Tabs: drift & friction
+            # A3 View Tabs: drift (Grid Schedule Changes & Starts)
             page.click("#a3-view-tabs button[data-a3-view='drift']")
             a3_drift_ok = (
                 page.locator("#a3-drift-panel").is_visible()
+                and page.locator("#a3-drift-panel [data-a3-macro-summary] .chip").count() == 3
                 and page.locator("#a3-drift-panel tbody tr").count() == 4
                 and _visible_chart_has_svg(page, "#a3-census-accel-chart")
             )
             record("v5_full_a3_drift_panel_and_chart", a3_drift_ok)
-
-            page.click("#a3-view-tabs button[data-a3-view='friction']")
-            a3_fric_ok = (
-                page.locator("#a3-friction-panel").is_visible()
-                and page.locator("#a3-friction-panel .v5-guardrail-banner").count() == 1
-                and page.locator("#a3-friction-panel .event-card").count() >= 3
+            page.click("#a3-view-tabs button[data-a3-view='permitting']")
+            a3_perm_ok = (
+                page.locator("#a3-permitting-panel").is_visible()
+                and page.locator("#a3-permitting-panel [data-a3-perm-kpis] .a3-perm-kpi").count() == 4
+                and page.locator("#a3-permitting-panel [data-a3-perm-funnel] .a3-funnel-row").count() == 4
+                and page.locator("#a3-permitting-panel tbody tr").count() == 5
+                and page.locator("#a3-permitting-panel [data-a3-perm-takeaway] .a3-perm-takeaway-item").count() == 3
             )
-            record("v5_full_a3_friction_panel_guardrail", a3_fric_ok)
+            record("v5_full_a3_permitting_panel_and_scope", a3_perm_ok)
             page.click("#a3-view-tabs button[data-a3-view='pipeline']")
 
-            # A4 Tab Toggle: bullwhip & memory
-            page.click("#a4-tab-toggle button[data-tab='bullwhip']")
-            a4_bw_ok = (
-                page.locator("#a4-bullwhip-panel").is_visible()
-                and _visible_chart_has_svg(page, "#chart-a4-bullwhip")
-                and page.locator("#a4-bullwhip-panel tbody tr").count() == 4
+            # A4 Tab Toggle: 2-tab SEC Inventory Quadrant + Merged Equipment YoY/QoQ
+            a4_inv_ok = (
+                page.locator("#a4-tab-toggle button").count() == 2
+                and _visible_chart_has_svg(page, "#a4-chart")
+                and page.locator("#a4-body tbody tr").count() >= 4
             )
-            record("v5_full_a4_bullwhip_panel_and_chart", a4_bw_ok)
+            record("v5_full_a4_inventory_quadrant_and_table", a4_inv_ok)
 
-            page.click("#a4-tab-toggle button[data-tab='memory']")
-            a4_mem_txt = page.locator("#a4-memory-panel").inner_text()
-            a4_mem_ok = (
-                page.locator("#a4-memory-panel").is_visible()
-                and ("美光毛利率" in a4_mem_txt or "MU GAAP GM" in a4_mem_txt)
-                and ("美光存货周转" in a4_mem_txt or "MU DIO" in a4_mem_txt)
-                and page.locator("#a4-memory-panel .event-card").count() >= 2
+            page.click("#a4-tab-toggle button[data-tab='equipment']")
+            a4_eq_ok = (
+                _visible_chart_has_svg(page, "#a4-chart")
+                and page.locator("#a4-body tbody tr").count() == 9
             )
-            record("v5_full_a4_memory_panel_3tier", a4_mem_ok)
+            page.click("#a4-eq-subtoggle button[data-eq-view='qoq']")
+            a4_eq_qoq_ok = a4_eq_ok and _visible_chart_has_svg(page, "#a4-chart")
+            record("v5_full_a4_equipment_merged_yoy_qoq", a4_eq_qoq_ok)
             page.click("#a4-tab-toggle button[data-tab='inventory']")
 
-            # B2 Term Structure Counter-Check strip
+            # A6 Standalone Multi-Region Memory Price Desk
+            a6_ok = (
+                page.locator("#section-a6").is_visible()
+                and page.locator("#a6-memory-kpis .a6-kpi-card").count() == 4
+                and _visible_chart_has_svg(page, "#a6-memory-chart")
+                and page.locator("#a6-memory-table tbody tr").count() >= 15
+            )
+            record("v5_full_a6_memory_price_desk", a6_ok)
+
+            # B2 Term Structure Counter-Check strip (now cleanly scoped inside Tab 2 'term')
+            page.click("#b2-view-tabs button[data-view='term']")
             b2_ts_txt = page.locator("#b2-term-structure-slot").inner_text().strip()
             record(
                 "v5_full_b2_term_structure_strip",
@@ -797,6 +808,7 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and page.locator("#b2-term-structure-slot .v5-ts-gpu").count() >= 3,
                 b2_ts_txt[:120],
             )
+            page.click("#b2-view-tabs button[data-view='basis']")
 
             # B4b Depreciation Cliff (8Q): 3Y > 4Y > 5Y > 6Y monotonic + big5 vs big4ExOrcl
             page.click("#b4b-metric-tabs button[data-metric='depreciationCliff']")
@@ -841,13 +853,10 @@ def run_smoke(custom_url: str | None = None) -> int:
             )
             page.click("#b4b-metric-tabs button[data-metric='econFcfMarginPct']")
 
-            # B5 Role-Flips Ledger
+            # B5 Role-Flips Ledger (retired manual block — verified absent)
             record(
-                "v5_full_b5_role_flips_ledger",
-                page.locator("#b5-role-flips-slot .v5-role-box").is_visible()
-                and page.locator("#b5-role-flips-slot .v5-guardrail-banner").count() == 1
-                and page.locator("#b5-role-flips-slot tbody tr").count() >= 6,
-                f"rows={page.locator('#b5-role-flips-slot tbody tr').count()}",
+                "v5_full_b5_role_flips_retired",
+                page.locator("#b5-role-flips-slot").count() == 0,
             )
 
             # C2 4-Vintage (h200/h100) + M3 Fixed-Pool tabs
@@ -866,7 +875,9 @@ def run_smoke(custom_url: str | None = None) -> int:
                 f"vintageChips={page.locator('#c2-vintage-strip .chip').count()}",
             )
 
-            # C3 v5 Bennet Waterfall (volume/expenditure/closed + 52W/8W) + Implied Spend 4W strip
+            # C3 Tab 3 Waterfall (volume/expenditure/closed + 52W/8W) & Headline Takeaway
+            c3_hl_txt = page.locator("#c3-headline-takeaway").inner_text()
+            page.click("#c3-view-tabs button[data-view='waterfall']")
             c3_wf_ok = True
             for w_mode, wins in (("volume", ("52W", "8W")), ("expenditure", ("52W", "8W")), ("closed", ("52W", "8W"))):
                 page.click(f"#c3-wf-weight-tabs button[data-wf-weight='{w_mode}']")
@@ -881,16 +892,15 @@ def run_smoke(custom_url: str | None = None) -> int:
                 "v5_full_c3_waterfall_and_implied_spend_strip",
                 c3_wf_ok
                 and "$" in c3_slot_txt
-                and ("4W" in c3_slot_txt or "近4周" in c3_slot_txt)
-                and page.locator("#c3-v5-waterfall-slot .v5-bridge-dashed").count() == 1,
+                and ("4W" in c3_hl_txt or "近 4 周" in c3_hl_txt or "近4周" in c3_hl_txt),
             )
+            page.click("#c3-view-tabs button[data-view='corridor']")
 
-            # C4 VC Funding Tide (Non-Revenue Warning)
+            # C4 VC Funding Tide (retired manual block — verified absent; OpenRouter audit table relocated to C4a)
             record(
-                "v5_full_c4_vc_tide_nonrev_warning",
-                page.locator("#c4-vc-tide-slot .v5-vc-box").is_visible()
-                and page.locator("#c4-vc-tide-slot .v5-nonrev-warning").count() == 1
-                and page.locator("#c4-vc-tide-slot tbody tr").count() >= 2,
+                "v5_full_c4_vc_tide_retired_and_audit_in_c4a",
+                page.locator("#c4-vc-tide-slot").count() == 0
+                and page.locator("#section-c4 #c4b-audit-table").count() == 1,
             )
 
             # Sandbox S1 Scarcity Transfer Matrix (5 rows, zero stock/PE/buy-rating terms in data rows)
@@ -917,24 +927,29 @@ def run_smoke(custom_url: str | None = None) -> int:
                 f"tiles={s4_tiles}",
             )
 
-            # Coverage Drawer v5 counts: 27 indicators, Manual 3, 12 rejected, strictly 3 tabs
+            # Coverage Drawer v5 counts: 24 indicators, Manual 0, 11 rejected, 19 collectors, strictly 3 tabs
             page.click("footer [data-open-coverage]")
             cov_tab_cnt = page.locator("#coverage-drawer-tabs button").count()
             cov_kpi_txt = page.locator("#coverage-kpi-strip").inner_text()
             cov_ind_cnt = page.locator("#coverage-drawer-body .cov-item").count()
+            page.click("#coverage-drawer-tabs button[data-cov-tab='collectors']")
+            cov_col_cnt = page.locator("#coverage-drawer-body tbody tr").count()
             page.click("#coverage-drawer-tabs button[data-cov-tab='rejected']")
             cov_rej_cnt = page.locator("#coverage-drawer-body .cov-item").count()
+            cov_rej_txt = page.locator("#coverage-drawer-body").inner_text()
             page.click("#coverage-drawer-tabs button[data-cov-tab='indicators']")
             page.click("#coverage-close-btn")
             record(
-                "v5_coverage_drawer_27_manual3_rej12_3tabs",
+                "v5_coverage_drawer_24_manual0_rej11_19col_3tabs",
                 cov_tab_cnt == 3
-                and cov_ind_cnt == 27
-                and cov_rej_cnt == 12
-                and "27" in cov_kpi_txt
-                and ("人工核验 3" in cov_kpi_txt or "Manual 3" in cov_kpi_txt)
-                and "12" in cov_kpi_txt,
-                f"tabs={cov_tab_cnt} ind={cov_ind_cnt} rej={cov_rej_cnt} kpi={cov_kpi_txt}",
+                and cov_ind_cnt == 24
+                and cov_col_cnt == 19
+                and cov_rej_cnt == 11
+                and "TrendForce" not in cov_rej_txt
+                and "24" in cov_kpi_txt
+                and ("人工核验 0" in cov_kpi_txt or "Manual 0" in cov_kpi_txt)
+                and "11" in cov_kpi_txt,
+                f"tabs={cov_tab_cnt} ind={cov_ind_cnt} col={cov_col_cnt} rej={cov_rej_cnt} kpi={cov_kpi_txt}",
             )
 
             page.click("#window-presets button[data-days='90']")
@@ -965,11 +980,16 @@ def run_smoke(custom_url: str | None = None) -> int:
                     f"{sem_full['canonAvail']:.1f}%" in sem_full["bCardTxt"],
                     f"canon={sem_full['canonAvail']} bCard={sem_full['bCardTxt']}",
                 )
+            # Check C3 Barbell tab US spend pill against live data (Tab 2 hosts geo & price-tier share pills)
+            page.click("#c3-view-tabs button[data-view='barbell']")
+            c3_barbell_pills_txt = page.locator("#c3-pills").inner_text().strip()
+            page.click("#c3-view-tabs button[data-view='corridor']")
             if isinstance(sem_full["usSpend"], (int, float)):
                 record(
                     "ssot_full_c3_geo_pill_matches_live_data",
-                    f"{sem_full['usSpend']:.0f}% 消费" in sem_full["c3PillsTxt"],
-                    f"usSpend={sem_full['usSpend']} pills={sem_full['c3PillsTxt']}",
+                    (f"{sem_full['usSpend']:.1f}% 消费" in c3_barbell_pills_txt)
+                    or (f"{sem_full['usSpend']:.0f}% 消费" in c3_barbell_pills_txt),
+                    f"usSpend={sem_full['usSpend']} pills={c3_barbell_pills_txt}",
                 )
             record(
                 "ssot_full_c4a_no_zero_pct_rows",
@@ -982,30 +1002,32 @@ def run_smoke(custom_url: str | None = None) -> int:
             # M4 URL Deep-Link Hydration Check + Bilingual Language Toggle Check
             dpage = ctx.new_page()
             sep = "&" if "?" in url else "?"
-            deep_url = f"{url}{sep}mode=full&b1=B200&b6t=construction&c4b=eco_proxy"
+            deep_url = f"{url}{sep}mode=full&b1=B200&c1win=105D&c4b=eco_proxy"
             dpage.goto(deep_url, wait_until="networkidle", timeout=30000)
-            dpage.wait_for_selector("#b6-construction-chart svg", timeout=15000)
+            dpage.wait_for_selector("#b6-spreads-chart svg", timeout=15000)
             record(
                 "url_deeplink_hydrates_state",
                 dpage.evaluate("document.body.classList.contains('mode-full')")
-                and _visible_chart_has_svg(dpage, "#b6-construction-chart")
+                and _visible_chart_has_svg(dpage, "#b6-spreads-chart")
+                and dpage.locator("#c1-window-tabs button[data-win='105D'].active").count() == 1
                 and dpage.locator("#c4b-events-grid .eco-proxy-banner").count() == 1,
             )
 
             # v5 URL Deep-Link Cold Hydration (?c2u=fixed & v5 params)
             v5_deep_url = (
                 f"{url}{sep}mode=full&c2u=fixed&b4m=depreciationCliff&da_life=4"
-                "&a3v=drift&a4t=bullwhip&c3w=expenditure&c3win=8W"
+                "&a3v=drift&a4t=equipment&c3w=expenditure&c3win=8W"
             )
             dpage.goto(v5_deep_url, wait_until="networkidle", timeout=30000)
             dpage.wait_for_selector("#chart-b4-da-cliff svg", timeout=15000)
+            dpage.click("#c3-view-tabs button[data-view='waterfall']")
             v5_cold_nans = _count_svg_nans(dpage)
             record(
                 "v5_url_deeplink_c2u_fixed_cold_hydration",
                 dpage.locator("#c2-pool-tabs button[data-pool='fixed'].active").count() == 1
                 and dpage.locator("#b4-da-life-tabs button[data-da-life='4'].active").count() == 1
                 and dpage.locator("#a3-drift-panel").is_visible()
-                and dpage.locator("#a4-bullwhip-panel").is_visible()
+                and dpage.locator("#a4-tab-toggle button[data-tab='equipment'].active").count() == 1
                 and dpage.locator("#c3-wf-weight-tabs button[data-wf-weight='expenditure'].active").count() == 1
                 and dpage.locator("#c3-wf-win-tabs button[data-wf-win='8W'].active").count() == 1
                 and len(v5_cold_nans) == 0,
@@ -1079,7 +1101,7 @@ def run_smoke(custom_url: str | None = None) -> int:
 
             # v5 EN Full Mode zero-CJK across all new v5 panels + topbar <=56px
             en_full_url = (
-                f"{url}{sep}mode=full&lang=en&a3v=drift&a4t=bullwhip&b4m=depreciationCliff"
+                f"{url}{sep}mode=full&lang=en&a3v=drift&a4t=equipment&b4m=depreciationCliff"
                 "&c2hw=h100&c2u=fixed&c3w=expenditure"
             )
             dpage.goto(en_full_url, wait_until="networkidle", timeout=30000)
@@ -1089,9 +1111,9 @@ def run_smoke(custom_url: str | None = None) -> int:
                 """() => {
                     const topbarH = document.querySelector('.topbar')?.getBoundingClientRect().height || 999;
                     const selectors = [
-                        '#a3-drift-panel', '#a4-bullwhip-panel', '#b2-term-structure-slot',
-                        '#b4-da-cliff-panel', '#b5-role-flips-slot', '#c2-pool-tabs', '#c2-pool-meta',
-                        '#c2-vintage-strip', '#c3-v5-waterfall-slot', '#c4-vc-tide-slot',
+                        '#a3-drift-panel', '#section-a4', '#section-a6', '#b2-term-structure-slot',
+                        '#b4-da-cliff-panel', '#c2-pool-tabs', '#c2-pool-meta',
+                        '#c2-vintage-strip', '#c3-v5-waterfall-slot',
                         '#sandbox-scarcity-matrix', '#sandbox-earnings-scorecard', '#coverage-kpi-strip',
                     ];
                     const leaks = [];
@@ -1109,28 +1131,11 @@ def run_smoke(custom_url: str | None = None) -> int:
                 }"""
             )
             dpage.click("#coverage-close-btn")
-            dpage.click("#a3-view-tabs button[data-a3-view='friction']")
-            dpage.click("#a4-tab-toggle button[data-tab='memory']")
-            en_full_check_2 = dpage.evaluate(
-                """() => {
-                    const leaks = [];
-                    for (const sel of ['#a3-friction-panel', '#a4-memory-panel']) {
-                        const root = document.querySelector(sel);
-                        if (!root) continue;
-                        const txt = (root.innerText || '').trim();
-                        if (/[\\u4e00-\\u9fff]/.test(txt)) {
-                            const hit = txt.match(/[^\\n]*[\\u4e00-\\u9fff][^\\n]*/);
-                            leaks.push(sel + ': ' + (hit ? hit[0].slice(0, 70) : 'CJK'));
-                        }
-                    }
-                    return { leaks };
-                }"""
-            )
-            en_full_leaks = en_full_check_1["leaks"] + en_full_check_2["leaks"]
+            en_full_leaks = en_full_check_1["leaks"]
             record(
                 "v5_lang_en_full_v5_panels_zero_cjk_and_topbar_le56",
                 en_full_check_1["topbarH"] <= 56.5
-                and "Manual 3" in en_full_check_1["covKpi"]
+                and "Manual 0" in en_full_check_1["covKpi"]
                 and len(en_full_leaks) == 0,
                 json.dumps({"topbarH": en_full_check_1["topbarH"], "leaks": en_full_leaks, "covKpi": en_full_check_1["covKpi"]}, ensure_ascii=False),
             )
@@ -1191,7 +1196,7 @@ def run_smoke(custom_url: str | None = None) -> int:
 
             # Mobile 390px Full Mode v5 panels overflow check
             mpage.click("#a3-view-tabs button[data-a3-view='drift']")
-            mpage.click("#a4-tab-toggle button[data-tab='bullwhip']")
+            mpage.click("#a4-tab-toggle button[data-tab='equipment']")
             mpage.click("#b4b-metric-tabs button[data-metric='depreciationCliff']")
             m_full_v5_overflow = mpage.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2")
             m_full_v5_nans = _count_svg_nans(mpage)
@@ -1245,15 +1250,18 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and _visible_chart_has_svg(fpage, "#sandbox-chart"),
             )
             fpage.click("#b4b-metric-tabs button[data-metric='depreciationCliff']")
+            fpage.click("#b2-view-tabs button[data-view='term']")
+            fpage.click("#c3-view-tabs button[data-view='waterfall']")
             f_v5_nans = _count_svg_nans(fpage)
             record(
                 "v5_standalone_file_uri_v5_panels_render",
                 fpage.locator(".horizon-compass-strip").count() == 1
                 and _visible_chart_has_svg(fpage, "#chart-b4-da-cliff")
                 and _visible_chart_has_svg(fpage, "#chart-c3-waterfall")
+                and _visible_chart_has_svg(fpage, "#a6-memory-chart")
                 and fpage.locator("#b2-term-structure-slot .v5-ts-box").is_visible()
-                and fpage.locator("#b5-role-flips-slot .v5-role-box").is_visible()
-                and fpage.locator("#c4-vc-tide-slot .v5-vc-box").is_visible()
+                and fpage.locator("#b5-role-flips-slot").count() == 0
+                and fpage.locator("#c4-vc-tide-slot").count() == 0
                 and fpage.locator("#s1-scarcity-table tbody tr").count() == 5
                 and fpage.locator("#s4-scorecard-grid .v5-sc-tile").count() == 8
                 and len(f_v5_nans) == 0,

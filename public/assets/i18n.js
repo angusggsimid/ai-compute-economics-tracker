@@ -154,6 +154,12 @@
     'F2 · 烧钱 × 变现': 'F2 · Cash Burn × Monetization',
     'F3 · 融资 × 杠杆': 'F3 · Credit × Leverage',
     'F4 · 算力 × 应用': 'F4 · Compute × App Margin',
+    '上游月营收环比仍在冲高，而当代旗舰卡实成交租金率先转跌 → 典型产能滞后过剩前兆。': 'Upstream monthly revenue keeps surging while flagship GPU real deal rent drops first — classic lagged-capacity oversupply warning.',
+    '云厂扣租赁自由现金流跌破 0% 水位，同时下游 API 降价压低美元变现增速 → 资本开支回报期拉长。': 'Hyperscaler lease-adjusted FCF dipped below 0% while API price cuts weigh on dollar monetization — extending CAPEX payback.',
+    '高风险 CCC 利差大幅飙升而优质投资级利差平稳，代表资本市场只抽低评级借款人的血 → 靠 4×+ 杠杆买卡的算力云先承压。': 'Distressed CCC spreads widened sharply while IG stays calm — capital markets are tightening specifically on 4x+ levered Neoclouds.',
+    '算力成交价坚挺而 Token 售价下行、B200 租卡推理中位仍亏损 → 利润大头仍滞留硬件与自持云厂。': 'Firm GPU deal rates vs. falling token prices keep median B200 rental inference negative — profit remains trapped in hardware and self-hosted clouds.',
+    'B200/B300 租卡中位毛利虽已翻正，但算力/Token 剪刀差仍高（Token 降价快于算力回落）→ 价值向应用转移尚未稳固，警惕低价模型毛利再被压缩。': 'Median B200/B300 rental GM has turned positive, yet the compute-to-token scissors remains elevated (tokens falling faster than compute) — value shift to apps is not yet secure.',
+    '算力成交价与 Token 均价同步收敛、主流租卡推理毛利维持正值 → 利润正由硬件泵站平稳传导至应用层。': 'GPU deal rates and token prices are converging while rental inference GM stays positive — value is smoothly transferring to apps.',
     '早期撕裂': 'Early Fracture',
     '现金逼近红线': 'Cash Near Redline',
     '信用分化预警': 'Credit Watch',
@@ -323,8 +329,12 @@
     '输出 ($/百万)': 'Output ($/1M)',
     '历史点数': 'History Pts',
     '观测区间': 'Window',
+    'CROSS-LINE DIAGNOSTICS & SANDBOX · 跨层背离与交叉验证': 'CROSS-LINE DIAGNOSTICS & SANDBOX · Divergence & Cross-Check',
+    '跨主线交叉验证与对比沙盘': 'Cross-Line Diagnostics & Comparison Sandbox',
     'CROSS-LINE SANDBOX · 共同重叠起点 = 100': 'CROSS-LINE SANDBOX · Common Overlap Base = 100',
     '跨主线归一化对比沙盘': 'Cross-Line Normalized Comparison Sandbox',
+    '跨主线归一化对比沙盘（共同重叠起点 = 100）': 'Cross-Line Normalized Comparison Sandbox (Common Overlap Base = 100)',
+    '将不同量纲的供给、租金与 Token 指标统一归为共同重叠起点 = 100；点右侧预设剧本或下方序列标签即可切换对比。': 'Rebases supply, GPU rental, and token series to a common overlapping start = 100; pick a preset on the right or toggle individual series below.',
     '算力 vs Token': 'Compute vs. Token',
     '供给 → 租金': 'Supply → Rent',
     '5卡代际分化': '5-GPU Divergence',
@@ -433,9 +443,60 @@
     '当算力租金继续回落，利润什么时候从「卖铲子的算力云」切向「用算力的模型与应用」？拖动下方滑块或点击情景，用真实 B200 成本与 InferenceX 实测吞吐亲手找出拐点。': 'As compute rents soften, when do profits shift from GPU landlords to model & app builders? Drag the sliders or pick a scenario using live B200 costs and InferenceX throughput.',
     '想核对每一笔原始数据？「完整研报」模式提供全部 18 张分析卡片、台系 15 股 4 环节明细、17 列可复算 CSV 报价底稿、129 条 SEC 原文溯源与跨主线自定义沙盘。': 'Want to audit every primary record? Full Research Mode provides all 18 analytical cards, Taiwan 15-stock 4-link breakdown, 17-column reproducible CSV receipts, SEC filing citations, and the cross-line sandbox.',
     // ── v5 Full Mode & Story Mode Exact Institutional Dictionary ──
+    '追踪已投产 IT 电力、18 个月待建管线、排期土建变化及美国电网审批与电价约束。': 'Tracks operational IT power, 18-month pipeline, schedule/starts changes, and U.S. grid permitting & power price constraints.',
+    'A4 · SEC 财报库存体检与扩产订单': 'A4 · SEC Inventory Diagnostics & Capex Equipment Orders',
+    '基于美股 SEC 10-Q/10-K 资产负债表，追踪 A1 台系月营收无法观测的两类信号：库存周转与毛利背离、跨年设备在手订单与扩产节奏。': 'Tracks two U.S. SEC 10-Q/10-K signals invisible in A1 Taiwan monthly sales: inventory/margin divergence and multi-year equipment RPO & expansion pace.',
+    '设备订单与扩产节奏': 'Equipment Orders & Expansion Pace',
+    'A6 · 全球多区域存储现货 vs 长协价格台': 'A6 · Global Multi-Region Memory Spot vs. Contract Price Desk',
+    'C4a · 活跃基础模型 90 天净调价 & 加权均价': 'C4a · Active Bare Models 90D Net Price Changes & Weighted Basket',
+    '按 90 天期初 → 期末净变动统计（开源多云商模型取 7 日中位过滤单日路由跳动，剔除 :batch/:tee 变体与 ~latest 浮动别名）。': 'Measured by 90-day start-to-end net move (7D median smoothing for multi-host open-weight models; excludes :batch/:tee variants & ~latest floating aliases).',
+    '90天净调价': '90D Net Changes',
+    '基础模型（热榜优先）': 'Bare Model',
+    '90天输出价变动 ($/百万)': '90D Out ($/1M)',
+    '净变幅': 'Net %',
+    '对比期': 'Window',
+    '台账占比': 'Ledger %',
+    'C4b · 企业 AI 集成渗透 · 高频 AI SDK 生态追踪': 'C4b · Enterprise AI Incorporation · High-Frequency AI SDK Telemetry',
+    '100% 自动化周频遥测（npm + PyPI 官方下载量）：对比模型直连 SDK（OpenAI / Anthropic / Google）与企业 Agent / MCP 编排层，观测企业代码栈的真实集成速度与生态份额演变（非收入指标）。': '100% automated weekly telemetry (npm + PyPI downloads): compares Big-3 direct model SDKs vs. enterprise MCP & Agent orchestration layers to track real stack incorporation (non-revenue proxy).',
+    '三强生态份额 (20周)': 'Big-3 Share (20W)',
+    '直连 vs MCP/Agent 增速': 'Direct vs MCP/Agent Growth',
+    '周下载量走势 (百万/周)': 'Weekly Volume (M/wk)',
+    '100% 自动化定量报价（零主观判断）：实时聚合全球/台湾（TrendForce & DRAMeXchange）、中国（CFM 闪存市场）、韩国（央行美元出口实收指数，含 HBM 长协代理）与美欧零售现货（DiskPrices），覆盖 HBM / DRAM / NAND / SSD / HDD。': '100% automated quantifiable pricing (zero subjective judgment): aggregates Global/TW (TrendForce & DRAMeXchange), China (CFM), South Korea (BOK USD export index, HBM contract proxy), and US/EU channel spot (DiskPrices) across HBM, DRAM, NAND, SSD, and HDD.',
+    '韩国出口实收指数（月频）': 'Korea Export Index (Monthly)',
+    '中国 CFM 现货指数（31周）': 'China CFM Spot Index (31W)',
+    '跨层基差对比': 'Cross-Layer Basis',
+    '期限结构 (现货 vs 1年约)': 'Term Structure (Spot vs 1Y)',
+    'Ornn 实成交暂覆盖 H100/H200/B200': 'Ornn real-deal covers H100/H200/B200',
+    '缺货溢价率 (GrabGPU)': 'Stockout Premium (GrabGPU)',
+    '5卡折价同图对比': '5-GPU Discount Comparison',
+    '挂单条数 (单)': 'Offer Count',
+    '在售总卡数 (张)': 'Total GPUs Listed',
+    '11-20 起连续观测': 'Continuous Since Nov 20',
+    '全历史 (含11月停采空窗)': 'Full History (Incl. Nov Gap)',
+    '方向：数值越低 = 越紧缺': 'Direction: Lower = Tighter Supply',
+    '方向：数值越高 = 越缺货（有货最低价相对挂牌最低价溢价）': 'Direction: Higher = More Stockout (In-Stock Min vs Listed Min)',
+    '方向：数值越高 = 可租盘口越深': 'Direction: Higher = Deeper Rentable Supply',
+    'C3 · Token 需求增长、消费结构与降价拆解': 'C3 · Token Demand Growth, Spend Structure & Price-Drop Drivers',
+    '聚焦三个买方核心问题：降价后总消费是在变大还是变小、真金白银被谁拿走、以及均价下跌来自官降还是模型换代。': 'Answers three core buy-side questions: is total spend growing as prices drop, who captures the dollars, and are lower prices from list cuts or model migration?',
+    '消费与用量增长': 'Spend & Volume',
+    '谁拿走了真金白银': 'Who Gets the Dollars',
+    '降价原因拆解': 'Price-Drop Drivers',
     '园区供电管线': 'Campus Pipeline',
-    '并网漂移与土建动量': 'Grid Drift & Starts Momentum',
+    '并网排期变化与土建': 'Grid Schedule Changes & Starts',
+    '电网审批与供电瓶颈': 'Grid Permitting & Bottlenecks',
+    '并网漂移与土建动量': 'Grid Schedule Changes & Starts',
     '物理建设摩擦': 'Physical Friction',
+    '固定季度并网排期变化（消除滚动 18 个月口径错位）': 'Fixed-Quarter Grid Schedule Changes (Eliminates 18M Roll Effect)',
+    '美国机房与电力土建增速（月环比与近3月环比变动）': 'US Data Center & Power Construction Growth (MoM & 3M/3M Change)',
+    '标准 90 天对比窗口': '90D Standard Schedule Window',
+    '净变化 GW': 'Delta GW',
+    '增速变动': '3M/3M Δ',
+    '办公/机房土建增速变动 (百分点)': 'Office/IDC 3M/3M Δ (pp)',
+    '电力土建增速变动 (百分点)': 'Power 3M/3M Δ (pp)',
+    '办公/机房土建增速变动 (pp)': 'Office/IDC 3M/3M Δ (pp)',
+    '电力土建增速变动 (pp)': 'Power 3M/3M Δ (pp)',
+    '纵轴：近3月环比增速变动 (百分点)': 'Y-Axis: 3M/3M Growth Change (pp)',
+    '暂无并网排期变化与土建增速数据。': 'Grid schedule change & construction growth data unavailable.',
     '扩产设备滞后': 'Equipment Lag & Orders',
     '存储现货 vs 合约': 'Memory Spot vs. Contract',
     '折旧悬崖 (8季)': 'D&A Cliff (8Q)',
@@ -493,6 +554,7 @@
     '瓶颈上移·互联电力收税': 'Bottleneck Migrating to Power/PCB',
     '跨层贴水分化': 'Cross-Layer Basis Compression',
     '换代缓冲 (B300正/B200负)': 'Generational Buffer (B300+/B200-)',
+    '追踪已投产 IT 电力、未来 18 个月待建管线，以及并网排期变化与美国电力土建增速。': 'Tracks operational IT power, 18M construction pipeline, grid schedule changes, and US power construction growth.',
     '追踪已投产 IT 电力、未来 18 个月待建管线、并网排期漂移与物理建设摩擦。': 'Tracks operational IT power, 18M pipeline, grid slippage momentum, and physical construction friction.',
     '追踪已投产 IT 电力、未来 18 个月待建管线、D2 并网漂移与土建二阶导及 S3 物理建设摩擦。': 'Tracks operational IT power, 18M pipeline, grid slippage momentum, and physical construction friction.',
     '披露边界：仅取 SEC 10-Q/10-K 合并口径（含新增 ONTO/TER 先进封装测试与 POWL 开关柜双 RPO 核验），未单拆非 AI 成熟制程占比。': 'Scope: Consolidated SEC 10-Q/10-K filings (incl. ONTO/TER adv. pkg/test & POWL dual-RPO); non-AI mature-node share is not segmented.',
@@ -602,6 +664,181 @@
     '不接入付费/反爬 DRAMeXchange 或 TrendForce 日频报价表，不伪造连续日频现货折线。': 'Excludes paid/anti-bot DRAMeXchange & TrendForce daily feeds; never fabricates daily spot curves.',
     '并网队列含大量重复与投机性申请，严禁将各事件参考 MW 跨行加总（sumForbidden=true）。': 'Interconnection queues contain speculative duplicate filings; never sum MW across events (sumForbidden=true).',
     '任一上游输入暂缺时自动优雅降级为 pending，不臆造结论；仅作基本面证伪清单，不构成证券评级。': 'Gracefully degrades missing inputs to pending; fundamental falsification checklist only, not an equity rating.',
+
+    // ── Batch 3A Complete EN Overhaul: Exact Labels, Split-Node Card-Subs, SEC Ledger, Tooltips & ARIA ──
+    'B6 · 边际信用利差与高杠杆算力云债务体检': 'B6 · Marginal Credit Spreads & Leveraged Neocloud Debt',
+    '盯紧高杠杆边际买家融资温度计（FRED ICE BofA 信用利差）与美股季报算力云负债（严禁与四大云厂现金资本开支混合加总；美国土建支出统一归入 A3）。': 'Tracks marginal high-leverage financing stress (FRED ICE BofA OAS) and listed Neocloud SEC debt (isolated from Big-4 cash CAPEX; US construction moved to A3).',
+    '双源交叉验证（Shadeform + United Compute），与 GrabGPU 缺货溢价率、GPUPerHour 挂单深度严格分拆。': 'Dual-source orthogonal availability (Shadeform + United Compute), strictly separated from GrabGPU stockout premium and GPUPerHour orderbook depth.',
+    '拖动卡型租金与机房利用率滑块，实时联动测算算力云 36 个月回本红线与头部开源模型租卡毛利翻正拐点。': 'Drag GPU rental rate and utilization sliders to stress-test the 36-month Neocloud payback redline and open-model rental breakeven inflection.',
+    '导出周度快照 CSV': 'Export Weekly CSV',
+    '按需': 'On-Demand',
+    '云商': 'Provider',
+    '单价 ($/hr)': 'Rate ($/hr)',
+    '折价%': 'Disc %',
+    '70% 利用率': '70% Util',
+    '80% 利用率': '80% Util',
+    '50% 健康毛利': '50% Healthy GM',
+    '36 个月经济红线': '36m Economic Redline',
+    '36个月 经济红线': '36m Economic Redline',
+    '36 个月警戒红线 · A100 老卡不计回本': '36m Redline · A100 Legacy Excl.',
+    '36个月警戒红线 · A100 老卡不计回本': '36m Redline · A100 Legacy Excl.',
+    '按': 'By',
+    '四大云厂资本开支 ÷ 经营现金流': 'Big-4 CAPEX ÷ OCF (TTM)',
+    '周榜实测吞吐 · 自动追踪 Top-9': 'Weekly Benchmarked · Auto-Tracks Top-9',
+    'Top-5 园区业主（深蓝：已投产 GW · 浅蓝：+18M 待建 GW）': 'Top-5 Campus Owners (Dark: Operational GW · Light: +18M Pipeline GW)',
+    '分子：(单季经营现金流−资本开支−融资租赁本金) ÷ 分母：单季营收': 'Num: (Single-Q OCF − CAPEX − Finance Leases) ÷ Denom: Single-Q Rev',
+    '各家租赁口径（季频/年频、剔除零售经营租赁与否）不同，严禁跨公司加总。': 'Lease reporting differs across companies (Q vs. annual / retail exclusions) — never sum across companies.',
+    'B200、H100 与 B300 分代对照': 'B200, H100 & B300 generation comparison',
+    'L1 晶圆/测试/BMC 三家 Q3 毛利率环比齐降，可能受先进制程折旧或汇率影响，具体原因待下季法说会核实': 'All 3 L1 Foundry/Test/BMC firms saw Q3 GM dip QoQ (likely advanced-node D&A or FX); verify on next earnings calls',
+    '低评级 CCC 企业债期权调整利差（OAS），反映高杠杆算力云等边际买家的借债难度': 'Distressed CCC corporate OAS — gauges refinancing difficulty for leveraged Neoclouds',
+    '投资级企业债信用利差（IG OAS）': 'Investment-Grade corporate bond credit spread (IG OAS)',
+    '高收益企业债信用利差（HY OAS）': 'High-Yield corporate bond credit spread (HY OAS)',
+    '期权调整利差（OAS）：企业债收益率高出同期限美债的息差，数字飙升说明高风险企业借钱变难': 'Option-Adjusted Spread (OAS): corporate bond yield premium over Treasuries; surges signal tighter funding for risky borrowers',
+    '勾选后将甲骨文（Oracle）纳入曲线与五大云厂汇总': 'Include Oracle in chart lines and Big-5 aggregates',
+    '作用于 A1 / B1 / B2 基差 / B6 信用利差 / C3 / C4a 均价与跨主线沙盘的趋势图；B3 有卡率与缺货溢价、C1 固定窗口及季报柱图使用各自原生窗口': 'Controls A1, B1, B2 basis, B6 credit spreads, C3, C4a basket, and Sandbox trend charts; B3 avail./stockout, C1 native windows, and quarterly bars use their own spans',
+    '纵轴：5卡竞价 Spot 中位价 ($/GPU·小时)': 'Y-Axis: 5-GPU Spot Median ($/GPU·hr)',
+    '纵轴：5卡 Tier-1 按需中位价 ($/GPU·小时)': 'Y-Axis: 5-GPU Tier-1 On-Demand Median ($/GPU·hr)',
+    '开支÷现金流%': 'CAPEX ÷ OCF %',
+    'AMD/AWS/其他': 'AMD/AWS/Other',
+    '单季新增投产 ΔIT GW': 'Quarterly Added IT GW',
+    '累计已投产 IT 电力 (GW)': 'Cumulative Operational IT Power (GW)',
+    '活跃加权 Input 均价': 'Active Weighted Input Avg',
+    '活跃加权 Output 均价': 'Active Weighted Output Avg',
+    '活跃加权均价篮子 (Input / Output)': 'Active Weighted Basket (Input / Output)',
+    '租卡盈利 (B300 / B200)': 'Rental Profitable (B300 / B200)',
+    '90天美系Token/剪刀差': '90D US Tokens / Scissors',
+    '4主力卡有卡率中位 (H100–B300) · B200 回本': '4-GPU Avail. Median (H100–B300) · B200 PB',
+    '月度营收追踪（锁定完整月 · 环比优先看减速）': 'Monthly Revenue (Complete Month Locked · Sequential First)',
+    '非成分参考（月度营收追踪与单月环比）': 'Non-Index Ref (Monthly Rev & 1M MoM)',
+    '两侧同为 GW 流量（不含 Colo 托管与旧机房改造）': 'Both sides in GW flow (excl. Colo & retrofits)',
+    '截面模型 · H100 至 B300': 'Cross-Section · H100 to B300',
+    '5卡竞价 Spot 对比 ($/hr)': '5-GPU Spot Compare ($/hr)',
+    '5卡按需租金对比 ($/hr)': '5-GPU On-Demand ($/hr)',
+    '代际溢价 (vs H100)': 'Gen Premium (vs. H100)',
+    '同图对比 5 卡竞价 Spot 中位价（当前选中卡加粗）': '5-GPU Spot median overlay (selected GPU bold)',
+    '五大云厂合计 (含甲骨文)': 'Big-5 Total (incl. Oracle)',
+    '五大云厂单季汇总 (同频·含甲骨文)': 'Big-5 Single-Q Total (Parity · incl. Oracle)',
+    '四大汇总': 'Big-4',
+    '五大汇总': 'Big-5',
+    '微软': 'Microsoft',
+    '亚马逊': 'Amazon',
+    '谷歌': 'Alphabet',
+    '甲骨文': 'Oracle',
+    '公开挂牌': 'Public List',
+    '综合价': 'Composite',
+    '分口径严禁跨公司汇总': 'Unsummed (distinct GAAP bases)',
+    '▲ 高风险融资收紧区 (CCC >12%)': '▲ High-Risk Credit Tightening Zone (CCC >12%)',
+    'Microsoft 下调全年 CAP': 'MSFT Trims CAPEX',
+    '最新数据日': 'Latest Data',
+    // Split-node fragments inside <p class="card-sub"> with <abbr>/<strong> children
+    '单季同频口径': 'single-quarter parity',
+    '（单家与汇总粗虚线均按单季加总相除，避免单季对过去4季错配）；顶部汇总与下表 B5 为': '(both single companies and aggregate use same-quarter sums to avoid Q-vs-TTM mismatch); top KPIs and B5 below use ',
+    '(单家与汇总粗虚线均按单季加总相除，避免单季对过去4季错配)；顶部汇总与下表 B5 为': '(both single companies and aggregate use same-quarter sums to avoid Q-vs-TTM mismatch); top KPIs and B5 below use ',
+    '对比': 'Compares',
+    '与': 'vs.',
+    'Token 成交指数': 'Token Deal Index',
+    '（均按 7 天滚动中位计算；半年窗口超 7 天空窗自动断线）。': '(7D rolling median; >7D upstream gaps break lines cleanly).',
+    '对比公开挂牌（头部云固定样本，单日缺口最多沿用 3 天）vs': 'Compares Tier-1 listed panel (LOCF ≤3d) vs.',
+    'vs SemiAnalysis 1 年期合约。': 'vs. SemiAnalysis 1-year contract.',
+    '统计，按最新完整季展示（斜纹为非英伟达待补）。': ' — latest complete quarter shown (hatched = non-Nvidia pending).',
+    // B5 Official SEC Events table strings
+    '— 定性': '— Qualitative',
+    '2026 Q1（合并）': '2026 Q1 (Consol.)',
+    '2026 Q1（总计）': '2026 Q1 (Total)',
+    '2026 指引（租赁重分类后）': '2026 Guidance (Post-Lease Reclass)',
+    '2026 自然年指引': 'CY2026 Guidance',
+    'AI 云基建 TTM': 'AI Cloud Infra TTM',
+    'AI 云基建支出（TTM）': 'AI Cloud Infra Spend (TTM)',
+    '云收入（含其他分部）': 'Cloud Revenue (incl. Other)',
+    '资本开支（含融资租赁）': 'CAPEX (incl. Finance Leases)',
+    '资本开支（季度）': 'CAPEX (Quarterly)',
+    '资本开支 TTM（净额）': 'CAPEX TTM (Net)',
+    '购置固定资产（现金流）': 'Purchases of PP&E (Cash Flow)',
+    '购置生产性资产（现金流）': 'Purchases of Property & Equip. (Cash Flow)',
+    '指引修订': 'Guidance Revision',
+    '背景信息（非资本开支）': 'Context (Non-CAPEX)',
+    '研发支出': 'R&D Expense',
+    '订单储备': 'Order Backlog',
+    '管理层口径': 'Mgmt Commentary',
+    '管理层口径（供给）': 'Mgmt Commentary (Supply)',
+    '管理层：短周期资产说明': 'Mgmt: Short-lived asset commentary',
+    '管理层：资本开支增长反映 AI 投入': 'Mgmt: CAPEX growth reflects AI investment',
+    '管理层：需求超过供给': 'Mgmt: Demand exceeds supply',
+    'TTM 新签融资租赁 ROU': 'TTM new finance-lease ROU',
+    'TTM 新签融资租赁 ROU（剔除零售经营租赁）': 'TTM new finance-lease ROU (excl. retail operating leases)',
+    '租赁 ROU + 未入账采购承诺（新签仅 10-K 年报）': 'Lease ROU + off-book purchase commitments (10-K annual)',
+    '未纳入说明：NBIS（外籍发行人仅披露年度 20-F，无季度 XBRL 财报，不强行插值。）；PRIVATE（非上市公司，无 SEC 公开 XBRL 债务与现金流披露。）': 'Excluded: NBIS (foreign 20-F annual filer only, no quarterly XBRL); PRIVATE (non-listed, no public SEC XBRL debt/OCF).',
+    // Freshness dropdown impacts
+    'Line A1 台系 AI 供应链 15 股四环节月营收与季毛利': 'Line A1 Taiwan 15-Stock 4-Link Monthly Rev & Q GM',
+    'Line A4 产业链库存 DIO & 电力/WFE/封测设备牛鞭前瞻（SEC EDGAR 14 家）': 'Line A4 DIO & Power/WFE/Adv-Pkg Backlog (14 SEC EDGAR firms)',
+    'Line B1 专业算力云历史缺口日自愈补齐': 'Line B1 Neocloud Historical Gap Self-Healing',
+    'Line B6 上市 Neocloud 杠杆与资本开支债务体检（SEC EDGAR）': 'Line B6 Listed Neocloud Leverage & Debt Check (SEC EDGAR)',
+    'Line B6 边际信用利差（CCC/HY/IG）与美国办公/电力月度土建支出': 'Line B6 Credit Spreads (CCC/HY/IG) & US Office/Power Starts',
+    'Line C4b 开发者 AI SDK（npm/PyPI）下载动量遥测': 'Line C4b Developer AI SDK (npm/PyPI) Download Telemetry',
+    // ARIA Labels (Story + Full + Drawer)
+    'A3 视图切换': 'A3 view switcher',
+    'A6 存储趋势图切换': 'A6 memory chart switcher',
+    'B200 / H100 与 B300 分代对照': 'B200 / H100 vs. B300 generation comparison',
+    '四大云厂现金水位箱': 'Big-4 cash-level tank',
+    '自建机房成本口径': 'Owned cluster cost basis',
+    '一键剧本': 'Scenario presets',
+    '三主线状态传导': 'Three-line cycle transmission',
+    '主线导航': 'Section navigation',
+    '关闭抽屉': 'Close drawer',
+    '分享视图': 'Share view',
+    '故事简报五幕导航': 'Five-scene story navigation',
+    '时间窗口': 'Time window',
+    '纵轴坐标': 'Y-axis scale',
+    '调用量价格分档占比': 'Token volume share by price tier',
+    '选择单模型': 'Select single model',
+    '阅读模式': 'Reading mode',
+    // Tooltips (data-tip & title)
+    '跳转至对应图表': 'Jump to underlying chart',
+    '2026-09 旧版较高定价，现已由 1017 低价版接棒主力流量': 'Legacy 2026-09 higher pricing; traffic has migrated to the lower-cost 1017 release',
+    '投资级企业债信用利差 (IG OAS)': 'Investment-Grade corporate bond credit spread (IG OAS)',
+    '高收益企业债信用利差 (HY OAS)': 'High-Yield corporate bond credit spread (HY OAS)',
+    '低评级 CCC 企业债期权调整利差 (OAS)，反映高杠杆算力云等边际买家的借债难度': 'Distressed CCC corporate OAS — gauges refinancing difficulty for leveraged Neoclouds',
+    '期权调整利差 (OAS)：企业债收益率高出同期限美债的息差，数字飙升说明高风险企业借钱变难': 'Option-Adjusted Spread (OAS): corporate bond yield premium over Treasuries; surges signal tighter funding for risky borrowers',
+    '收紧：CCC OAS 90D ≥ +200 bps 且 HY OAS 90D ≥ +75 bps；预警：CCC OAS 90D ≥ +150 bps 或 CCC−HY 利差 ≥ 近 2 年 85 分位': 'Tightening: CCC OAS 90D ≥ +200 bps & HY OAS 90D ≥ +75 bps; Watch: CCC OAS 90D ≥ +150 bps or CCC−HY ≥ 85th 2Y pctile',
+    '在图表上叠加行业关键发布与财报事件竖向参考线': 'Overlay key industry launches and earnings events as vertical reference lines',
+    '复制含当前数据截止日、深链接与口径边界的标准引用文本': 'Copy standard citation including latest data cutoff, permalink, and scope caveats',
+    '复制带当前模式、卡型、窗口与沙盘参数的直达链接': 'Copy permalink preserving active mode, GPU, window, and sandbox selections',
+    '切换「故事简报」（5幕视觉主线 + 算力-应用跷跷板）与「完整研报」（全量底层分析卡片与 SEC 溯源）': 'Toggle between Story Briefing (5-scene narrative + Seesaw) and Full Research (all analytical cards & SEC audit tables)',
+    '作用于 A1、B1、B2 基差、B6 信用利差、C3、C4a 均价与跨主线沙盘的趋势图；B3 有卡率与缺货溢价、C1 固定窗口及季报柱图使用各自原生窗口': 'Controls A1, B1, B2 basis, B6 credit spreads, C3, C4a basket, and Sandbox trend charts; B3 avail./stockout, C1 native windows, and quarterly bars use their own spans',
+    '勾选后将甲骨文 (Oracle) 纳入曲线与五大云厂汇总': 'Include Oracle in chart lines and Big-5 aggregates',
+    '叠加 2023-01 至 2026-06 冻结重建历史挂牌中位（AWS/SkyPilot/gpuhunt）；与 2026-07 自采口径以竖向硬断缝严格隔离': 'Overlay 2023-01 to 2026-06 frozen historical list median (AWS/SkyPilot/gpuhunt), separated from 2026-07 live data by a hard vertical break',
+    '叠加 GB300 NVL72 整机柜估算自建成本（$5.15/小时）': 'Overlay estimated GB300 NVL72 rack owned cost ($5.15/hr)',
+    '四分位区间 P25–P75，反映各算力云商报价的离散范围': 'Interquartile range (P25–P75) capturing quote dispersion across Neoclouds',
+    '固定跟踪同一组头部专业算力云，单日抓取缺口最多沿用3天内报价，避免样本进出导致指数跳变': 'Tracks a fixed panel of Tier-1 Neoclouds (≤3d LOCF on single-day gaps) to prevent panel-churn jumps',
+    '真实大单成交指数 (Ornn OCPI) ÷ 头部云公开挂牌中位价 − 1；负值说明大单真实成交价低于公开挂牌价': 'Ornn real-deal index (OCPI) ÷ Tier-1 public list median − 1; negative means large deals clear below public list',
+    '下载 17 列可复现的周度算力指数快照 CSV（周度口径，与上方日频实时中位略有差异）': 'Download reproducible 17-column weekly compute-index snapshot CSV (weekly cadence; may differ slightly from daily live median)',
+    'Ornn Compute Price Index，基于真实大单成交的算力价格指数': 'Ornn Compute Price Index — transaction-based large-deal GPU pricing index',
+    'Ornn Token Price Index，基于大模型真实 API 路由成交的混合 Token 价格指数': 'Ornn Token Price Index — transaction-based blended API token pricing index',
+    'Trailing Twelve Months（过去连续4个季度滚动累计口径）': 'Trailing Twelve Months (rolling 4-quarter cumulative sum)',
+    '折算为等效 NVIDIA H100 算力卡数量（百万张）': 'Normalized to NVIDIA H100-equivalent GPU units (millions)',
+    '芯片满载热设计功耗（TDP，吉瓦 GW），反映新增电力需求': 'Full-load chip Thermal Design Power (TDP, GW) reflecting incremental power demand',
+    '综合判断：基于 A/B/C 三线公开实测与推算指标按规则引擎合成，非单一实测数字': 'Composite verdict synthesized deterministically from Line A/B/C public measured & estimated metrics',
+    '（经营现金流 − 现金资本开支 − 融资租赁本金偿还）÷ 营收（过去4季），反映计入 AI 服务器租赁后的真实造血率': '(OCF − Cash CAPEX − Finance-Lease Principal) ÷ Revenue (TTM), capturing true cash generation after AI server leases',
+    '(经营现金流 − 现金资本开支 − 融资租赁本金偿还) ÷ 营收 (过去4季)，反映计入 AI 服务器租赁后的真实造血率': '(OCF − Cash CAPEX − Finance-Lease Principal) ÷ Revenue (TTM), capturing true cash generation after AI server leases',
+    '过去4季累计现金资本开支 ÷ 过去4季经营现金流（TTM），超过 85% 代表现金流逼近红线': 'TTM Cash CAPEX ÷ TTM OCF; >85% signals cash flow approaching the redline',
+    '严格同起止财报区间内计算：资本开支 ÷ 经营现金流（CAPEX/OCF），>2× 表明高度依赖外部债务或股权融资': 'Computed over identical filing periods: CAPEX ÷ OCF (>2× signals heavy reliance on external debt or equity)',
+    '与左侧开支÷现金流严格采用同一财报累计区间（右侧标明 9M YTD 或单季）': 'Matches the exact cumulative filing span of CAPEX÷OCF at left (9M YTD or single-Q noted)',
+    '近3个月单月同比增速的均值，用于平滑单月基数与节假日波动': '3-month average of monthly YoY growth, smoothing base and holiday effects',
+    '当月同比增速，受去年同期基数效应影响较大；判断增速是否减缓请优先看近3月环比与单月环比': 'Single-month YoY growth (sensitive to prior-year base effects); prioritize 3M QoQ and 1M MoM for deceleration',
+    '当月营收较上月环比中位数，直接反映最新单月边际变化，受春节天数与月底跨期认列影响需结合近3月环比看': 'Median monthly MoM revenue change reflecting latest marginal momentum; read alongside 3M QoQ to filter calendar noise',
+    '当月营收较上月的原始环比变化，易受春节天数和月底整机柜跨月认列影响，仅供参考': 'Raw single-month MoM revenue change (sensitive to Lunar New Year days and rack cutoff timing); reference only',
+    '滚动近3个月营收之和 ÷ 前3个月营收之和 − 1（如8–10月对比5–7月），相比单月环比更能过滤春节天数与月底跨期认列噪音，是判断增速是否放缓的核心指标': 'Rolling 3M revenue ÷ prior 3M revenue − 1 (e.g., Aug–Oct vs. May–Jul); filters calendar/cutoff noise better than 1M MoM',
+    'L1 晶圆/测试/BMC 三家 Q3 毛利环比齐降，可能受先进制程折旧或汇率影响，具体原因待下季法说会核实': 'All 3 L1 Foundry/Test/BMC firms saw Q3 GM dip QoQ (likely advanced-node D&A or FX); verify on next earnings calls',
+    // All 9 Stance Rule Tooltips
+    '判定规则：台系四环节近3月营收同比 ≥20%、SEC 库存积压红灯 0 家，但已出现晶圆/测试毛利齐降或硅-电错配缓解等约束转移信号。': 'Rule: Taiwan 4-link 3M Rev YoY ≥20% with 0 SEC inventory-glut alerts, while foundry/test GM dips or silicon-power easing signal shifting constraints.',
+    '判定规则：台系四环节近3月营收同比 ≥25% 且环比加速、库存红灯 0 家且毛利广度稳健。': 'Rule: Taiwan 4-link 3M Rev YoY ≥25% with sequential acceleration, 0 inventory alerts, and healthy GM breadth.',
+    '判定规则：台系四环节近3月营收同比 <20% 或 SEC 核心硬件厂商出现 ≥2 家库存积压红灯。': 'Rule: Taiwan 4-link 3M Rev YoY <20% or ≥2 SEC core hardware firms flashing inventory-glut alerts.',
+    '判定规则：前沿卡有卡率偏紧（<55%）且单卡回本健康，但四大云厂资本开支/经营现金流 ≥85%（或存在下调指引），资金约束开始显现。': 'Rule: Frontier GPU availability stays tight (<55%) with healthy payback, yet Big-4 CAPEX/OCF ≥85% (or guidance trims) signals tightening capital.',
+    '判定规则：算力租金与有卡率偏紧、回本 <28 个月，且四大云厂开支/经营现金流 <85% 无指引下调。': 'Rule: Tight GPU pricing & availability with <28m payback and Big-4 CAPEX/OCF <85% with zero guidance trims.',
+    '判定规则：四大云厂资本开支指引净下调或单季开支环比转负，算力租金同步承压。': 'Rule: Net Big-4 CAPEX guidance cuts or negative single-Q CAPEX QoQ alongside softening GPU rents.',
+    '判定规则：90天算力实成交涨幅仍大幅快于 Token 成交价（剪刀差 >1.15x）且租卡外跑普遍亏损，但近90天基础模型调价净广度转正、用量持续扩张。': 'Rule: 90D compute deal prices outpace tokens (>1.15× scissors) with negative rental margins, while 90D bare-model net revisions turn positive and volume expands.',
+    '判定规则：90天 B200 算力实成交转跌（≤−5%）、美系三大闭源 Token 成交价止跌企稳（≥−5%）且 4 周调用量不萎缩，算力稀缺租金正式向模型与应用层转移。': 'Rule: 90D B200 deal prices fall ≤−5%, US Big-3 token prices stabilize ≥−5%, and 4W volume holds up — scarcity rent shifts to models & apps.',
+    '判定规则：美系三大闭源 Token 90天成交价大跌（≤−10%），且叠加算力/Token 剪刀差 ≥1.10×、租卡推理毛利承压或 API 净降价，利润大头仍滞留硬件与算力层。': 'Rule: US Big-3 90D token prices drop ≤−10% with compute/token scissors ≥1.10×, pressured rental margins, or net API cuts — profits stay in hardware & compute.',
   };
 
   // Helper: convert Chinese "7毛6" / "3毛4" / "5毛" -> "$0.76" / "$0.34" / "$0.50"
@@ -615,6 +852,10 @@
     [/(\d)毛(\d)?/g, (_, a, b) => maoToDollar(a, b)],
 
     // Full dynamic macro headlines & narrative templates
+    [/需求近4周再增\s*([+-]?\d+(?:\.\d+)?%)，电力错配收窄至\s*([\d.]+)\s*[倍×]，但四大云厂已有\s*(\d+)\s*家单季现金流转负；实成交较挂牌贴水（H100\s*([^、]+)、B200\s*([^）]+)），B200\s*较([\d-]+)峰值回落\s*([\d.]+%)；开源\s*Blackwell\s*租卡推理已率先翻正，但美系闭源\s*90\s*天剪刀差仍处\s*([\d.]+×)，全面价值迁移尚待确认。?/g,
+      '4W token demand rose $1 and power mismatch narrowed to $2×, yet $3/4 hyperscalers turned single-Q FCF negative; deals trade below list (H100 $4, B200 $5; B200 -$7 off $6 peak); open-weight Blackwell rental inference turned positive, while US closed-model 90D scissors stays at $8 — full value shift pending.'],
+    [/▲\s*留意：量增价跌（90\s*天调价\s*(\d+)\s*涨\s*\/\s*(\d+)\s*降，>\$5\s*占\s*(\d+%)\s*消费）；应用层存在非公开盲区/g,
+      '▲ Watch: Volume up, prices down (90D: $1 hikes / $2 cuts, >$5 takes $3 spend); private app-layer blind spots apply'],
     [/需求近4周再增\s*([+-]?\d+(?:\.\d+)?%)，电力错配收窄至\s*([\d.]+)\s*倍，但四大云厂已有\s*(\d+)\s*家单季现金流转负；实成交较挂牌贴水（H100\s*([^、]+)、B200\s*([^）]+)），B200\s*较([\d-]+)峰值回落\s*([\d.]+%)，正处稀缺后半段，应用层尚未接棒。?/g,
       'Demand jumped $1 over 4W and power mismatch narrowed to $2×, yet $3 of Big-4 hyperscalers turned single-Q FCF negative; real deals trade below list (H100 $4, B200 $5; B200 -$7 off its $6 peak) — late-stage scarcity, apps have not taken the baton yet.'],
     [/需求近4周再增\s*([+-]?\d+(?:\.\d+)?%)，电力错配收窄至\s*([\d.]+)\s*倍，但四大云厂已有\s*(\d+)\s*家单季现金流转负；H100\s*实成交贴水\s*(\d+%)、B200\s*较([\d-]+)峰值回落\s*([\d.]+%)，正处稀缺后半段，应用层尚未接棒。?/g,
@@ -663,11 +904,12 @@
     [/▲ 高风险信用收紧区 \(CCC >12%\)/g, () => '▲ High-Risk Credit Tightening Zone (CCC >12%)'],
     [/▼ 水下烧钱区（自由现金流为负）/g, () => '▼ Underwater Zone (Negative FCF)'],
     [/26Q3:\s*(\d+\/\d+)家水下\s*\(亚马逊\s*([+-]?[\d.]+%)\)/g, (_, r, v) => `26Q3: ${r} FCF<0 (Amazon ${v})`],
-    [/(\S+)\s*·\s*头部专业算力云中位 \+ 四分位区间 \(P25–P75\) \(美元\/卡·小时\)/g, (_, g) => `${g} · Tier-1 Neocloud Median + IQR (P25–P75) ($/GPU·hr)`],
+    [/(\S+)\s*·\s*头部专业算力云中位 \+ 四分位区间 \(P25–P75\)\s*[（(]美元\/卡·小时[）)]/g, (_, g) => `${g} · Tier-1 Neocloud Median + IQR (P25–P75) ($/GPU·hr)`],
+    [/(\S+)\s*·\s*竞价 Spot 日度中位价\s*[（(]美元\/卡·小时[）)]/g, (_, g) => `${g} · Daily Spot Median ($/GPU·hr)`],
     [/(\S+)\s*实时供应商分层报价（Tier-1 参与中位 · Marketplace 独立隔离）/g, (_, g) => `${g} Live Provider Quotes (Tier-1 Median · Marketplace Isolated)`],
     [/(\S+)\s*·\s*Tier-1 纯正 Neocloud 中位\s*(\$[\d.]+\/hr)/g, (_, g, p) => `${g} · Pure Tier-1 Neocloud Median ${p}`],
     [/(\S+)\s*Tier-1 纯正中位/g, (_, g) => `${g} Pure Tier-1 Median`],
-    [/近(\d+)天调价\s*(↑\d+\/↓\d+)\s*（活跃(\d+)家）/g, (_, d, c, n) => `${d}D Revisions ${c} (${n} active)`],
+    [/近(\d+)天调价\s*(↑\d+\/↓\d+)\s*[（(]活跃(\d+)家[）)]/g, (_, d, c, n) => `${d}D Revisions ${c} (${n} active)`],
     [/近(\d+)天调价\s*(↑\d+\/↓\d+)\s*·\s*剔除合约粘性/g, (_, d, c) => `${d}D Revisions ${c} · Excl. sticky contracts`],
     [/纵轴：算力价格 \(\$\/卡·小时\)/g, () => 'Y-Axis: Compute Rent ($/GPU·hr)'],
     [/Ornn 实成交高点 \((\d{2}-\d{2})\)/g, (_, d) => `Ornn Deal Peak (${d})`],
@@ -714,6 +956,8 @@
     // Line A/B/C Backend Stance Summaries
     [/台湾\s*AI\s*供应链近\s*3\s*月营收同比\s*([+-]?[\d.]+%)（环比\s*([+-]?[\d.]+%)），财报无库存积压预警（(\d+)\s*家）；GE Vernova\s*电力在手订单同比\s*([+-]?[\d.]+%)，芯片新增功耗仍是园区新增供电的\s*([\d.]+)\s*倍（较\s*4\s*季前缓解\s*(\d+%)，但仍偏紧）。?/g,
       'Taiwan AI supply-chain 3M revenue YoY $1 (3M QoQ $2) with $3 inventory-glut alerts; GE Vernova power RPO YoY $4, and chip power draw remains $5× campus grid additions ($6 easing vs. 4Q ago, still tight).'],
+    [/4主力卡有卡率中位\s*\(H100–B300\)\s*为\s*([\d.]+%)（偏紧），但四大云厂过去\s*12\s*个月资本开支已占经营现金流\s*([\d.]+%)、扣租赁后的真实自由现金流率压缩至\s*([+-]?[\d.]+%)，且开支指引开始分化（(\d+)\s*家上调\s*\/\s*(\d+)\s*家下调）（注：([^）]+)挂牌与实成交方向背离）。?/g,
+      '4-GPU core availability median (H100–B300) is tight at $1, yet Big-4 TTM CAPEX consumes $2 of OCF with ex-lease FCF margin compressed to $3 and diverging guidance ($4 raised / $5 trimmed; $6 list vs. deal prices diverging).'],
     [/前沿卡现货有卡率中位\s*([\d.]+%)（偏紧），但四大云厂过去\s*12\s*个月资本开支已占经营现金流\s*([\d.]+%)、扣租赁后的真实自由现金流率压缩至\s*([+-]?[\d.]+%)，且开支指引开始分化（(\d+)\s*家上调\s*\/\s*(\d+)\s*家下调）（注：([^）]+)挂牌与实成交方向背离）。?/g,
       'Frontier GPU spot availability median is tight at $1, yet Big-4 TTM CAPEX consumes $2 of OCF with ex-lease FCF margin compressed to $3 and diverging guidance ($4 raised / $5 trimmed; $6 list vs. deal prices diverging).'],
     [/近\s*90\s*天\s*B200\s*算力成交价(涨|跌)\s*([+-]?[\d.]+%)，对比美国三大闭源模型成交价（([+-]?[\d.]+%)，比值\s*([\d.]+)\s*倍）；存量\s*B200\s*按需租卡中位仍亏\s*([+-]?[\d.]+%)（新代\s*B300\s*租卡中位已翻正至\s*([+-]?[\d.]+%)），主流存量卡仍倒逼大厂自建或换代\s*B300；近\s*90\s*天基础模型\s*API\s*调价\s*(\d+)\s*涨\s*\/\s*(\d+)\s*降，(价格出现筑底迹象|降价广度仍占主导)。?/g,
@@ -766,6 +1010,7 @@
     [/(\d+%)\s*透支区/g, '$1 Overstretch'],
     [/高价旗舰拿走\s*(\d+%)/g, 'Flagships take $1 of spend'],
     [/<\$1\s*占\s*(\d+%)/g, (_, p) => `<$1 · ${p}`],
+    [/>\$5\s*占\s*(\d+%)\s*消费/g, (_, p) => `>$5 takes ${p} spend`],
     [/\$5\s*旗舰拿走\s*(\d+%)/g, (_, p) => `$5+ takes ${p}`],
     [/耗电\/并网\s*([\d.]+×\s*→\s*[\d.]+×)/g, (_, r) => `Power/Grid ${r}`],
     [/口径：芯片耗电\(敏感带1\.20–1\.65×\)\s*÷\s*园区新增并网\(不含Colo\)/g, () => 'Formula: Chip Power (1.20–1.65× band) ÷ Frontier Grid Additions (excl. Colo)'],
@@ -831,8 +1076,13 @@
     [/▲ 云厂 AI 收入与实验室年化收入存在托管重叠，分项对照不直接相加/g, '▲ Cloud AI and lab run-rate revenues overlap via hosting — do NOT sum directly'],
 
     // Transitions ledger & Turning tape
+    [/▸\s*历史状态跃迁账本（自\s*([\d-]+)\s*审计\s*(\d+)\s*日快照\s*·\s*共\s*(\d+)\s*次真实跃迁）/g, '▸ Historical State Transitions Ledger (Audited $2 snapshots since $1 · $3 real transitions)'],
     [/历史状态跃迁账本（自\s*([\d-]+)\s*审计\s*(\d+)\s*日快照\s*·\s*共\s*(\d+)\s*次真实跃迁）/g, 'Historical State Transitions Ledger (Audited $2 snapshots since $1 · $3 real transitions)'],
     [/已剔除\s*(\d+)\s*次周历边界抖动与\s*(\d+)\s*次早期样本冷启动\s*·\s*反事后诸葛亮回溯/g, 'Filtered $1 calendar-boundary jitters & $2 cold-start warmups · Anti-hindsight audit'],
+    [/趋势形成\s*·\s*分化:([A-Z0-9/,]+)/g, 'Trend Forming · Div: $1'],
+    [/拐点观察\s*（趋缓）\s*·\s*分化:([A-Z0-9/,]+)/g, 'Inflection Watch (Easing) · Div: $1'],
+    [/30D 触发窗口：短线 Watch 条件全部满足（见下方）；⚠ 跨层背离：([^挂]+)挂牌与成交方向相反，未计入确认/g, '30D trigger window: short-term Watch met; ⚠ Basis divergence on $1 (excluded from confirmation)'],
+    [/面板已达标可连线；30D\/90D 一致确认条件未满足；⚠ 跨层背离：([^挂]+)挂牌与成交方向相反，未计入确认/g, 'Panel coverage met; 30D/90D consensus unmet; ⚠ Basis divergence on $1 (excluded from confirmation)'],
     [/B200 挂牌 vs 实成交背离/g, 'B200 List vs. Deal Divergence'],
     [/H100 分代先跌/g, 'H100 Generational Softening'],
     [/(\S+)\s*自由现金流分化/g, '$1 FCF Divergence'],
@@ -842,6 +1092,73 @@
     [/实成交\s*(\$[\d.]+)（比挂牌低\s*(\d+%)\s*·\s*较峰值\s*([+-]?[\d.]+%)）/g, 'Real Deal $1 ($2 below list · $3 off peak)'],
     [/四大云厂\s*(\d+)\s*家单季转负（([^）]+)），仅\s*Microsoft\s*为正/g, '$1/4 hyperscalers single-Q FCF<0 ($2); only Microsoft positive'],
     [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*API\s*净涨价\s*([+-]?\d+)\s*款/g, 'Weekly vol $1 (4W $2) · API net $3 hikes'],
+    [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*API\s*净降价\s*(\d+)\s*款/g, 'Weekly vol $1 (4W $2) · API net $3 cuts'],
+    [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*(API\s*net\s*\d+\s*cuts)/g, 'Weekly vol $1 (4W $2) · $3'],
+
+    // Batch 3A dynamic patterns across A1-A5, B1-B6, C2-C4a, Proof cards & Tooltips
+    [/▲\s*转向：芯片耗电÷园区并网收敛；晶圆\/测试\s*(\d+)\s*家\s*Q3\s*毛利微降（共\s*(\d+\/\d+)\s*家稳健，原因待下季核实）/g,
+      '▲ Shift: Power÷Grid converging; $1 foundry/test Q3 GMs dipped ($2 stable; verify next quarter)'],
+    [/▲\s*留意：量增价跌（90天调价\s*(\d+)\s*涨\s*\/\s*(\d+)\s*降，>\$5\s*占\s*(\d+%)\s*消费）；应用层存在非公开盲区/g,
+      '▲ Watch: Volume up, prices down (90D: $1 hikes / $2 cuts, >$5 takes $3 spend); private app-layer blind spots apply'],
+    [/上游晶圆\/测试\s*(\d+)\s*家单季毛利率?均微降（([^）]+)），留意折旧与汇率影响/g,
+      'All $1 upstream foundry/test single-Q GMs dipped ($2); watch D&A & FX'],
+    [/未纳入说明：NBIS（外籍发行人仅披露年度 20-F，无季度 XBRL 财报，不强行插值。）；PRIVATE（非上市公司，无 SEC 公开 XBRL 债务与现金流披露。）/g,
+      'Excluded: NBIS (foreign 20-F annual filer only, no quarterly XBRL); PRIVATE (non-listed, no public SEC XBRL debt/OCF).'],
+    [/H100 1年合约@85%\s*([\d.]+)\s*个月/g, 'H100 1Y Contract @85%: $1m'],
+    [/非英伟达占比\s*([\d.]+%)/g, 'Non-Nvidia Share $1'],
+    [/共用\s*([^\s]+)\s*实测吞吐基准/g, 'Shares $1 benchmarked throughput'],
+    [/较\s*([\d-]+)\s*变动/g, 'Change vs. $1'],
+    [/单月同比（([^）]+)）受去年基数效应影响。历年\s*(\d+)\s*月单月环比对照（样本\s*(\d+)\s*年）：/g,
+      '1M YoY ($1) reflects prior-year base effects. Historical Month-$2 1M MoM ($3Y sample): '],
+    [/26Q4 为季度中段在途数据（已录\s*([^，]+)，Nvidia 与非NV均未完整），已从主柱图剔除以免制造假环比跳水/g,
+      '26Q4 is an in-progress partial quarter (logged $1; both Nvidia & non-NV incomplete), omitted from bars to avoid an artificial sequential drop.'],
+    [/完整季\s*(\d{2}Q\d):\s*([\d.]+M)\s*等效H100\s*·\s*([\d.]+\s*GW)/g, 'Complete Q $1: $2 H100e · $3'],
+    [/(\d{2}Q\d)\s*英伟达同比\s*([+-]?[\d.]+%)/g, '$1 Nvidia YoY $2'],
+    [/4季滚动较4季前\s*([+-]?[\d.]+%)\s*[（(]园区并网追赶[）)]/g, 'TTM vs. 4Q ago $1 (Grid Catching Up)'],
+    [/4季滚动较4季前\s*([+-]?[\d.]+%)\s*[（(]错配加剧[）)]/g, 'TTM vs. 4Q ago $1 (Mismatch Widening)'],
+    [/晶圆\/测试\s*(\d+)\s*家毛利小幅回落/g, '$1 foundry/test GMs dipped slightly'],
+    [/净降价\s*(\d+)\s*款\s*·\s*已剔除批处理等变体/g, 'Net $1 cuts · Excl. batch/tee'],
+    [/四大云厂\s*资本开支\s*÷\s*(?:经营)?现金流/g, 'Big-4 CAPEX ÷ OCF'],
+    [/同期按需中位\s*(\$[\d.]+\/hr)/g, 'Same-day OD Median $1'],
+    [/按需中位\s*(\$[\d.]+\/h)/g, 'OD Median $1'],
+    [/较按需\s*([+-]?[\d.]+%)/g, 'vs. OD $1'],
+    [/巨头挂牌中位\s*(\$[\d.]+\/hr)\s*\(([^)]+)\)/g, 'Hyperscaler List Median $1 ($2)'],
+    [/同商7[天日]滚动折价\s*([+-]?[\d.]+%)\s*[（(]配对\s*(\d+)\s*家[）)]/g, 'Same-provider 7D Spot disc. $1 ($2 paired)'],
+    [/配对\s*(\d+)\s*家/g, '$1 paired'],
+    [/(\S+)\s*·\s*竞价 Spot 中位\s*(\$[\d.]+\/hr)/g, '$1 · Spot Median $2'],
+    [/(\S+)\s*Spot\s*中位价/g, '$1 Spot Median'],
+    [/(\S+)\s*Spot折价/g, '$1 Spot Disc.'],
+    [/(\S+)\s*公开挂牌\s*\(\$\/hr\)/g, '$1 Tier-1 List ($/hr)'],
+    [/@(\d+)%\s*利用率：H100\s*([\d.]+)\s*个月\s*·\s*B200\s*([\d.]+)\s*个月/g, '@$1% Util: H100 $2m · B200 $3m'],
+    [/全口径回本周期\s*[（(]@(\d+)%\s*利用率[）)]/g, 'Full Payback (@$1% Util)'],
+    [/单卡明细\s*\((\S+)\)/g, 'Single-GPU ($1)'],
+    [/全卡型同商配对 Spot 7D 滚动折价对比（当前高亮：(\S+)\s*·\s*点上方卡片切换右侧明细）/g, 'All-GPU Same-Provider 7D Spot Discount (Highlighted: $1 · click cards above)'],
+    [/当前选中：(\S+)\s*同商配对明细\s*\(([^)]+)\)/g, 'Selected: $1 Same-Provider Pairs ($2)'],
+    [/日频\s*·\s*7D中位\s*·\s*门槛n≥3\s*·\s*([\d-]+)\s*至\s*([\d-]+)/g, 'Daily · 7D Median · n≥3 · $1 to $2'],
+    [/纵轴：5卡竞价 Spot 中位价\s*\(\$\/GPU·小时\)/g, 'Y-Axis: 5-GPU Spot Median ($/GPU·hr)'],
+    [/纵轴：(\S+)\s*按需时租单价\s*\(\$\/GPU·小时\)/g, 'Y-Axis: $1 On-Demand Rent ($/GPU·hr)'],
+    [/纵轴：(\S+)\s*竞价 Spot 时租中位价\s*\(\$\/GPU·小时\)/g, 'Y-Axis: $1 Spot Hourly Median ($/GPU·hr)'],
+    [/纵轴：(\S+)\s*时租单价\s*\(\$\/GPU·小时\)/g, 'Y-Axis: $1 Hourly Rent ($/GPU·hr)'],
+    [/纵轴：同商配对 Spot 较按需折价\s*\(%\)\s*·\s*越负折价越深/g, 'Y-Axis: Same-Provider Spot vs. OD Discount (%) · More Negative = Deeper'],
+    [/纵轴：静态回本周期\s*\(个月\)/g, 'Y-Axis: Static Payback Period (months)'],
+    [/纵轴：Token 价格\s*\(\$\/百万\)/g, 'Y-Axis: Token Price ($/1M)'],
+    [/口径：整机成本\s*÷\s*\[\(租金×利用率\s*−\s*固定运维\)\s*×\s*730h\]/g, 'Formula: Server Capex ÷ [(Rent × Util − Fixed Opex) × 730h]'],
+    [/口径：\(API含缓存收入\s*−\s*推理算力成本\)\s*÷\s*API收入/g, 'Formula: (Cache-Adj API Rev − Compute Cost) ÷ API Rev'],
+    [/分子：\(单季(?:经营现金流|OCF)−资本开支−融资租赁本金\)\s*÷\s*分母：单季营收/g, 'Num: (Single-Q OCF − CAPEX − Finance Leases) ÷ Denom: Single-Q Rev'],
+    [/周榜实测吞吐\s*·\s*自动追踪 Top-9/g, 'Weekly Benchmarked · Auto-Tracks Top-9'],
+    [/周榜实测吞吐\s*·\s*(.+)/g, 'Weekly Benchmarked · $1'],
+    [/最新周价格覆盖率\s*([\d.]+%)（按真实周用量加权）。?/g, 'Latest-week price coverage $1 (weighted by weekly token volume).'],
+    [/单模型历史调价阶梯：(.+)/g, 'Single-model price revision history: $1'],
+    [/四大云厂近4季汇总：开支÷现金流\s*([\d.]+%)\s*·\s*扣租赁自由现金流率\s*([+-]?[\d.]+%)/g, 'Big-4 TTM: CAPEX÷OCF $1 · Ex-Lease FCF Margin $2'],
+    [/▲\s*(\S+)\s*单季：([^共]+)共\s*(\d+\/\d+)\s*家(?:自由现金流|FCF)转负，仅\s*Microsoft\s*([+-]?[\d.]+%)/g, '▲ $1 Single-Q: $3 FCF negative ($2); only Microsoft $4'],
+    [/⚠\s*甲骨文：开支÷现金流\s*([\d.]+%)\s*·\s*扣租赁自由现金流率\s*([+-]?[\d.]+%)（高杠杆特例）/g, '⚠ Oracle: CAPEX÷OCF $1 · Ex-Lease FCF Margin $2 (High-Leverage Outlier)'],
+    [/经营现金流\s*(\$[\d.]+B)\s*·\s*扣租赁自由现金流\s*(\$[\d.]+B)/g, 'OCF $1 · Ex-Lease FCF $2'],
+    [/近4季\s*(\$[\d.]+B)/g, 'TTM $1'],
+    [/([\d.]+%)\s*\(([\d.]+)倍\)/g, '$1 ($2×)'],
+    [/([\d.]+)\s*十亿人民币/g, '¥$1B RMB'],
+    [/FY(\d{4})\s*累计（约(\d+)个月）/g, 'FY$1 YTD (~$2m)'],
+    [/^(\d+)\s*年$/g, '$1 yrs'],
+    [/CCC\s*截至\s*([\d-]+)\s*·\s*HY\s*截至\s*([\d-]+)\s*·\s*同日\s*CCC−HY\s*(\d+)\s*bps/g, 'CCC as of $1 · HY as of $2 · Same-day CCC−HY $3 bps'],
 
     // Chart meta, axis titles & common terms
     [/横轴：每卖 \$1 Token 的净盈亏 \(\$ · \$0 左亏右赚\)/g, 'X-Axis: Net P&L per $1 Token Revenue ($ · Left = Loss, Right = Profit)'],
@@ -1070,18 +1387,19 @@
     [/(\d+(?:\.\d+)?)\s*倍/g, '$1×'],
     [/(\d+)\s*家负/g, '$1 neg'],
     [/(\d+)家负/g, '$1 neg'],
-    [/(\d+)\s*家/g, '$1 firms'],
-    [/(\d+)家/g, '$1 prov.'],
-    [/(\d+)\s*款/g, '$1 models'],
+    [/(\d+)\s*家/g, '$1 firms '],
+    [/(\d+)\s*款/g, '$1 models '],
     [/较4季前/g, 'vs. 4Q ago'],
+    [/10-K\s*年报/g, '10-K annual'],
+    [/10-Q\s*季报/g, '10-Q quarterly'],
     [/季报\s*/g, '10-Q '],
     [/年报\s*/g, '10-K '],
+    [/TTM\s*新签融资租赁 ROU/g, 'TTM new finance-lease ROU'],
     [/新签融资租赁 ROU/g, 'TTM new finance-lease ROU'],
     [/剔除零售经营租赁/g, 'excl. retail operating leases'],
-    [/租赁 ROU \+ 未入账采购承诺（新签仅 10-K 年报）/g, 'lease ROU + off-book purchase commitments (10-K annual)'],
-    [/同比/g, 'YoY'],
-    [/环比/g, 'QoQ'],
-    [/消费/g, 'spend'],
+    [/租赁 ROU \+ 未入账采购承诺（新签仅 10-K 年报）/g, 'Lease ROU + off-book purchase commitments (10-K annual)'],
+    [/同比/g, ' YoY'],
+    [/环比/g, ' QoQ'],
     [/（/g, ' ('],
     [/）/g, ')'],
     [/，/g, ', '],
@@ -1125,7 +1443,6 @@
     ['机柜ODM', 'Rack ODM'],
     ['散热电源', 'Cooling/Power'],
     ['单独参考不入指数', 'reference only, excluded from composite'],
-    ['按', 'By '],
     ['等效 H100 数量', 'H100-equivalent units'],
     ['或', ' or '],
     ['物理功耗 TDP', 'TDP power'],
@@ -1256,24 +1573,23 @@
     ['未纳入', 'Excluded: '],
     ['非上市', 'private'],
     ['单月同比', '1M YoY'],
-    ['环比', 'QoQ'],
-    ['同比', 'YoY'],
-    ['数据', 'Data'],
-    ['来源', 'Source'],
-    ['状态', 'Status'],
-    ['趋势', 'Trend'],
-    ['说明', 'Notes'],
+    ['环比', ' QoQ'],
+    ['同比', ' YoY'],
+    ['最新数据日', 'Latest Data'],
+    ['数据', 'Data '],
+    ['来源', 'Source '],
+    ['状态', 'Status '],
+    ['趋势', 'Trend '],
     ['告警', 'Alerts'],
     ['类型', 'Type'],
-    ['最新数据日', 'Latest Data'],
     ['采集器', 'Collector'],
-    ['周期', 'Cycle'],
-    ['历史', 'Historical'],
-    ['当前', 'Current'],
-    ['最新', 'Latest'],
-    ['实测', 'Measured'],
-    ['推算', 'Estimated'],
-    ['假设', 'Assumed'],
+    ['周期', 'Cycle '],
+    ['历史', 'Historical '],
+    ['当前', 'Current '],
+    ['最新', 'Latest '],
+    ['实测', 'Measured '],
+    ['推算', 'Estimated '],
+    ['假设', 'Assumed '],
     ['人工核验', 'Manual'],
     ['为只读合成层, 不改动原有四时钟状态机转移规则', 'Read-only synthesis layer; preserves all existing 4-clock state-machine transitions'],
     ['各项信号采用确定性离散三档 (+1/0/-1), 不替代公司级盈利预测', 'Deterministic discrete (+1/0/-1) scoring; does not replace single-company earnings models'],
@@ -1305,14 +1621,34 @@
     ['盲区', 'Blind Spots'],
   ];
 
+  const FULLWIDTH_RE = /[（），。；：、「」]/;
+
   function hasCJK(str) {
     return typeof str === 'string' && /[\u4e00-\u9fff]/.test(str);
+  }
+
+  function needsEnTransform(str) {
+    return typeof str === 'string' && (/[\u4e00-\u9fff]/.test(str) || FULLWIDTH_RE.test(str));
+  }
+
+  function normalizeEnPunct(str) {
+    if (!str || !FULLWIDTH_RE.test(str)) return str;
+    return str
+      .replace(/（/g, ' (')
+      .replace(/）/g, ')')
+      .replace(/，/g, ', ')
+      .replace(/。/g, '. ')
+      .replace(/；/g, '; ')
+      .replace(/：/g, ': ')
+      .replace(/、/g, ', ')
+      .replace(/「/g, '"')
+      .replace(/」/g, '"');
   }
 
   function translateText(raw) {
     if (CURRENT_LANG !== 'en' || !raw || typeof raw !== 'string') return raw;
     const trimmed = raw.trim();
-    if (!trimmed || !hasCJK(trimmed)) return raw;
+    if (!trimmed || !needsEnTransform(trimmed)) return raw;
 
     const lead = raw.match(/^\s*/)[0];
     const trail = raw.match(/\s*$/)[0];
@@ -1336,13 +1672,16 @@
       }
     }
 
+    // Normalize any remaining fullwidth CJK punctuation even when all hanzi were already translated
+    s = normalizeEnPunct(s);
+
     // Clean up spacing artifacts
     s = s.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:)])/g, '$1').replace(/\(\s+/g, '(').trim();
     return lead + s + trail;
   }
 
   function translateHtml(html) {
-    if (CURRENT_LANG !== 'en' || !html || typeof html !== 'string' || !hasCJK(html)) return html;
+    if (CURRENT_LANG !== 'en' || !html || typeof html !== 'string' || !needsEnTransform(html)) return html;
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     applyDom(tpl.content);
@@ -1355,7 +1694,7 @@
 
     if (CURRENT_LANG === 'en') {
       document.documentElement.lang = 'en';
-      if (document.title && hasCJK(document.title)) {
+      if (document.title && needsEnTransform(document.title)) {
         if (!document.documentElement.dataset.zhTitle) {
           document.documentElement.dataset.zhTitle = document.title;
         }
@@ -1380,7 +1719,7 @@
 
       if (CURRENT_LANG === 'en') {
         if (node.__zhOrig === undefined) {
-          if (!hasCJK(node.nodeValue)) continue;
+          if (!needsEnTransform(node.nodeValue)) continue;
           node.__zhOrig = node.nodeValue;
         }
         const translated = translateText(node.__zhOrig);
@@ -1405,7 +1744,7 @@
         const [attr, dsKey] = attrs[j];
         const cur = el.getAttribute(attr);
         if (CURRENT_LANG === 'en') {
-          if (cur && hasCJK(cur)) {
+          if (cur && needsEnTransform(cur)) {
             if (!el.dataset[dsKey]) el.dataset[dsKey] = cur;
             el.setAttribute(attr, translateText(el.dataset[dsKey]));
           } else if (el.dataset[dsKey]) {

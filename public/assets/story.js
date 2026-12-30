@@ -75,6 +75,47 @@
     return clean.replace(/\s+20\d{6}$/, '');
   }
 
+  function compactSeesawModelName(raw) {
+    const clean = shortModelName(raw);
+    if (!clean || clean === '—') return clean;
+    return clean
+      .replace(/^DeepSeek\s+/i, 'DS ')
+      .replace(/\s+(\d{4})$/, ' · $1');
+  }
+
+  function countSecCitations(store) {
+    if (!store) return 0;
+    const roots = [
+      store.lineA && store.lineA.secSupplyChain,
+      store.lineB && store.lineB.b4b5Hyperscaler,
+      store.lineB && store.lineB.b6Credit,
+      store.lineB && store.lineB.officialEvents,
+      store.lineC && store.lineC.appRoiLedger,
+      store.summary && store.summary.events,
+    ];
+    let count = 0;
+    const walk = obj => {
+      if (!obj || typeof obj !== 'object') return;
+      if (Array.isArray(obj)) {
+        for (let i = 0; i < obj.length; i++) walk(obj[i]);
+        return;
+      }
+      let hasSec = false;
+      const vals = Object.values(obj);
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        if (typeof v === 'string' && v.indexOf('sec.gov') >= 0) {
+          hasSec = true;
+        } else if (v && typeof v === 'object') {
+          walk(v);
+        }
+      }
+      if (hasSec) count += 1;
+    };
+    roots.forEach(walk);
+    return count;
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // LIVE DATA EXTRACTORS (100% VERIFIED AGAINST public/data/*.json)
   // ═══════════════════════════════════════════════════════════════════════════
@@ -87,7 +128,7 @@
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
     const endPt = vol.length ? vol[vol.length - 1] : null;
-    // Earliest baseline among first 4 full weeks to reflect the true 11-month takeoff base (e.g. 2025-12-29: 5.6T)
+    // Earliest baseline among first 4 full weeks to capture the 52W takeoff base
     let startPt = vol.length ? vol[0] : null;
     if (vol.length >= 4) {
       startPt = vol.slice(0, 4).reduce((best, cur) => (Number(cur.value) < Number(best.value) ? cur : best), vol[0]);
@@ -95,19 +136,24 @@
     const mult = (startPt && endPt && Number(startPt.value) > 0)
       ? Number(endPt.value) / Number(startPt.value)
       : null;
-    let spanMonths = 11;
-    if (startPt && endPt && startPt.date && endPt.date) {
-      const days = Math.max(1, (new Date(endPt.date) - new Date(startPt.date)) / 86400000);
+    const spanWeeks = vol.length;
+    let spanMonths = 12;
+    const firstDate = vol.length ? vol[0].date : (startPt && startPt.date);
+    if (firstDate && endPt && endPt.date) {
+      const days = Math.max(1, (new Date(endPt.date) - new Date(firstDate)) / 86400000);
       spanMonths = Math.max(1, Math.round(days / 30.4375));
     }
-    const spanLabel = spanMonths >= 12 ? `近 ${spanMonths} 个月` : `过去 ${spanMonths} 个月`;
-    const spanShort = `${spanMonths}个月`;
+    const isFullYear = spanWeeks >= 48 || spanMonths >= 12;
+    const spanLabel = isFullYear ? `近一年（${spanWeeks || 52}周）` : `过去 ${spanMonths} 个月`;
+    const spanLabelEn = isFullYear ? `Past 12M (${spanWeeks || 52}W)` : `Past ${spanMonths}M`;
+    const spanShort = isFullYear ? '近一年' : `${spanMonths}个月`;
+    const spanShortEn = isFullYear ? '12M' : `${spanMonths}M`;
 
     const c3 = lineC.c3SpendBarbell || {};
     const vol4wPct = num(c3.volume4wVsPrior4wPct, null);
     const cloudAi = (lineC.appRoiLedger && lineC.appRoiLedger.byCategory && lineC.appRoiLedger.byCategory.cloud_ai) || [];
 
-    return { vol, startPt, endPt, mult, spanMonths, spanLabel, spanShort, vol4wPct, cloudAi };
+    return { vol, startPt, endPt, mult, spanWeeks, spanMonths, spanLabel, spanLabelEn, spanShort, spanShortEn, vol4wPct, cloudAi };
   }
 
   function extractSupply(store) {
@@ -129,9 +175,13 @@
     );
     const latestQ = completeQs.length ? completeQs[completeQs.length - 1] : (spm.latest || {});
     let peakTtmQ = null;
+    let peakSqQ = null;
     for (const q of completeQs) {
       if (num(q.ttmRatioMid, null) != null) {
         if (!peakTtmQ || Number(q.ttmRatioMid) > Number(peakTtmQ.ttmRatioMid)) peakTtmQ = q;
+      }
+      if (num(q.singleQuarterRatioMid, null) != null) {
+        if (!peakSqQ || Number(q.singleQuarterRatioMid) > Number(peakSqQ.singleQuarterRatioMid)) peakSqQ = q;
       }
     }
 
@@ -153,6 +203,7 @@
       completeQs,
       latestQ,
       peakTtmQ,
+      peakSqQ,
       ttmRatioMid: num(spm.ttmRatioMid, null),
       operationalGw,
       pipelineAddedGw,
@@ -358,23 +409,24 @@
   }
 
   function buildSupplyPipeSvg(supply) {
+    const en = isEnLang();
     const chipGw = num(supply.latestQ && supply.latestQ.chipSystemGwMid, 0);
     const dcGw = num(supply.latestQ && supply.latestQ.deltaOperationalItGw, 0);
     const maxGw = Math.max(chipGw, dcGw, 1);
-    const barMax = 78;
+    const barMax = 74;
     const chipW = Math.max(8, (chipGw / maxGw) * barMax);
     const dcW = Math.max(8, (dcGw / maxGw) * barMax);
     return `
-      <svg viewBox="0 0 136 40" role="img" aria-label="芯片系统耗电与园区新增并网对比">
-        <text x="2" y="13" font-size="8" font-family="var(--font-sans)" fill="#5b554a">芯片</text>
-        <rect x="24" y="5" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
-        <rect x="24" y="5" width="${chipW.toFixed(1)}" height="10" fill="#b85d19"/>
-        <text x="${(27 + chipW).toFixed(1)}" y="13" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#9a580b">${chipGw.toFixed(1)}GW</text>
+      <svg viewBox="0 0 136 40" role="img" aria-label="${en ? 'Chip system power vs. campus grid additions' : '芯片系统耗电与园区新增并网对比'}">
+        <text x="2" y="13" font-size="7.8" font-family="var(--font-sans)" fill="#5b554a">${en ? 'Chips' : '芯片'}</text>
+        <rect x="26" y="5" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
+        <rect x="26" y="5" width="${chipW.toFixed(1)}" height="10" fill="#b85d19"/>
+        <text x="${(29 + chipW).toFixed(1)}" y="13" font-size="8.2" font-family="var(--font-mono)" font-weight="700" fill="#9a580b">${chipGw.toFixed(1)}GW</text>
 
-        <text x="2" y="31" font-size="8" font-family="var(--font-sans)" fill="#5b554a">园区</text>
-        <rect x="24" y="23" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
-        <rect x="24" y="23" width="${dcW.toFixed(1)}" height="10" fill="#155e63"/>
-        <text x="${(27 + dcW).toFixed(1)}" y="31" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#155e63">${dcGw.toFixed(1)}GW</text>
+        <text x="2" y="31" font-size="7.8" font-family="var(--font-sans)" fill="#5b554a">${en ? 'Grid' : '园区'}</text>
+        <rect x="26" y="23" width="${barMax}" height="10" fill="#efe9dc" stroke="#d8d0c0" stroke-width="0.8"/>
+        <rect x="26" y="23" width="${dcW.toFixed(1)}" height="10" fill="#155e63"/>
+        <text x="${(29 + dcW).toFixed(1)}" y="31" font-size="8.2" font-family="var(--font-mono)" font-weight="700" fill="#155e63">${dcGw.toFixed(1)}GW</text>
       </svg>`;
   }
 
@@ -420,15 +472,23 @@
   }
 
   function buildRentGaugeSvg(rent) {
-    // Semi-circular pressure dial: left (-180 deg) = cool/released (-45%), right (0 deg) = tight (+20%)
+    // Semi-circular discount dial with crisp 0% parity tick: left (-50%) = deep discount, 0% = parity, right (+20%) = premium
+    const en = isEnLang();
     const cx = 68;
-    const cy = 35;
-    const r = 27;
+    const cy = 36;
+    const r = 24;
     const angleFor = pct => {
-      const clamped = Math.max(-45, Math.min(20, pct));
-      const t = (clamped - (-45)) / 65; // 0 = left, 1 = right
+      const clamped = Math.max(-50, Math.min(20, pct));
+      const t = (clamped - (-50)) / 70; // 0 = left (-50%), 1 = right (+20%)
       return Math.PI * (1 - t); // PI -> 0
     };
+    const zeroA = angleFor(0);
+    const zInX = cx + Math.cos(zeroA) * (r - 4);
+    const zInY = cy - Math.sin(zeroA) * (r - 4);
+    const zOutX = cx + Math.cos(zeroA) * (r + 3.5);
+    const zOutY = cy - Math.sin(zeroA) * (r + 3.5);
+    const zArcX = cx + Math.cos(zeroA) * r;
+    const zArcY = cy - Math.sin(zeroA) * r;
     const needle = (pct, len, color, dashed) => {
       const a = angleFor(pct);
       const x2 = cx + Math.cos(a) * len;
@@ -438,35 +498,38 @@
     const h100Pct = num(rent.h100ShadowPct, -34);
     const b200Pct = num(rent.b200ShadowPct, -13);
     return `
-      <svg viewBox="0 0 136 40" role="img" aria-label="算力租金压力表">
-        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx} ${cy - r}" fill="none" stroke="#155e63" stroke-width="4" opacity="0.55"/>
-        <path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#9e2a2b" stroke-width="4" opacity="0.55"/>
+      <svg viewBox="0 0 136 40" role="img" aria-label="${en ? 'GPU rental discount gauge vs list' : '算力租金贴水压力表'}">
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${zArcX.toFixed(1)} ${zArcY.toFixed(1)}" fill="none" stroke="#155e63" stroke-width="3.8" opacity="0.55"/>
+        <path d="M ${zArcX.toFixed(1)} ${zArcY.toFixed(1)} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#9e2a2b" stroke-width="3.8" opacity="0.55"/>
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#b8ae9b" stroke-width="0.8"/>
-        ${needle(h100Pct, 23, '#155e63', true)}
-        ${needle(b200Pct, 24, '#9e2a2b', false)}
-        <circle cx="${cx}" cy="${cy}" r="3" fill="#1c1a17"/>
-        <text x="12" y="34" font-size="8" font-family="var(--font-mono)" fill="#155e63">H100</text>
-        <text x="101" y="34" font-size="8" font-family="var(--font-mono)" fill="#9e2a2b">B200</text>
+        <line x1="${zInX.toFixed(1)}" y1="${zInY.toFixed(1)}" x2="${zOutX.toFixed(1)}" y2="${zOutY.toFixed(1)}" stroke="#1c1a17" stroke-width="1.5"/>
+        <text x="${(zOutX + 3).toFixed(1)}" y="${Math.max(8, zOutY + 1).toFixed(1)}" font-size="7.2" font-family="var(--font-mono)" font-weight="700" fill="#1c1a17">0%</text>
+        ${needle(h100Pct, 20, '#155e63', true)}
+        ${needle(b200Pct, 21, '#9e2a2b', false)}
+        <circle cx="${cx}" cy="${cy}" r="2.8" fill="#1c1a17"/>
+        <text x="6" y="36" font-size="7.8" font-family="var(--font-mono)" font-weight="600" fill="#155e63">H100</text>
+        <text x="103" y="36" font-size="7.8" font-family="var(--font-mono)" font-weight="600" fill="#9e2a2b">B200</text>
       </svg>`;
   }
 
   function buildAppProfitMiniSvg(app) {
+    const en = isEnLang();
     const own = num(app.b200OwnedMedPct, num(app.ownedMedPct, 43.2));
     const rent = num(app.b200RentalMedPct, num(app.rentalMedPct, -50.6));
     const zeroX = 56;
     const maxAbs = Math.max(90, Math.abs(own), Math.abs(rent));
-    const ownW = Math.min(50, Math.max(4, (Math.abs(own) / maxAbs) * 50));
-    const rentW = Math.min(50, Math.max(4, (Math.abs(rent) / maxAbs) * 50));
-    const ownLblX = own >= 0 ? Math.min(114, zeroX + ownW + 3) : Math.max(2, zeroX - ownW - 21);
-    const rentLblX = rent >= 0 ? Math.min(114, zeroX + rentW + 3) : Math.max(2, zeroX - rentW - 21);
+    const ownW = Math.min(48, Math.max(4, (Math.abs(own) / maxAbs) * 48));
+    const rentW = Math.min(48, Math.max(4, (Math.abs(rent) / maxAbs) * 48));
+    const ownLblX = own >= 0 ? Math.min(110, zeroX + ownW + 3) : Math.max(2, zeroX - ownW - 22);
+    const rentLblX = rent >= 0 ? Math.min(110, zeroX + rentW + 3) : Math.max(2, zeroX - rentW - 22);
     return `
-      <svg viewBox="0 0 136 40" role="img" aria-label="每1美元Token收入盈亏">
+      <svg viewBox="0 0 136 40" role="img" aria-label="${en ? 'Per-$1 token revenue profit/loss' : '每1美元Token收入盈亏'}">
         <line x1="${zeroX}" y1="3" x2="${zeroX}" y2="37" stroke="#1c1a17" stroke-width="1.2"/>
         <rect x="${(own >= 0 ? zeroX : zeroX - ownW).toFixed(1)}" y="6" width="${ownW.toFixed(1)}" height="11" fill="#1b5e3f"/>
-        <text x="${ownLblX.toFixed(1)}" y="14.5" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="#1b5e3f">自建</text>
+        <text x="${ownLblX.toFixed(1)}" y="14.5" font-size="8.2" font-family="var(--font-mono)" font-weight="700" fill="#1b5e3f">${en ? 'Own' : '自建'}</text>
 
         <rect x="${(rent >= 0 ? zeroX : zeroX - rentW).toFixed(1)}" y="22" width="${rentW.toFixed(1)}" height="11" fill="#b85d19"/>
-        <text x="${rentLblX.toFixed(1)}" y="30.5" font-size="8.5" font-family="var(--font-mono)" font-weight="700" fill="${rent < 0 ? '#9e2a2b' : '#b85d19'}">租卡</text>
+        <text x="${rentLblX.toFixed(1)}" y="30.5" font-size="8.2" font-family="var(--font-mono)" font-weight="700" fill="${rent < 0 ? '#9e2a2b' : '#b85d19'}">${en ? 'Rent' : '租卡'}</text>
       </svg>`;
   }
 
@@ -524,9 +587,13 @@
     const lhTone = lhScore >= 2 ? 'positive' : (lhScore <= -2 ? 'danger' : 'watch');
     const regTone = dh.tone || 'danger';
 
+    const cleanPlainZh = txt => String(txt || '')
+      .replace(/久期失调\s*[·・]\s*防气穴/g, '短紧长压 · 谨防空窗')
+      .replace(/土建二阶导/g, '土建增速放缓');
+
     const regimeShort = en
       ? (dh.regimeLabelEn || 'Dissonant · Air-Pocket Watch')
-      : (dh.regime === 'DISSONANT_AIR_POCKET_WATCH' ? '久期失调 · 防气穴' : (dh.regimeLabelZh || '双期限罗盘'));
+      : (dh.regime === 'DISSONANT_AIR_POCKET_WATCH' ? '短紧长压 · 谨防空窗' : cleanPlainZh(dh.regimeLabelZh || '双期限罗盘'));
 
     const backwPct = num(fc.backwardationPct, null);
     const fwdTagText = backwPct != null
@@ -545,8 +612,8 @@
       const sc = num(sig.score, 0);
       const dotCls = sc > 0 ? 'st-pos' : (sc < 0 ? 'st-neg' : 'st-zero');
       const scTxt = sc > 0 ? '+1' : String(sc);
-      const title = en ? (sig.labelEn || sig.labelZh || sig.id) : (sig.labelZh || sig.id);
-      const reading = en ? (sig.readingEn || sig.reading || '—') : (sig.reading || '—');
+      const title = en ? (sig.labelEn || sig.labelZh || sig.id) : cleanPlainZh(sig.labelZh || sig.id);
+      const reading = en ? (sig.readingEn || sig.reading || '—') : cleanPlainZh(sig.reading || '—');
       const anchor = sig.anchor || 'overview';
       return `
         <button type="button" class="hc-signal-row" data-scroll-target="${esc(anchor)}" data-hc-signal="${esc(sig.id || '')}">
@@ -586,13 +653,17 @@
     const fwd1yUsd = num(fc.forward1yUsdHr, null);
     const fwd90d = num(fc.forward90dChangePct, null);
     const spot90d = num(fc.spot90dChangePct, null);
+    const hasCustomReading = Boolean(en ? fc.readingEn : fc.readingZh);
     const fwdReadout = en
       ? (fc.readingEn || (spotUsd != null && fwd1yUsd != null
         ? `SemiAnalysis H100 1Y $${fwd1yUsd.toFixed(2)}/h vs. Live OD $${spotUsd.toFixed(2)}/h (${backwPct != null ? `+${backwPct.toFixed(1)}%` : '—'} backwardation).`
         : ''))
-      : (fc.readingZh || (spotUsd != null && fwd1yUsd != null
+      : (fc.readingZh ? cleanPlainZh(fc.readingZh) : (spotUsd != null && fwd1yUsd != null
         ? `SemiAnalysis H100 1Y合约 $${fwd1yUsd.toFixed(2)}/h vs 实时按需 $${spotUsd.toFixed(2)}/h（贴水 ${backwPct != null ? `+${backwPct.toFixed(1)}%` : '—'}）。`
         : ''));
+    const fwdExtraParen = (!hasCustomReading && spotUsd != null && fwd1yUsd != null)
+      ? ` <strong>(${en ? '1Y' : '1年长约'} $${fwd1yUsd.toFixed(2)} vs ${en ? 'OD' : '现货'} $${spotUsd.toFixed(2)}${spot90d != null && fwd90d != null ? ` · ${en ? '90D' : '近90天'} ${fmtSigned(spot90d, 1)} vs ${fmtSigned(fwd90d, 1)}` : ''})</strong>`
+      : '';
 
     const strip = document.createElement('div');
     strip.className = `horizon-compass-strip tone-${esc(regTone)}`;
@@ -609,7 +680,7 @@
         <button type="button" class="hc-toggle-btn" data-hc-toggle aria-expanded="false">${esc(expandTxt)}</button>
       </div>
       <div class="hc-drawer" data-hc-drawer hidden>
-        <div class="hc-headline">${esc(en ? (dh.headlineEn || '') : (dh.headlineZh || ''))}</div>
+        <div class="hc-headline">${esc(en ? (dh.headlineEn || '') : cleanPlainZh(dh.headlineZh || ''))}</div>
         <div class="hc-grid">
           <div class="hc-col">
             <div class="hc-col-head">
@@ -629,11 +700,11 @@
         ${fwdReadout ? `
           <div class="hc-fwd-callout" data-hc-fwd-callout>
             <div class="hc-fwd-top">
-              <span class="hc-fwd-title">${en ? 'Forward Curve Counter-Check (SemiAnalysis H100 1Y vs. Live OD)' : '远期曲线反证校验（H100 1 年期合约 vs 实时现货）'}</span>
+              <span class="hc-fwd-title">${en ? 'Forward Curve Cross-Check (SemiAnalysis H100 1Y vs. Live OD)' : '远期曲线交叉校验（H100 1 年期长约 vs 实时现货）'}</span>
               <span class="hc-fwd-pill tone-${esc(fc.tone || 'watch')}">${esc(en ? (fc.statusLabelEn || 'Forward Check') : (fc.statusLabelZh || '远期校验'))}</span>
             </div>
             <div class="hc-fwd-body">
-              ${esc(fwdReadout)}${spotUsd != null && fwd1yUsd != null ? ` <strong>(${en ? '1Y' : '1年长约'} $${fwd1yUsd.toFixed(2)} vs ${en ? 'OD' : '现货'} $${spotUsd.toFixed(2)}${spot90d != null && fwd90d != null ? ` · ${en ? '90D' : '近90天'} ${fmtSigned(spot90d, 1)} vs ${fmtSigned(fwd90d, 1)}` : ''})</strong>` : ''}
+              ${esc(fwdReadout)}${fwdExtraParen}
             </div>
             ${neoGateSummary ? `<div class="hc-fwd-gate">${esc(neoGateSummary)}</div>` : ''}
           </div>` : ''}
@@ -680,10 +751,18 @@
     const multStr = demand.mult != null ? `${Math.round(demand.mult)}×` : '—';
     const vol4wStr = demand.vol4wPct != null ? fmtSigned(demand.vol4wPct, 1) : '—';
 
-    const peakMismatch = supply.peakTtmQ ? fmt(supply.peakTtmQ.ttmRatioMid, 2, '', '×') : '—';
+    const peakMismatch = supply.peakSqQ ? fmt(supply.peakSqQ.singleQuarterRatioMid, 2, '', '×') : '—';
     const curMismatch = supply.latestQ ? fmt(supply.latestQ.singleQuarterRatioMid, 2, '', '×') : '—';
+    const latSupplyQ = (supply.latestQ && supply.latestQ.quarter) || '—';
+    const latChipGw = num(supply.latestQ && supply.latestQ.chipSystemGwMid, null);
+    const latDcGw = num(supply.latestQ && supply.latestQ.deltaOperationalItGw, null);
+    const latChipGwStr = latChipGw != null ? `${latChipGw.toFixed(2)} GW` : '—';
+    const latDcGwStr = latDcGw != null ? `${latDcGw.toFixed(2)} GW` : '—';
+    const ttmMismatchStr = supply.ttmRatioMid != null ? `${supply.ttmRatioMid.toFixed(2)}×` : '—';
     const pipeGwStr = supply.pipelineAddedGw != null ? `${supply.pipelineAddedGw.toFixed(1)} GW` : '—';
     const nucStr = supply.nuclearUnits != null ? `≈${supply.nuclearUnits}座核电机组` : '';
+    const negNamesStr = cash.negCos.map(r => r.company).join('/') || '—';
+    const posNamesStr = cash.latestRows.filter(r => num(r.econFcfMarginPct, null) != null && Number(r.econFcfMarginPct) >= 0).map(r => r.company).join('/') || '—';
 
     const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
     const burnPer100 = cash.capexToOcfPct != null ? Math.round(cash.capexToOcfPct) : null;
@@ -738,7 +817,9 @@
         figure: `${startT} → ${endT} (${multStr})`,
         figClass: 'pos',
         sub: en ? `4W ${vol4wStr} · AWS/GCP/Azure rising` : `近4周 ${vol4wStr} · AWS/GCP/Azure 同步提速`,
-        tip: `【实测 · 周频流量】OpenRouter 公开路由周 Token 调用量（非美元支出）${demand.spanLabel}增长 ${multStr}；样本 <1 年，未做跨年季节性剔除。点击直达 Scene 1。`,
+        tip: en
+          ? `[Measured · Weekly Traffic] OpenRouter public-router weekly token volume (physical tokens, not USD spend) grew ${multStr} over the ${demand.spanLabelEn.toLowerCase()} (unadjusted for multi-year seasonality). Click to jump to Scene 01.`
+          : `【实测 · 周频流量】OpenRouter 公开路由周 Token 调用量（非美元支出）${demand.spanLabel}增长 ${multStr}；未做跨年季节性剔除。点击直达 Scene 01。`,
       },
       {
         id: 'supply',
@@ -750,8 +831,10 @@
         svg: buildSupplyPipeSvg(supply),
         figure: en ? `Taiwan 3M QoQ ${fmtSigned(supply.twSeq3m3m, 1)}` : `台系近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}`,
         figClass: 'teal',
-        sub: en ? `Power/Grid ${peakMismatch}→${curMismatch} · ${pipeGwStr} pipeline` : `耗电/并网 ${peakMismatch}→${curMismatch} · ${pipeGwStr} 待并网 ${nucStr}`,
-        tip: `【推算 · 单季 GW 流量】分子 = 芯片 TDP×1.35 系统耗电（26Q2 4.35 GW），分母 = 101 座前沿园区当季新增并网 IT 供电（3.83 GW，不含托管 Colo 与旧机房改造）。台系 15 股近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}、单月环比 ${fmtSigned(supply.twMom, 1)}（3年样本）。`,
+        sub: en ? `Single-Q ${peakMismatch}→${curMismatch} · ${pipeGwStr} pipeline` : `单季耗电/并网 ${peakMismatch}→${curMismatch} · ${pipeGwStr} 待并网 ${nucStr}`,
+        tip: en
+          ? `[Estimated · Quarterly GW Flow] Numerator = chip TDP×1.35 system draw (${latSupplyQ}: ${latChipGwStr}); denominator = 101 frontier campuses quarterly IT grid additions (${latDcGwStr}, excl. colo & retrofits). Single-Q ratio fell ${peakMismatch}→${curMismatch} (4Q TTM: ${ttmMismatchStr}). Taiwan 15-stock 3M/3M ${fmtSigned(supply.twSeq3m3m, 1)}, 1M MoM ${fmtSigned(supply.twMom, 1)} (${supply.twYears}Y sample).`
+          : `【推算 · 单季 GW 流量】分子 = 芯片 TDP×1.35 系统耗电（${latSupplyQ} ${latChipGwStr}），分母 = 101 座前沿园区当季新增并网 IT 供电（${latDcGwStr}，不含托管 Colo 与旧机房改造）；同口径单季比值从 ${peakMismatch} 压至 ${curMismatch}（近 4 季滚动 ${ttmMismatchStr}）。台系 15 股近3月环比 ${fmtSigned(supply.twSeq3m3m, 1)}、单月环比 ${fmtSigned(supply.twMom, 1)}（${supply.twYears}年样本）。`,
       },
       {
         id: 'cash',
@@ -764,7 +847,9 @@
         figure: burnText,
         figClass: 'neg',
         sub: `${cash.latestQ || (en ? 'Latest' : '最新季')}${en ? ': ' : '：'}${negSummary}`,
-        tip: `【实测 · SEC 财报流量】水箱为四大云厂近 4 季 TTM 资本开支 ÷ 经营现金流（${fmt(cash.capexToOcfPct, 1, '', '%')}）；右侧四柱为 ${cash.latestQ} 单季扣租赁自由现金流率（Amazon/Alphabet/Meta 3家转负，仅 Microsoft 为正）。`,
+        tip: en
+          ? `[Measured · SEC Filings] Left tank = Big-4 TTM CAPEX ÷ OCF (${fmt(cash.capexToOcfPct, 1, '', '%')}); right bars = ${cash.latestQ || 'latest'} single-quarter ex-lease FCF margin (${negNamesStr} negative; ${posNamesStr} positive).`
+          : `【实测 · SEC 财报流量】水箱为四大云厂近 4 季 TTM 资本开支 ÷ 经营现金流（${fmt(cash.capexToOcfPct, 1, '', '%')}）；右侧四柱为 ${cash.latestQ || '最新季'} 单季扣租赁自由现金流率（${negNamesStr} ${cash.negCos.length} 家转负，仅 ${posNamesStr} 为正）。`,
       },
       {
         id: 'rent',
@@ -777,7 +862,9 @@
         figure: `H100 ${h100Rel} · B200 ${b200Rel}`,
         figClass: 'warn',
         sub: en ? `Deals vs. list · B200 ${b200Drop} off peak` : `实成交较挂牌贴水 · B200 离峰 ${b200Drop}`,
-        tip: `【实测 · 日频单价】同一挂牌口径对比：上代 H100 Ornn 实成交较 Tier-1 挂牌贴水 ${h100Rel}，当代 B200 Ornn 实成交较 Tier-1 挂牌贴水 ${b200Rel}（且 B200 较峰值回落 ${b200Drop}，同期公开挂牌仍涨 ${b200List}）。`,
+        tip: en
+          ? `[Measured · Daily Rent] Same list-price benchmark: prior-gen H100 Ornn real deals trade ${h100Rel} vs. Tier-1 list; flagship B200 real deals trade ${b200Rel} vs. Tier-1 list (${b200Drop} off peak while public list moved ${b200List}).`
+          : `【实测 · 日频单价】同一挂牌口径对比：上代 H100 Ornn 实成交较 Tier-1 挂牌贴水 ${h100Rel}，当代 B200 Ornn 实成交较 Tier-1 挂牌贴水 ${b200Rel}（且 B200 较峰值回落 ${b200Drop}，同期公开挂牌变动 ${b200List}）。`,
       },
       {
         id: 'app',
@@ -792,17 +879,19 @@
           : `自建${ownIsPos ? '赚' : '亏'}${ownMao} / 租卡${rentIsPos ? '赚' : '亏'}${rentMao}`,
         figClass: appStageFigCls,
         sub: appStageSub,
-        tip: `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与主力 HGX B200 60% 利用率假设（与 Scene 04/05 同口径）：自建毛利中位 ${fmtSigned(heroOwnPct, 1)}，按需租卡中位 ${fmtSigned(heroRentPct, 1)}（不含未公开私营应用收入）。`,
+        tip: en
+          ? `[Estimated · Unit Economics] Open-weight top models on flagship HGX B200 at 60% util (aligned with Scene 04/05): owned median ${fmtSigned(heroOwnPct, 1)}, on-demand rental median ${fmtSigned(heroRentPct, 1)} (${heroRentPosCnt}/${heroRentTotCnt} profitable). Distinct from US closed-model 90D scissors in C1; excludes private apps.`
+          : `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与主力 HGX B200 60% 利用率假设（与 Scene 04/05 同口径）：头部开源模型自建毛利中位 ${fmtSigned(heroOwnPct, 1)}，按需租卡中位 ${fmtSigned(heroRentPct, 1)}（${heroRentPosCnt}/${heroRentTotCnt} 款盈利）；区别于 C1 美系闭源 90D 剪刀差，不含未公开私营应用收入。`,
       },
     ];
 
     container.innerHTML = `
       <div class="pipeline-hero">
         <div class="pipeline-head">
-          <span class="pipeline-kicker">AI COMPUTE VALUE PIPELINE · 实时物理与资金传导管路（点击任一环节直达拆解）</span>
-          <span class="pipeline-hint">100% 公开实测数据驱动 · 悬停查看口径</span>
+          <span class="pipeline-kicker">${en ? 'AI COMPUTE VALUE PIPELINE · LIVE PHYSICAL & CAPITAL FLOW (CLICK ANY STAGE TO DRILL DOWN)' : 'AI COMPUTE VALUE PIPELINE · 实时物理与资金传导管路（点击任一环节直达拆解）'}</span>
+          <span class="pipeline-hint">${en ? '100% public data-driven · Hover for methodology' : '100% 公开实测数据驱动 · 悬停查看口径'}</span>
         </div>
-        <div class="pipeline-track" role="list" aria-label="AI 算力五阶段价值传导管路">
+        <div class="pipeline-track" role="list" aria-label="${en ? '5-Stage AI Compute Value Pipeline' : 'AI 算力五阶段价值传导管路'}">
           ${stages.map((st, idx) => `
             <button type="button"
               class="pipe-stage tone-${st.tone}"
@@ -909,48 +998,74 @@
     const rent = extractRent(store);
     const app = extractApp(store);
 
-    // Prepare Scene 1 strings
+    const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
+
+    // Prepare Scene 1 strings (100% dynamically parsed from live cloud_ai ledger — zero hardcoded dollar figures)
     const s1StartT = demand.startPt ? Number(demand.startPt.value).toFixed(1) : '—';
     const s1EndT = demand.endPt ? Number(demand.endPt.value).toFixed(1) : '—';
     const s1Mult = demand.mult != null ? Math.round(demand.mult) : '—';
     const s1CloudCards = [
-      { ticker: 'AMZN', label: 'AWS 云年化收入', fallbackVal: '+39.3% YoY', fallbackSub: '年化突破 $184B · 近5年最快' },
-      { ticker: 'GOOGL', label: 'Google Cloud', fallbackVal: '+103% YoY', fallbackSub: '单季 $30.7B · 积压 $560.8B' },
-      { ticker: 'MSFT', label: 'Microsoft Azure', fallbackVal: '+48% YoY', fallbackSub: '商业 RPO $677B (+73%)' },
-      { ticker: 'ORCL', label: 'Oracle OCI', fallbackVal: '+121% YoY', fallbackSub: '单季 $7.4B · RPO $664B' },
+      { ticker: 'AMZN', labelZh: 'AWS 云年化收入', labelEn: 'AWS Cloud ARR' },
+      { ticker: 'GOOGL', labelZh: 'Google Cloud', labelEn: 'Google Cloud' },
+      { ticker: 'MSFT', labelZh: 'Microsoft Azure', labelEn: 'Microsoft Azure' },
+      { ticker: 'ORCL', labelZh: 'Oracle OCI', labelEn: 'Oracle OCI' },
     ].map(spec => {
       const hit = demand.cloudAi.find(x => x && x.ticker === spec.ticker);
-      if (!hit) return { title: spec.label, val: spec.fallbackVal, sub: spec.fallbackSub, period: '' };
-      const yoyMatch = String(hit.yoyNote || '').match(/([+-]\d+(?:\.\d+)?%\s*YoY)/i);
+      const title = en ? spec.labelEn : spec.labelZh;
+      if (!hit) return { title, val: '—', sub: en ? 'Awaiting latest SEC filing' : '待最新财报披露', period: '' };
+      const note = String(hit.yoyNote || '');
+      const yoyMatch = note.match(/([+-]\d+(?:\.\d+)?%\s*YoY)/i);
+      const azureMatch = note.match(/Azure\s+([+-]\d+(?:\.\d+)?%)/i);
       const val = spec.ticker === 'MSFT'
-        ? (String(hit.yoyNote || '').match(/Azure\s+([+-]\d+%)/i) ? `Azure ${String(hit.yoyNote).match(/Azure\s+([+-]\d+%)/i)[1]}` : spec.fallbackVal)
-        : (yoyMatch ? yoyMatch[1] : spec.fallbackVal);
-      const shortSub = spec.ticker === 'AMZN'
-        ? `年化 $${Number(hit.value).toFixed(0)}B · 近5年最快增速`
-        : spec.ticker === 'GOOGL'
-          ? `单季 $${Number(hit.value).toFixed(1)}B · 云积压订单 $560.8B`
-          : spec.ticker === 'MSFT'
-            ? `微软云 $${Number(hit.value).toFixed(1)}B/季 · 商业 RPO $677B`
-            : `单季 $${Number(hit.value).toFixed(1)}B · 总 RPO $664B`;
-      return { title: spec.label, val, sub: shortSub, period: hit.fiscalPeriod || '' };
+        ? (azureMatch ? `Azure ${azureMatch[1]}` : (yoyMatch ? yoyMatch[1] : '—'))
+        : (yoyMatch ? yoyMatch[1] : '—');
+      const vNum = num(hit.value, null);
+      let shortSub = '';
+      if (spec.ticker === 'AMZN') {
+        const paren = note.match(/\(([^)]+)\)/);
+        const tailEn = paren ? paren[1] : 'SEC filing';
+        const tailZh = /5\s*years?/i.test(note) ? '创多年增速新高' : (paren ? paren[1] : '官方财报');
+        shortSub = en
+          ? `${vNum != null ? `$${vNum.toFixed(0)}B ARR` : 'ARR'} · ${tailEn}`
+          : `年化 ${vNum != null ? `$${vNum.toFixed(0)}B` : '—'} · ${tailZh}`;
+      } else if (spec.ticker === 'GOOGL') {
+        const blMatch = note.match(/backlog\s*(\$[\d.,]+[BM])/i);
+        shortSub = en
+          ? `${vNum != null ? `$${vNum.toFixed(1)}B/Q` : '—'}${blMatch ? ` · Backlog ${blMatch[1]}` : ''}`
+          : `单季 ${vNum != null ? `$${vNum.toFixed(1)}B` : '—'}${blMatch ? ` · 云积压订单 ${blMatch[1]}` : ''}`;
+      } else if (spec.ticker === 'MSFT') {
+        const rpoMatch = note.match(/(?:Commercial\s+)?RPO\s*(\$[\d.,]+[BM](?:\s*\([^)]+\))?)/i);
+        shortSub = en
+          ? `MS Cloud ${vNum != null ? `$${vNum.toFixed(1)}B/Q` : '—'}${rpoMatch ? ` · RPO ${rpoMatch[1]}` : ''}`
+          : `微软云 ${vNum != null ? `$${vNum.toFixed(1)}B/季` : '—'}${rpoMatch ? ` · 商业 RPO ${rpoMatch[1]}` : ''}`;
+      } else {
+        const rpoMatch = note.match(/RPO\s*(\$[\d.,]+[BM])/i);
+        shortSub = en
+          ? `${vNum != null ? `$${vNum.toFixed(1)}B/Q` : '—'}${rpoMatch ? ` · RPO ${rpoMatch[1]}` : ''}`
+          : `单季 ${vNum != null ? `$${vNum.toFixed(1)}B` : '—'}${rpoMatch ? ` · 总 RPO ${rpoMatch[1]}` : ''}`;
+      }
+      return { title, val, sub: shortSub, period: hit.fiscalPeriod || '' };
     });
 
-    // Prepare Scene 2 strings
+    // Prepare Scene 2 strings (strictly same-basis Single-Q peak → latest on the single-Q chart)
     const s2PipeGw = supply.pipelineAddedGw != null ? supply.pipelineAddedGw.toFixed(1) : '—';
     const s2OpGw = supply.operationalGw != null ? supply.operationalGw.toFixed(1) : '—';
     const s2Nuc = supply.nuclearUnits != null ? supply.nuclearUnits : '—';
-    const s2PeakQ = supply.peakTtmQ ? supply.peakTtmQ.quarter : '24Q1';
-    const s2PeakRatio = supply.peakTtmQ ? Number(supply.peakTtmQ.ttmRatioMid).toFixed(2) : '—';
-    const s2LatQ = supply.latestQ ? (supply.latestQ.quarter || '26Q2') : '26Q2';
+    const s2PeakQ = supply.peakSqQ ? supply.peakSqQ.quarter : '24Q1';
+    const s2PeakRatio = supply.peakSqQ && num(supply.peakSqQ.singleQuarterRatioMid, null) != null
+      ? Number(supply.peakSqQ.singleQuarterRatioMid).toFixed(2)
+      : '—';
+    const s2LatQ = supply.latestQ ? (supply.latestQ.quarter || '—') : '—';
     const s2LatRatio = supply.latestQ && num(supply.latestQ.singleQuarterRatioMid, null) != null
       ? Number(supply.latestQ.singleQuarterRatioMid).toFixed(2)
       : '—';
+    const s2TtmRatio = supply.ttmRatioMid != null ? supply.ttmRatioMid.toFixed(2) : '—';
 
     const s2BurnPer100 = cash.capexToOcfPct != null ? Math.round(cash.capexToOcfPct) : '—';
     const s2NegNames = cash.negCos.map(r => r.company).join(' / ') || '—';
     const s2MsftFcf = cash.byCo.Microsoft ? fmtSigned(cash.byCo.Microsoft.econFcfMarginPct, 1) : '—';
 
-    // Prepare Scene 3 strings
+    // Prepare Scene 3 strings & dynamic GPU anchor helper
     const s3PeakDate = rent.peakOrnnPt ? String(rent.peakOrnnPt.date).slice(5) : '—';
     const s3PeakVal = rent.peakOrnnPt ? Number(rent.peakOrnnPt.ornnUsdHr).toFixed(2) : '—';
     const s3CurOrnn = rent.b200LatestOrnn != null ? rent.b200LatestOrnn.toFixed(2) : '—';
@@ -962,15 +1077,48 @@
     const s3B200Spot = rent.b200SpotDisc != null ? fmtSigned(rent.b200SpotDisc, 1) : '—';
     const s3B300Spot = rent.b300SpotDisc != null ? fmtSigned(rent.b300SpotDisc, 1) : '—';
 
-    const en = Boolean(global.MonitorI18n && global.MonitorI18n.getLang() === 'en');
-    // Prepare Scene 4 dynamic anchor & note helper (default B200, switchable to B300 / H100)
-    const buildS4SummaryFor = (hwKey, curEn) => {
+    const buildS3AnchorFor = (gpu, curEn) => {
+      if (gpu === 'H100') {
+        const hPkD = rent.h100PeakOrnnPt ? String(rent.h100PeakOrnnPt.date).slice(5) : '—';
+        const hPkV = rent.h100PeakOrnnPt ? Number(rent.h100PeakOrnnPt.ornnUsdHr).toFixed(2) : '—';
+        const hCur = fmt(rent.h100LatestOrnn, 2, '$', '/hr');
+        const hDrop = rent.h100OrnnDropPct != null ? fmtSigned(rent.h100OrnnDropPct, 1) : '—';
+        const h1y = rent.h100Contract1y != null ? `$${rent.h100Contract1y.toFixed(2)}/hr` : '—';
+        return curEn
+          ? `Prior-gen <strong>H100</strong> real deals trade at <strong>${esc(hCur)}</strong> (<span class="num-hi warn">${esc(s3H100Shadow)}</span> below Tier-1 list, ${esc(hDrop)} off ${esc(hPkD)} peak $${esc(hPkV)}), with Spot 7D discount at <span class="num-hi neg">${esc(s3H100Spot)}</span> and 1Y contracts at ${esc(h1y)} — <strong>prior-gen pricing has fully deflated as Blackwell absorbs frontier workloads.</strong>`
+          : `上代主力 <strong>H100</strong> Ornn 实成交已降至 <strong>${esc(hCur)}</strong>（较 Tier-1 挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>，较 ${esc(hPkD)} 峰值 $${esc(hPkV)} 回落 ${esc(hDrop)}），同云 Spot 7日折价 <span class="num-hi neg">${esc(s3H100Spot)}</span>、1 年期长约 ${esc(h1y)}——<strong>旧代算力已全面泄压，正在向 Blackwell 交棒。</strong>`;
+      }
+      if (gpu === 'B300') {
+        const b3List = fmt(rent.b300LatestTier1, 2, '$', '/hr');
+        const b3Chg = rent.b300Change30dPct != null ? fmtSigned(rent.b300Change30dPct, 1) : '—';
+        return curEn
+          ? `Newest-gen <strong>B300</strong> Tier-1 public list sits at <strong>${esc(b3List)}</strong> (<span class="num-hi ${num(rent.b300Change30dPct, 0) < 0 ? 'warn' : 'pos'}">30D ${esc(b3Chg)}</span>), with Spot 7D discount at <span class="num-hi neg">${esc(s3B300Spot)}</span>; Ornn real-deal &amp; SemiAnalysis composites are not yet published — <strong>track Tier-1 list and Spot discounts for early supply-ramp signals.</strong>`
+          : `最新一代 <strong>B300</strong> Tier-1 公开挂牌中位 <strong>${esc(b3List)}</strong>（<span class="num-hi ${num(rent.b300Change30dPct, 0) < 0 ? 'warn' : 'pos'}">近30日 ${esc(b3Chg)}</span>），同云 Spot 7日折价 <span class="num-hi neg">${esc(s3B300Spot)}</span>；Ornn 实成交与 SemiAnalysis 综合价暂未发布——<strong>重点盯公开挂牌与 Spot 折价捕捉新卡放量节奏。</strong>`;
+      }
+      return curEn
+        ? `Legacy H100 real deals trade <span class="num-hi warn">${esc(s3H100Shadow)}</span> below list, and flagship <strong>B200</strong> real deals have also slipped <span class="num-hi neg">${esc(s3B200Shadow)}</span> below list (<span class="num-hi neg">${esc(s3OrnnDrop)}</span> off their ${esc(s3PeakDate)} peak of $${esc(s3PeakVal)}), even as public list prices moved (${esc(s3Tier1Chg)}) — <strong>softening shows up in real deals before list prices.</strong>`
+        : `旧卡 H100 实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>，新旗舰 <strong>B200</strong> 实成交也已较挂牌贴水 <span class="num-hi neg">${esc(s3B200Shadow)}</span>（且较 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落 ${esc(s3OrnnDrop)}），而公开挂牌价同期变动 ${esc(s3Tier1Chg)}——<strong>价格松动正由实成交层率先显露。</strong>`;
+    };
+    const s3AnchorHtml = buildS3AnchorFor('B200', en);
+
+    // Prepare Scene 4 dynamic anchor & note helper (tracks BOTH active GPU vintage AND active 4-cost basis)
+    const buildS4SummaryFor = (hwKey, curEn, costMode) => {
+      const mode = costMode || 'elastic';
       const gpuName = hwKey.toUpperCase();
       const rows = app.models.filter(m => m && m.hardware && m.hardware[hwKey] && m.hardware[hwKey].owned && m.hardware[hwKey].rental && num(m.hardware[hwKey].rental.gm60Pct, null) != null);
-      const ownVals = rows.map(m => Number(m.hardware[hwKey].owned.gm60Pct));
+      const pickOwnedPct = own => {
+        if (!own) return null;
+        if (mode === 'fixed_full') return num(own.fixedPoolFullGmPct, num(own.gm60Pct, null));
+        if (mode === 'rd_reclass') return num(own.fixedPoolRdReclassGmPct, num(own.gm60Pct, null));
+        if (mode === 'agentic_24x7') return num(own.agentic_24x7 && own.agentic_24x7.fixedPoolFullGmPct, num(own.gm60Pct, null));
+        return num(own.gm60Pct, null);
+      };
+      const ownVals = rows.map(m => pickOwnedPct(m.hardware[hwKey].owned)).filter(v => v != null);
       const rentVals = rows.map(m => Number(m.hardware[hwKey].rental.gm60Pct));
-      const ownMed = hwKey === 'b200' ? num(app.b200OwnedMedPct, medianOf(ownVals))
-        : (hwKey === 'b300' ? num(app.ownedMedPct, medianOf(ownVals)) : medianOf(ownVals));
+      const ownMed = mode === 'elastic'
+        ? (hwKey === 'b200' ? num(app.b200OwnedMedPct, medianOf(ownVals))
+          : (hwKey === 'b300' ? num(app.ownedMedPct, medianOf(ownVals)) : medianOf(ownVals)))
+        : medianOf(ownVals);
       const rentMed = hwKey === 'b200' ? num(app.b200RentalMedPct, medianOf(rentVals))
         : (hwKey === 'b300' ? num(app.rentalMedPct, medianOf(rentVals)) : medianOf(rentVals));
       const ownMaoStr = fmtMao(ownMed);
@@ -980,37 +1128,67 @@
       const posCnt = rentVals.filter(v => v > 0).length;
       const totCnt = rentVals.length;
       const negCnt = Math.max(0, totCnt - posCnt);
+
+      const modeTagZh = mode === 'fixed_full'
+        ? '含夜间空转 · 日均 36.7% 利用率'
+        : (mode === 'rd_reclass'
+          ? '闲卡计入研发 · 账面口径'
+          : (mode === 'agentic_24x7'
+            ? '夜间跑 Agent · 日均 60% 利用率'
+            : '60% 利用率'));
+      const modeTagEn = mode === 'fixed_full'
+        ? 'With Night Idle · 36.7% avg util'
+        : (mode === 'rd_reclass'
+          ? 'Idle Shifted to R&D · reported basis'
+          : (mode === 'agentic_24x7'
+            ? 'Overnight Agents · 60% avg util'
+            : '60% util'));
+      const modeTipZh = mode === 'fixed_full'
+        ? '[假设] 白天 8h 80% + 夜间 16h 15% = 日均 36.7% 利用率，夜间空转折旧全部计入推理成本'
+        : (mode === 'rd_reclass'
+          ? '[假设] 将 80% 夜间空转折旧从推理 COGS 重分类至研发费用，公司总花销不变但推理账面毛利抬升'
+          : (mode === 'agentic_24x7'
+            ? '[假设] 后台 Agent 将夜间 16h 利用率由 15% 拉升至 50%，使全天均值回到 60%'
+            : '[假设] 60% 稳态有效计费利用率，与 Scene 05 默认及 B1 60% 档一致；36 个月硬件直线折旧'));
+      const modeTipEn = mode === 'fixed_full'
+        ? '8h daytime at 80% + 16h night at 15% = 36.7% daily avg utilization; all idle depreciation charged to inference.'
+        : (mode === 'rd_reclass'
+          ? '80% of overnight idle GPU depreciation shifted from Inference COGS to R&D expense; reported margin rises without reducing cash spend.'
+          : (mode === 'agentic_24x7'
+            ? 'Autonomous overnight agents lift 16h off-peak utilization from 15% to 50%, restoring 60% 24h average utilization.'
+            : '60% steady-state billable utilization; 36-month straight-line hardware depreciation.'));
+
       const anchorHtml = curEn
         ? (rentPos
           ? (negCnt > 0
-            ? `On <strong>HGX ${gpuName}</strong> (60% util), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} a median <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental earns <span class="num-hi warn">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable; ${negCnt} still negative) — <strong>shifting from broad losses to bifurcation, with owned clusters keeping a wide cost moat.</strong>`
-            : `On <strong>HGX ${gpuName}</strong> (60% util), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable).`)
-          : `On <strong>HGX ${gpuName}</strong> (60% util), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable) — <strong>${hwKey === 'h100' ? 'prior-gen H100 frontier inference is deeply unprofitable, cannibalized by Blackwell.' : 'excess margins remain trapped in compute infrastructure.'}</strong>`)
+            ? `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} a median <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental earns <span class="num-hi warn">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable; ${negCnt} still negative) — <strong>shifting from broad losses to bifurcation${mode === 'fixed_full' ? ', with overnight idle drag compressing the owned moat.' : ', with owned clusters keeping a wide cost moat.'}</strong>`
+            : `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable).`)
+          : `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable) — <strong>${hwKey === 'h100' ? 'prior-gen H100 frontier inference is deeply unprofitable, cannibalized by Blackwell.' : 'excess margins remain trapped in compute infrastructure.'}</strong>`)
         : (rentPos
           ? (negCnt > 0
-            ? `按主力 <strong>HGX ${gpuName}</strong>（60% 利用率）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡盈利，仍有 ${negCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”，自建相对租卡仍保有显著成本护城河。</strong>`
-            : `按 <strong>HGX ${gpuName}</strong>（60% 利用率）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡全部盈利）。`)
-          : `按 <strong>HGX ${gpuName}</strong>（60% 利用率）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡倒亏 <span class="num-hi neg">${esc(rentMaoStr)}</span></strong>（仅 ${posCnt}/${totCnt} 款头部模型租卡盈利）——<strong>${hwKey === 'h100' ? '上代 H100 前沿推理已深度亏损，正在被 Blackwell 新代算力蚕食。' : '现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。'}</strong>`);
+            ? `按主力 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)}）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡盈利，仍有 ${negCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”${mode === 'fixed_full' ? '，且夜间空转明显收窄自建护城河。' : '，自建相对租卡仍保有显著成本护城河。'}</strong>`
+            : `按 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)}）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡全部盈利）。`)
+          : `按 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)}）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡倒亏 <span class="num-hi neg">${esc(rentMaoStr)}</span></strong>（仅 ${posCnt}/${totCnt} 款头部模型租卡盈利）——<strong>${hwKey === 'h100' ? '上代 H100 前沿推理已深度亏损，正在被 Blackwell 新代算力蚕食。' : '现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。'}</strong>`);
       const omitNote = totCnt < app.models.length
         ? (curEn ? ` (${totCnt}/${app.models.length} top open models have ${gpuName} benchmarks)` : `（${totCnt}/${app.models.length} 款热榜开源模型具备 ${gpuName} 实测吞吐）`)
         : '';
       const noteHtml = curEn
-        ? `<strong>Scope & Disclosure Boundary:</strong> Modeled on top open models (HGX ${gpuName} · <abbr class="term" data-tip="60% steady-state billable utilization; 36-month straight-line hardware depreciation.">60% util assumption</abbr>${esc(omitNote)}): owned median ${esc(fmtSigned(ownMed, 1))}, on-demand rental median ${esc(fmtSigned(rentMed, 1))} (using Tier-1 public list rent &amp; OpenRouter public API list prices). OpenRouter reflects public routing only; private AI apps &amp; enterprise SaaS are excluded.`
-        : `<strong>口径与披露边界：</strong>按头部开源模型（HGX ${gpuName} · <abbr class="term" data-tip="[假设] 60% 稳态有效计费利用率，与 Scene 05 默认及 B1 60% 档一致；36 个月硬件直线折旧">60% 利用率假设</abbr>${esc(omitNote)}）测算，自建中位 ${esc(fmtSigned(ownMed, 1))}、按需租卡中位 ${esc(fmtSigned(rentMed, 1))}（租金与 API 均采用公开挂牌价，不含未公开大单协议折扣）。OpenRouter 仅反映公开路由流量，不等同于所有私营应用产品盈利水平。`;
+        ? `<strong>Scope & Disclosure Boundary:</strong> Modeled on top open models (HGX ${gpuName} · <abbr class="term" data-tip="${esc(modeTipEn)}">${esc(modeTagEn)}</abbr>${esc(omitNote)}): owned median ${esc(fmtSigned(ownMed, 1))}, on-demand rental median ${esc(fmtSigned(rentMed, 1))} (Tier-1 public list rent &amp; OpenRouter public API list prices). OpenRouter reflects public routing only; private AI apps &amp; enterprise SaaS are excluded.`
+        : `<strong>口径与披露边界：</strong>按头部开源模型（HGX ${gpuName} · <abbr class="term" data-tip="${esc(modeTipZh)}">${esc(modeTagZh)}</abbr>${esc(omitNote)}）测算，自建中位 ${esc(fmtSigned(ownMed, 1))}、按需租卡中位 ${esc(fmtSigned(rentMed, 1))}（租金与 API 均采用公开挂牌价，不含未公开大单协议折扣）。OpenRouter 仅反映公开路由流量，不等同于所有私营应用产品盈利水平。`;
       return { anchorHtml, noteHtml, ownMed, rentMed };
     };
-    const initS4Summary = buildS4SummaryFor('b200', en);
+    const initS4Summary = buildS4SummaryFor('b200', en, 'elastic');
     const s4AnchorHtml = initS4Summary.anchorHtml;
     const s4NoteHtml = initS4Summary.noteHtml;
     const s1AnchorHtml = en
-      ? `Over the past ${demand.spanMonths} months, public-router <abbr class="term" data-tip="Traffic proxy: weekly input+output tokens routed via OpenRouter (Trillion Tokens), measuring physical compute usage rather than USD spend.">token volume</abbr> jumped <span class="num-hi pos">${esc(s1Mult)}×</span> (<span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span> over the last 4W) alongside accelerating Big-4 cloud growth — <strong>real end-user compute demand, not idle capacity.</strong>`
+      ? `Over the ${esc(demand.spanLabelEn)}, public-router <abbr class="term" data-tip="Traffic proxy: weekly input+output tokens routed via OpenRouter (Trillion Tokens), measuring physical compute usage rather than USD spend.">token volume</abbr> jumped <span class="num-hi pos">${esc(s1Mult)}×</span> (<span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span> over the last 4W) alongside accelerating Big-4 cloud growth — <strong>real end-user compute demand, not idle capacity.</strong>`
       : `${esc(demand.spanLabel)}公开路由 <abbr class="term" data-tip="流量指标：每周经过 OpenRouter 路由的输入+输出总 Token 数（万亿 Tokens），衡量物理推理消耗量，区别于美元消费额">Token 调用量</abbr>暴涨 <span class="num-hi pos">${esc(s1Mult)} 倍</span>（近 4 周再涨 <span class="num-hi pos">${esc(fmtSigned(demand.vol4wPct, 1))}</span>），四大云巨头云业务增速同步提速——<strong>终端算力消耗是真需求，不是空转。</strong>`;
     const s1NoteHtml = en
-      ? `<strong>Methodology:</strong> OpenRouter weekly volume (${esc(s1StartT)}T → ${esc(s1EndT)}T) is a public-router traffic proxy (&lt;1Y sample, unadjusted for seasonality; excludes private direct cloud APIs).`
-      : `<strong>口径提示：</strong>OpenRouter 周调用量（${esc(s1StartT)}T → ${esc(s1EndT)}T）为公开路由流量代理，样本 &lt;1 年且未做跨年季节性剔除；不含云厂私有直连 API 调用。`;
+      ? `<strong>Methodology:</strong> OpenRouter weekly volume (${esc(s1StartT)}T → ${esc(s1EndT)}T, ${esc(demand.spanLabelEn)}) is a public-router traffic proxy (unadjusted for multi-year seasonality; excludes private direct cloud APIs).`
+      : `<strong>口径提示：</strong>OpenRouter 周调用量（${esc(s1StartT)}T → ${esc(s1EndT)}T，${esc(demand.spanLabel)}）为公开路由流量代理，未做跨年季节性剔除；不含云厂私有直连 API 调用。`;
     const s2LeftAnchorHtml = en
-      ? `<span class="num-hi">${esc(s2PipeGw)} GW</span> of frontier campus power (≈ <strong>${esc(s2Nuc)} nuclear reactors</strong>) is slated over the next 18 months — ${esc(s2LatQ)} <abbr class="term" data-tip="Numerator = chip TDP×1.35 system draw (1.20–1.65× band); denominator = Epoch 101 frontier campus IT grid additions, excl. colo & retrofits.">chip power ÷ grid additions</abbr> compressed from ${esc(s2PeakQ)} peak ${esc(s2PeakRatio)}× to <span class="num-hi pos">${esc(s2LatRatio)}×</span>.`
-      : `未来 18 个月前沿园区待并网 <span class="num-hi">${esc(s2PipeGw)} GW</span>（≈ <strong>${esc(s2Nuc)} 座大型核电机组</strong>），电力供给正在追上芯片出货——${esc(s2LatQ)} <abbr class="term" data-tip="分子 = 芯片 TDP×1.35 系统耗电（敏感带 1.20–1.65×）；分母 = Epoch 101 座前沿园区当季新增并网 IT 供电，不含托管 Colo 与旧机房改造">芯片耗电 ÷ 园区并网</abbr>已从 ${esc(s2PeakQ)} 峰值 ${esc(s2PeakRatio)}× 压至 <span class="num-hi pos">${esc(s2LatRatio)}×</span>。`;
+      ? `<span class="num-hi">${esc(s2PipeGw)} GW</span> of frontier campus power (≈ <strong>${esc(s2Nuc)} nuclear reactors</strong>) is slated over the next 18 months — single-quarter <abbr class="term" data-tip="Numerator = chip TDP×1.35 system draw (1.20–1.65× band); denominator = Epoch 101 frontier campus IT grid additions, excl. colo & retrofits.">chip power ÷ grid additions</abbr> compressed from ${esc(s2PeakQ)} peak ${esc(s2PeakRatio)}× to ${esc(s2LatQ)} <span class="num-hi pos">${esc(s2LatRatio)}×</span> (4Q TTM ${esc(s2TtmRatio)}×).`
+      : `未来 18 个月前沿园区待并网 <span class="num-hi">${esc(s2PipeGw)} GW</span>（≈ <strong>${esc(s2Nuc)} 座大型核电机组</strong>），电力供给正在追上芯片出货——单季同口径 <abbr class="term" data-tip="分子 = 芯片 TDP×1.35 系统耗电（敏感带 1.20–1.65×）；分母 = Epoch 101 座前沿园区当季新增并网 IT 供电，不含托管 Colo 与旧机房改造">芯片耗电 ÷ 园区并网</abbr>已从 ${esc(s2PeakQ)} 峰值 ${esc(s2PeakRatio)}× 压至 ${esc(s2LatQ)} <span class="num-hi pos">${esc(s2LatRatio)}×</span>（近 4 季滚动 ${esc(s2TtmRatio)}×）。`;
     const s2LeftFootHtml = en
       ? `<strong>Scope & Counter-Signals:</strong> Both sides in quarterly GW flow (${esc(s2OpGw)} GW operational across 101 frontier campuses, excl. colo/retrofits); Taiwan 3M QoQ <strong>${esc(fmtSigned(supply.twSeq3m3m, 1))}</strong> (1M ${esc(fmtSigned(supply.twMom, 1))}, ${supply.twYears}Y sample) and GEV power RPO ${esc(fmtSigned(supply.gevRpoYoy, 1))}, though all 3 foundry/test firms saw Q3 GM dips — verify next earnings.`
       : `<strong>口径与正反并列：</strong>两侧均为单季 GW 流量（101 座前沿园区已建成 ${esc(s2OpGw)} GW，不含托管 Colo 与旧机房改造）；台系近 3 月环比 <strong>${esc(fmtSigned(supply.twSeq3m3m, 1))}</strong>（单月 ${esc(fmtSigned(supply.twMom, 1))}，${supply.twYears} 年样本）、电力设备 GEV 订单 ${esc(fmtSigned(supply.gevRpoYoy, 1))}，但晶圆/测试 3 家 Q3 毛利齐降待下季法说会核实。`;
@@ -1018,14 +1196,13 @@
       ? `Big-4 hyperscalers spent <strong><span class="num-hi neg">$${esc(s2BurnPer100)}</span> of every $100 in TTM operating cash flow</strong> on chips and data centers; in ${esc(cash.latestQ || '26Q3')}, ${esc(s2NegNames)} (<span class="num-hi neg">${cash.negCos.length}/${cash.totalCos}</span>) posted negative single-quarter FCF, leaving only Microsoft positive at ${esc(s2MsftFcf)}.`
       : `四大云厂近一年<strong>每赚 100 块经营现金，就有 <span class="num-hi neg">${esc(s2BurnPer100)} 块</span>砸向芯片与机房</strong>；${esc(cash.latestQ || '26Q3')} 单季 ${esc(s2NegNames)} 共 <span class="num-hi neg">${cash.negCos.length}/${cash.totalCos} 家</span>自由现金流转负，仅微软维持 ${esc(s2MsftFcf)}。`;
     const s2RightFootHtml = en
-      ? `<strong>Methodology:</strong> The tank tracks TTM CAPEX ÷ OCF; the chart uses <strong>single-quarter parity ex-lease FCF margin</strong> (no Q-vs-TTM mismatch) — capital discipline is tightening ahead of power.`
-      : `<strong>口径提示：</strong>水箱为近 4 季滚动（TTM）资本开支 ÷ 经营现金流；下图全部采用<strong>单季同频扣租赁自由现金流率</strong>（避免单季与 TTM 错配），资金约束正早于电力成为扩产硬刹车。`;
-    const s3AnchorHtml = en
-      ? `Legacy H100 real deals trade <span class="num-hi warn">${esc(s3H100Shadow)}</span> below list, and flagship B200 real deals have also slipped <span class="num-hi neg">${esc(s3B200Shadow)}</span> below list (<span class="num-hi neg">${esc(s3OrnnDrop)}</span> off their ${esc(s3PeakDate)} peak of $${esc(s3PeakVal)}), even as public list prices rose (${esc(s3Tier1Chg)}) — <strong>softening shows up in real deals before list prices.</strong>`
-      : `旧卡 H100 实成交较挂牌贴水 <span class="num-hi warn">${esc(s3H100Shadow)}</span>，新旗舰 B200 实成交也已较挂牌贴水 <span class="num-hi neg">${esc(s3B200Shadow)}</span>（且较 ${esc(s3PeakDate)} 高点 $${esc(s3PeakVal)} 回落 ${esc(s3OrnnDrop)}），而公开挂牌价同期仍在上涨（${esc(s3Tier1Chg)}）——<strong>价格松动正由实成交层率先显露。</strong>`;
+      ? `<strong>Methodology:</strong> The red pill above tracks TTM CAPEX ÷ OCF; the chart uses <strong>single-quarter parity ex-lease FCF margin</strong> (no Q-vs-TTM mismatch) — capital discipline is tightening ahead of power.`
+      : `<strong>口径提示：</strong>上方红色标签为近 4 季滚动（TTM）资本开支 ÷ 经营现金流；下图全部采用<strong>单季同频扣租赁自由现金流率</strong>（避免单季与 TTM 错配），资金约束正早于电力成为扩产硬刹车。`;
     const s3NoteHtml = en
       ? `<strong>Single-Source Caveat:</strong> Large-deal pricing currently relies solely on Ornn (&lt;1Y sample); pullbacks may reflect either marginal softening or mix shifts — monitor whether Tier-1 list prices confirm.`
       : `<strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。`;
+    const fullCardCount = (typeof document !== 'undefined' && document.querySelectorAll('[id^="section-"]').length) || 17;
+    const secCitationCount = countSecCitations(store);
     const freeVol = num(app.freeTier && app.freeTier.volSharePct, 0);
     const cheapVol = num(app.cheapTier.volSharePct, 0);
     const midVol = num(app.midTier.volSharePct, 0);
@@ -1150,7 +1327,7 @@
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">白话翻译</span>
-            <span>${s3AnchorHtml}</span>
+            <span data-s3-anchor>${s3AnchorHtml}</span>
           </div>
           <div class="story-fp-bar">
             <span class="story-fp-label">${en ? 'Inspect GPU Generation:' : '切换算力卡型走势：'}</span>
@@ -1253,26 +1430,26 @@
                 <div class="story-seg flagship" style="width:${flagVol.toFixed(1)}%">${flagVol >= 10 ? `>$5 ${flagVol.toFixed(0)}%` : ''}</div>
               </div>
               <div class="story-barbell-legend">
-                ${freeVol > 0 ? `<span><i class="dot" style="background:#c5bcab"></i>免费 ${freeVol.toFixed(1)}%</span>` : ''}
-                <span><i class="dot" style="background:var(--teal)"></i>&lt;$1 低价模型 <strong>${cheapVol.toFixed(1)}%</strong></span>
-                <span><i class="dot" style="background:#8c8476"></i>$1–5 中档 ${midVol.toFixed(1)}%</span>
-                <span><i class="dot" style="background:var(--claret)"></i>&gt;$5 旗舰 <strong>${flagVol.toFixed(1)}%</strong></span>
+                ${freeVol > 0 ? `<span><i class="dot" style="background:#c5bcab"></i>${en ? `Free ${freeVol.toFixed(1)}%` : `免费 ${freeVol.toFixed(1)}%`}</span>` : ''}
+                <span><i class="dot" style="background:var(--teal)"></i>${en ? `&lt;$1 Low-cost <strong>${cheapVol.toFixed(1)}%</strong>` : `&lt;$1 低价模型 <strong>${cheapVol.toFixed(1)}%</strong>`}</span>
+                <span><i class="dot" style="background:#8c8476"></i>${midVol < 0.05 ? (en ? '$1–5 Mid-tier gap (0%)' : '$1–5 中档真空 (0%)') : (en ? `$1–5 Mid-tier ${midVol.toFixed(1)}%` : `$1–5 中档 ${midVol.toFixed(1)}%`)}</span>
+                <span><i class="dot" style="background:var(--claret)"></i>${en ? `&gt;$5 Flagship <strong>${flagVol.toFixed(1)}%</strong>` : `&gt;$5 旗舰 <strong>${flagVol.toFixed(1)}%</strong>`}</span>
               </div>
             </div>
             <div class="story-barbell-col">
               <div class="story-barbell-hdr">
-                <span>消费额哑铃 · 真金白银谁拿走了？</span>
-                <span>高价旗舰拿走 ${flagSpend.toFixed(0)}%</span>
+                <span>${en ? 'Spend Barbell · Who Captures Revenue?' : '消费额哑铃 · 真金白银谁拿走了？'}</span>
+                <span>${en ? `Flagship takes ${flagSpend.toFixed(0)}%` : `高价旗舰拿走 ${flagSpend.toFixed(0)}%`}</span>
               </div>
-              <div class="story-stacked-bar" role="img" aria-label="消费额价格分档占比">
+              <div class="story-stacked-bar" role="img" aria-label="${en ? 'Spend share by price tier' : '消费额价格分档占比'}">
                 <div class="story-seg cheap" style="width:${cheapSpend.toFixed(1)}%">${cheapSpend >= 14 ? `<$1 ${cheapSpend.toFixed(0)}%` : ''}</div>
                 <div class="story-seg mid" style="width:${midSpend.toFixed(1)}%"></div>
-                <div class="story-seg flagship" style="width:${flagSpend.toFixed(1)}%">${flagSpend >= 18 ? `>$5 旗舰拿走 ${flagSpend.toFixed(0)}%` : ''}</div>
+                <div class="story-seg flagship" style="width:${flagSpend.toFixed(1)}%">${flagSpend >= 18 ? (en ? `>$5 takes ${flagSpend.toFixed(0)}%` : `>$5 旗舰拿走 ${flagSpend.toFixed(0)}%`) : ''}</div>
               </div>
               <div class="story-barbell-legend">
-                <span><i class="dot" style="background:var(--teal)"></i>&lt;$1 低价模型 ${cheapSpend.toFixed(1)}%</span>
-                <span><i class="dot" style="background:#8c8476"></i>$1–5 中档 ${midSpend.toFixed(1)}%</span>
-                <span><i class="dot" style="background:var(--claret)"></i>&gt;$5 旗舰 <strong>${flagSpend.toFixed(1)}%</strong></span>
+                <span><i class="dot" style="background:var(--teal)"></i>${en ? `&lt;$1 Low-cost ${cheapSpend.toFixed(1)}%` : `&lt;$1 低价模型 ${cheapSpend.toFixed(1)}%`}</span>
+                <span><i class="dot" style="background:#8c8476"></i>${midSpend < 0.05 ? (en ? '$1–5 Mid-tier gap (0%)' : '$1–5 中档真空 (0%)') : (en ? `$1–5 Mid-tier ${midSpend.toFixed(1)}%` : `$1–5 中档 ${midSpend.toFixed(1)}%`)}</span>
+                <span><i class="dot" style="background:var(--claret)"></i>${en ? `&gt;$5 Flagship <strong>${flagSpend.toFixed(1)}%</strong>` : `&gt;$5 旗舰 <strong>${flagSpend.toFixed(1)}%</strong>`}</span>
               </div>
             </div>
           </div>
@@ -1291,20 +1468,20 @@
               <div class="story-scene-kicker">SCENE 05 · INTERACTIVE CYCLE SIMULATOR</div>
               <h2 class="story-scene-title">亲手拨动周期：算力-应用跷跷板</h2>
             </div>
-            <button type="button" class="story-deep-btn" data-deep="full">切换「完整研报」查看全量 18 卡片 →</button>
+            <button type="button" class="story-deep-btn" data-deep="full">${en ? `Switch to Full Research (${fullCardCount} Cards) →` : `切换「完整研报」查看全量 ${fullCardCount} 张卡片 →`}</button>
           </div>
           <div class="story-anchor">
             <span class="story-anchor-tag">亲手推演</span>
             <span>${en
-              ? 'As compute rents soften, when do profits shift from <strong>GPU landlords</strong> to <strong>model &amp; app builders</strong>? Drag the sliders or pick a scenario using live B200 costs and InferenceX throughput to find the inflection point.'
-              : '当算力租金继续回落，利润什么时候从<strong>「卖铲子的算力云」</strong>切向<strong>「用算力的模型与应用」</strong>？拖动下方滑块或点击情景，用真实 B200 成本与 InferenceX 实测吞吐亲手找出拐点。'}</span>
+              ? 'As compute rents soften, when do profits shift from <strong>GPU landlords</strong> to <strong>model &amp; app builders</strong>? Drag the sliders or pick a scenario using live <strong data-s5-anchor-gpu>B200</strong> costs and InferenceX throughput to find the inflection point.'
+              : '当算力租金继续回落，利润什么时候从<strong>「卖铲子的算力云」</strong>切向<strong>「用算力的模型与应用」</strong>？拖动下方滑块或点击情景，用真实 <strong data-s5-anchor-gpu>B200</strong> 成本与 InferenceX 实测吞吐亲手找出拐点。'}</span>
           </div>
           <div data-story-seesaw-host></div>
           <div class="story-full-cta">
             <div class="story-full-cta-text">
               ${en
-                ? '<strong>Want to audit every primary record?</strong> Full Research Mode provides all 18 analytical cards, Taiwan 15-stock 4-link breakdown, 17-column reproducible CSV receipts, SEC filing citations, and the cross-line sandbox.'
-                : '<strong>想核对每一笔原始数据？</strong>「完整研报」模式提供全部 18 张分析卡片、台系 15 股 4 环节明细、17 列可复算 CSV 报价底稿、129 条 SEC 原文溯源与跨主线自定义沙盘。'}
+                ? `<strong>Want to audit every primary record?</strong> Full Research Mode provides all ${fullCardCount} analytical cards, Taiwan 15-stock 4-link breakdown, 17-column reproducible CSV receipts${secCitationCount ? `, ${secCitationCount} SEC filing citations` : ', SEC filing citations'}, and the cross-line sandbox.`
+                : `<strong>想核对每一笔原始数据？</strong>「完整研报」模式提供全部 ${fullCardCount} 张分析卡片、台系 15 股 4 环节明细、17 列可复算 CSV 报价底稿${secCitationCount ? `、${secCitationCount} 条 SEC 原文溯源` : '、SEC 原文溯源'}与跨主线自定义沙盘。`}
             </div>
             <button type="button" class="story-full-cta-btn" data-deep="full">进入「完整研报」全量模式 →</button>
           </div>
@@ -1331,7 +1508,7 @@
       });
     });
 
-    // ── Mount Scene 1 Chart: OpenRouter 52W Volume with 45x Span Arc Callout ──
+    // ── Mount Scene 1 Chart: OpenRouter 52W Volume with Span Arc Callout ──
     const s1El = container.querySelector('[data-story-chart="scene1-volume"]');
     if (s1El && C && typeof C.renderLineChart === 'function') {
       const volPts = demand.vol.map(r => ({ date: r.date, value: Number(r.value) }));
@@ -1342,14 +1519,16 @@
             fromValue: Number(demand.startPt.value),
             toDate: demand.endPt.date,
             toValue: Number(demand.endPt.value),
-            text: `${demand.spanShort}暴涨 ${Math.round(demand.mult)}× (${s1StartT}T → ${s1EndT}T)`,
+            text: en
+              ? `${demand.spanShortEn} surge ${Math.round(demand.mult)}× (${s1StartT}T → ${s1EndT}T)`
+              : `${demand.spanShort}暴涨 ${Math.round(demand.mult)}× (${s1StartT}T → ${s1EndT}T)`,
             color: '#1b5e3f',
           }]
         : [];
       C.renderLineChart(s1El, {
-        series: [{ name: 'OpenRouter 周调用量 (Trillion Tokens)', color: '#1b5e3f', width: 2.5, points: volPts }],
-        yTitle: '纵轴：周调用量 (万亿 Tokens · 流量)',
-        meta: { freq: '周频', kind: '实测' },
+        series: [{ name: en ? 'OpenRouter Weekly Volume (Trillion Tokens)' : 'OpenRouter 周调用量 (Trillion Tokens)', color: '#1b5e3f', width: 2.5, points: volPts }],
+        yTitle: en ? 'Y-Axis: Weekly Volume (Trillion Tokens · Traffic)' : '纵轴：周调用量 (万亿 Tokens · 流量)',
+        meta: { freq: en ? 'Weekly' : '周频', kind: en ? 'Measured' : '实测' },
         suffix: 'T',
         decimals: 1,
         yMin: 0,
@@ -1361,20 +1540,22 @@
     const s2PowerEl = container.querySelector('[data-story-chart="scene2-power"]');
     if (s2PowerEl && C && typeof C.renderGroupedBarChart === 'function') {
       const recent = supply.completeQs.slice(-10);
-      const peakIdx = recent.findIndex(q => supply.peakTtmQ && q.quarter === supply.peakTtmQ.quarter);
+      const peakIdx = recent.findIndex(q => supply.peakSqQ && q.quarter === supply.peakSqQ.quarter);
       C.renderGroupedBarChart(s2PowerEl, {
         groups: recent.map(q => q.quarter),
         series: [
-          { name: '芯片侧系统耗电 (TDP×1.35 · GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
-          { name: '101座前沿园区新增并网 (GW)', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
+          { name: en ? 'Chip System Power (TDP×1.35 · GW)' : '芯片侧系统耗电 (TDP×1.35 · GW)', color: '#b85d19', values: recent.map(q => q.chipSystemGwMid) },
+          { name: en ? '101 Frontier Campuses Grid Add (GW)' : '101座前沿园区新增并网 (GW)', color: '#16425b', values: recent.map(q => q.deltaOperationalItGw) },
         ],
-        yTitle: '纵轴：单季新增电力流量 (GW)',
-        ratioFormula: '口径：芯片耗电(敏感带1.20–1.65×) ÷ 园区新增并网(不含Colo)',
-        meta: { freq: '季频', kind: '推算' },
+        yTitle: en ? 'Y-Axis: Quarterly Incremental Power Flow (GW)' : '纵轴：单季新增电力流量 (GW)',
+        ratioFormula: en ? 'Basis: Chip draw (1.20–1.65× band) ÷ Frontier grid additions (excl. colo)' : '口径：芯片耗电(敏感带1.20–1.65×) ÷ 园区新增并网(不含Colo)',
+        meta: { freq: en ? 'Quarterly' : '季频', kind: en ? 'Estimated' : '推算' },
         suffix: ' GW',
         decimals: 2,
         topCallout: {
-          text: `${s2PeakQ} 错配 ${s2PeakRatio}× ──↘ ${s2LatQ} 单季 ${s2LatRatio}×`,
+          text: en
+            ? `${s2PeakQ} Single-Q ${s2PeakRatio}× ──↘ ${s2LatQ} Single-Q ${s2LatRatio}×`
+            : `${s2PeakQ} 单季 ${s2PeakRatio}× ──↘ ${s2LatQ} 单季 ${s2LatRatio}×`,
           color: '#155e63',
           fromIndex: peakIdx >= 0 ? peakIdx : 0,
           toIndex: Math.max(0, recent.length - 1),
@@ -1394,7 +1575,7 @@
       const series = [];
       if (cash.big4SingleQTrajectory.length) {
         series.push({
-          name: '四大云厂单季汇总 (同频)',
+          name: en ? 'Big-4 Single-Q Aggregate (Parity)' : '四大云厂单季汇总 (同频)',
           color: '#1c1a17',
           width: 2.5,
           dashed: true,
@@ -1423,9 +1604,11 @@
           type: 'point',
           date: latestDateKey,
           value: Number(worst.econFcfMarginPct),
-          text: `${cash.latestQ}: ${cash.negCos.length}/4家水下 (${worst.company} ${Number(worst.econFcfMarginPct).toFixed(1)}%)`,
+          text: en
+            ? `${cash.latestQ}: ${cash.negCos.length}/${cash.totalCos} negative (${worst.company} ${Number(worst.econFcfMarginPct).toFixed(1)}%)`
+            : `${cash.latestQ}: ${cash.negCos.length}/${cash.totalCos}家水下 (${worst.company} ${Number(worst.econFcfMarginPct).toFixed(1)}%)`,
           color: '#9e2a2b',
-          dx: -12,
+          dx: -18,
           dy: -20,
           align: 'right',
         });
@@ -1435,9 +1618,11 @@
           type: 'point',
           date: latestDateKey,
           value: Number(cash.byCo.Microsoft.econFcfMarginPct),
-          text: `仅微软 +${Number(cash.byCo.Microsoft.econFcfMarginPct).toFixed(1)}%`,
+          text: en
+            ? `Microsoft +${Number(cash.byCo.Microsoft.econFcfMarginPct).toFixed(1)}%`
+            : `仅微软 +${Number(cash.byCo.Microsoft.econFcfMarginPct).toFixed(1)}%`,
           color: '#1b5e3f',
-          dx: -10,
+          dx: -18,
           dy: -16,
           align: 'right',
         });
@@ -1445,16 +1630,16 @@
 
       C.renderLineChart(s2FcfEl, {
         series,
-        yTitle: '纵轴：单季扣租赁自由现金流率 (%)',
-        ratioFormula: '口径：(单季OCF − 现金CAPEX − 融资租赁本金) ÷ 单季营收',
-        meta: { freq: '季频 · 单季同频', kind: '实测' },
+        yTitle: en ? 'Y-Axis: Single-Q Ex-Lease FCF Margin (%)' : '纵轴：单季扣租赁自由现金流率 (%)',
+        ratioFormula: en ? 'Basis: (Single-Q OCF − Cash CAPEX − Finance Lease Principal) ÷ Single-Q Rev' : '口径：(单季OCF − 现金CAPEX − 融资租赁本金) ÷ 单季营收',
+        meta: { freq: en ? 'Quarterly · Parity' : '季频 · 单季同频', kind: en ? 'Measured' : '实测' },
         suffix: '%',
         decimals: 1,
         zeroLine: true,
         dangerZoneBelow: {
           value: 0,
           fill: 'rgba(158, 42, 43, 0.085)',
-          label: '▼ 水下烧钱区（单季自由现金流为负）',
+          label: en ? '▼ Underwater Cash-Burn Zone (Negative Single-Q FCF)' : '▼ 水下烧钱区（单季自由现金流为负）',
         },
         callouts,
       });
@@ -1462,6 +1647,7 @@
 
     // ── Mount Scene 3 Chart: B200 / H100 / B300 Interactive Rent Valve ($/hr) ──
     const s3El = container.querySelector('[data-story-chart="scene3-b200"]');
+    const s3AnchorEl = container.querySelector('[data-s3-anchor]');
     const s3GpuBtns = container.querySelectorAll('[data-s3-gpu-toggle] [data-s3-gpu]');
     const s3Cards = container.querySelectorAll('[data-s3-card]');
     if (s3El && C && typeof C.renderLineChart === 'function') {
@@ -1469,14 +1655,16 @@
         const curEn = isEnLang();
         s3GpuBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-s3-gpu') === gpu));
         s3Cards.forEach(c => c.classList.toggle('is-active', c.getAttribute('data-s3-card') === gpu));
+        if (s3AnchorEl) s3AnchorEl.innerHTML = buildS3AnchorFor(gpu, curEn);
 
         const rows = gpu === 'H100' ? rent.h100Series : (gpu === 'B300' ? rent.b300Series : rent.b200Series);
+        const tier1Pts = rows.filter(r => { const v = num(r.tier1UsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.tier1UsdHr) }));
         const series = [
           {
             name: curEn ? `${gpu} Tier-1 Public List ($/hr)` : `${gpu} Tier-1 公开挂牌 ($/hr)`,
             color: '#16425b',
             width: 2.3,
-            points: rows.filter(r => { const v = num(r.tier1UsdHr, null); return v != null && v > 0; }).map(r => ({ date: r.date, value: Number(r.tier1UsdHr) })),
+            points: tier1Pts,
           },
         ];
         const callouts = [];
@@ -1503,6 +1691,21 @@
               color: '#9e2a2b',
             });
           }
+        } else if (tier1Pts.length >= 2) {
+          const lastB3 = tier1Pts[tier1Pts.length - 1];
+          const chg30 = rent.b300Change30dPct;
+          callouts.push({
+            type: 'point',
+            date: lastB3.date,
+            value: lastB3.value,
+            text: curEn
+              ? `Latest $${lastB3.value.toFixed(2)}/hr${chg30 != null ? ` (30D ${fmtSigned(chg30, 1)})` : ''}`
+              : `最新 $${lastB3.value.toFixed(2)}/hr${chg30 != null ? `（近30日 ${fmtSigned(chg30, 1)}）` : ''}`,
+            color: '#16425b',
+            dx: -16,
+            dy: -20,
+            align: 'right',
+          });
         }
         C.renderLineChart(s3El, {
           series,
@@ -1516,6 +1719,9 @@
           bridgeGaps: true,
           callouts,
         });
+        if (curEn && global.MonitorI18n && typeof global.MonitorI18n.applyDom === 'function') {
+          global.MonitorI18n.applyDom(s3El);
+        }
       };
       s3GpuBtns.forEach(btn => {
         btn.addEventListener('click', () => renderScene3Gpu(btn.getAttribute('data-s3-gpu') || 'B200'));
@@ -1587,7 +1793,7 @@
         s4GpuBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-s4-gpu') === hwKey));
         s4FpBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-fp-mode') === curMode));
 
-        const s4Sum = buildS4SummaryFor(hwKey, curEn);
+        const s4Sum = buildS4SummaryFor(hwKey, curEn, curMode);
         if (s4AnchorEl) s4AnchorEl.innerHTML = s4Sum.anchorHtml;
         if (s4MethodNoteEl) s4MethodNoteEl.innerHTML = s4Sum.noteHtml;
 
@@ -1595,11 +1801,11 @@
         const gapVals = fpModels.map(r => r.gapPp).filter(v => v != null && Number.isFinite(v));
         const minGap = gapVals.length ? Math.min(...gapVals) : null;
         const maxGap = gapVals.length ? Math.max(...gapVals) : null;
-        const spotModel = fpModels.reduce((best, cur) => {
-          if (cur.gapPp == null) return best;
-          if (!best || cur.gapPp > best.gapPp) return cur;
-          return best;
-        }, null);
+        // Spotlight #1 volume leader (highest OpenRouter share) instead of extreme loss outlier
+        const spotModel = fpModels
+          .filter(r => r.fullPct != null && r.rdPct != null && r.gapPp != null)
+          .slice()
+          .sort((a, b) => (b.sharePct || 0) - (a.sharePct || 0))[0] || fpModels[0] || null;
 
         let ledgerRows;
         let ledgerOpts = {
@@ -1610,6 +1816,7 @@
           const base = String(r.sub || '').replace(/\s*·\s*(B300|B200|H100|H200)/i, '').replace(/占比\s*/, '占');
           return suffix ? `${base} · ${suffix}` : base;
         };
+        const ppUnit = curEn ? 'pp' : '个百分点';
 
         if (curMode === 'fixed_full') {
           ledgerRows = fpModels.map(r => {
@@ -1617,7 +1824,7 @@
             const drag = (r.ownedPct != null && r.fullPct != null) ? (r.ownedPct - r.fullPct) : null;
             return {
               label: r.label,
-              sub: compactSub(r, drag != null ? `${curEn ? 'vs 60%' : '较60%'} −${drag.toFixed(1)}%` : ''),
+              sub: compactSub(r, drag != null ? `${curEn ? 'vs 60%' : '较60%'} −${drag.toFixed(1)}${ppUnit}` : ''),
               ownedPct: ownVal,
               rentalPct: r.rentalPct,
               ownedDollar: ownVal / 100,
@@ -1632,7 +1839,7 @@
             const ownVal = r.rdPct != null ? r.rdPct : r.ownedPct;
             return {
               label: r.label,
-              sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Boost' : '账面多算'}+${r.gapPp.toFixed(1)}%` : ''),
+              sub: compactSub(r, r.gapPp != null ? `${curEn ? 'Boost ' : '账面多算'}+${r.gapPp.toFixed(1)}${ppUnit}` : ''),
               ownedPct: ownVal,
               rentalPct: r.rentalPct,
               ownedDollar: ownVal / 100,
@@ -1647,7 +1854,7 @@
             const ownVal = r.agFullPct != null ? r.agFullPct : r.ownedPct;
             return {
               label: r.label,
-              sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'vs 36.7%' : '较36.7%'}+${r.agGapClosedPp.toFixed(1)}%` : ''),
+              sub: compactSub(r, r.agGapClosedPp != null ? `${curEn ? 'vs 36.7% ' : '较36.7%'}+${r.agGapClosedPp.toFixed(1)}${ppUnit}` : ''),
               ownedPct: ownVal,
               rentalPct: r.rentalPct,
               ownedDollar: ownVal / 100,
@@ -1687,11 +1894,13 @@
           const rangeStrEn = (minGap != null && maxGap != null)
             ? `${minGap.toFixed(1)}–${maxGap.toFixed(1)} percentage points`
             : '—';
+          const spotShareZh = spotModel && spotModel.sharePct > 0 ? `（流量第一 · 占 ${spotModel.sharePct.toFixed(1)}%）` : '';
+          const spotShareEn = spotModel && spotModel.sharePct > 0 ? ` (#1 traffic · ${spotModel.sharePct.toFixed(1)}% share)` : '';
           const spotExampleZh = spotModel && spotModel.fullPct != null && spotModel.rdPct != null && spotModel.gapPp != null
-            ? `以 <strong>${esc(spotModel.label)}</strong> 为例：把夜间闲卡全部算进推理时毛利率为 ${spotModel.fullPct.toFixed(1)}%，把 80% 闲卡转记到研发费用后账面变为 ${spotModel.rdPct.toFixed(1)}%（<span class="fp-hi neg">账面多算 ${spotModel.gapPp.toFixed(1)} 个百分点</span>）${spotModel.agGapClosedPp != null ? `；如果夜间跑自动 Agent 把利用率从 15% 提高到 50%，真实毛利率可提高 <span class="fp-hi pos">${spotModel.agGapClosedPp.toFixed(1)} 个百分点</span>` : ''}。`
+            ? `以 <strong>${esc(spotModel.label)}</strong>${spotShareZh}为例：把夜间闲卡全部算进推理时毛利率为 ${spotModel.fullPct.toFixed(1)}%，把 80% 闲卡转记到研发费用后账面变为 ${spotModel.rdPct.toFixed(1)}%（<span class="fp-hi neg">账面多算 ${spotModel.gapPp.toFixed(1)} 个百分点</span>）${spotModel.agGapClosedPp != null ? `；如果夜间跑自动 Agent 把利用率从 15% 提高到 50%，真实毛利率可提高 <span class="fp-hi pos">${spotModel.agGapClosedPp.toFixed(1)} 个百分点</span>` : ''}。`
             : '';
           const spotExampleEn = spotModel && spotModel.fullPct != null && spotModel.rdPct != null && spotModel.gapPp != null
-            ? `Example (<strong>${esc(spotModel.label)}</strong>): true full-cost margin is ${spotModel.fullPct.toFixed(1)}%, rising to ${spotModel.rdPct.toFixed(1)}% after shifting 80% of night idle cost to R&amp;D (<span class="fp-hi neg">+${spotModel.gapPp.toFixed(1)} pts accounting boost</span>)${spotModel.agGapClosedPp != null ? `; running overnight agents lifts true margin by <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)} pts</span>` : ''}.`
+            ? `Top-volume example (<strong>${esc(spotModel.label)}</strong>${spotShareEn}): true full-cost margin is ${spotModel.fullPct.toFixed(1)}%, rising to ${spotModel.rdPct.toFixed(1)}% after shifting 80% of night idle cost to R&amp;D (<span class="fp-hi neg">+${spotModel.gapPp.toFixed(1)} pp accounting boost</span>)${spotModel.agGapClosedPp != null ? `; running overnight agents lifts true margin by <span class="fp-hi pos">+${spotModel.agGapClosedPp.toFixed(1)} pp</span>` : ''}.`
             : '';
 
           if (curMode === 'elastic') {
@@ -1731,9 +1940,9 @@
                 }
                 if (curMode === 'fixed_full') {
                   const drag = r.ownedPct - r.fullPct;
-                  return `<span class="fp-chip"><strong>${esc(r.label)}</strong> 60%口径 ${r.ownedPct.toFixed(1)}% → 36.7%口径 ${r.fullPct.toFixed(1)}% <em class="neg">(${curEn ? `−${drag.toFixed(1)} pts` : `少赚 ${drag.toFixed(1)} 个百分点`})</em></span>`;
+                  return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${curEn ? '60% basis' : '60%口径'} ${r.ownedPct.toFixed(1)}% → ${curEn ? '36.7% basis' : '36.7%口径'} ${r.fullPct.toFixed(1)}% <em class="neg">(${curEn ? `−${drag.toFixed(1)} pp` : `少赚 ${drag.toFixed(1)} 个百分点`})</em></span>`;
                 }
-                return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${curEn ? 'True' : '真实'} ${r.fullPct.toFixed(1)}% vs ${curEn ? 'Reported' : '账面'} ${r.rdPct.toFixed(1)}% <em class="neg">(${curEn ? `+${r.gapPp.toFixed(1)} pts` : `多算 ${r.gapPp.toFixed(1)} 个百分点`})</em></span>`;
+                return `<span class="fp-chip"><strong>${esc(r.label)}</strong> ${curEn ? 'True' : '真实'} ${r.fullPct.toFixed(1)}% vs ${curEn ? 'Reported' : '账面'} ${r.rdPct.toFixed(1)}% <em class="neg">(${curEn ? `+${r.gapPp.toFixed(1)} pp` : `多算 ${r.gapPp.toFixed(1)} 个百分点`})</em></span>`;
               }).join('');
 
             s4CalloutEl.className = `story-fp-callout is-expanded mode-${esc(curMode)}`;
@@ -1774,8 +1983,14 @@
 
     // ── Mount Scene 5: Interactive Seesaw Simulator ──
     const s5Host = container.querySelector('[data-story-seesaw-host]');
+    const s5AnchorGpuEl = container.querySelector('[data-s5-anchor-gpu]');
     if (s5Host) {
-      renderSeesawSimulator(s5Host, store);
+      renderSeesawSimulator(s5Host, store, {
+        mode: 'story',
+        onGpuChange: gpu => {
+          if (s5AnchorGpuEl) s5AnchorGpuEl.textContent = gpu;
+        },
+      });
     }
   }
 
@@ -1878,11 +2093,16 @@
       profiles[g] = buildVintageProfile(g);
     });
 
+    const simMode = (opts && opts.mode === 'full') ? 'full' : 'story';
+    const onGpuChange = (opts && typeof opts.onGpuChange === 'function') ? opts.onGpuChange : null;
     const reqInit = opts && opts.initialGpu ? String(opts.initialGpu).toUpperCase() : 'B200';
     let activeGpu = profiles[reqInit] ? reqInit : 'B200';
     const defaultUtil = 60;
     const en0 = isEnLang();
     const initP = profiles[activeGpu];
+    const utilBaseTick = simMode === 'full'
+      ? (en0 ? '60% (Base · Same as C2)' : '60% (基准 · 同 C2)')
+      : (en0 ? '60% (Base · Same as Scene 4)' : '60% (基准 · 同 Scene 4)');
 
     const presetDefsFor = (p, isEn) => [
       { id: 'live', label: isEn ? `Live ($${p.defaultRent.toFixed(2)} / 60%)` : `当前实测 ($${p.defaultRent.toFixed(2)} / 60%)`, rent: p.defaultRent, util: 60 },
@@ -1923,7 +2143,7 @@
               <label class="seesaw-slider-lbl" data-seesaw-rent-lbl>${en0 ? `${initP.gpu} Rental ($/GPU·hr)` : `${initP.gpu} 租金 ($/GPU·小时)`}</label>
               <span class="seesaw-slider-val" data-seesaw-rent-val>$${initP.defaultRent.toFixed(2)}/hr</span>
             </div>
-            <input type="range" class="seesaw-range" data-seesaw-rent min="${initP.minRent.toFixed(2)}" max="${initP.maxRent.toFixed(2)}" step="0.10" value="${initP.defaultRent.toFixed(2)}" aria-label="${en0 ? 'GPU rental USD per hour' : 'GPU 租金美元每小时'}">
+            <input type="range" class="seesaw-range" data-seesaw-rent min="${initP.minRent.toFixed(2)}" max="${initP.maxRent.toFixed(2)}" step="0.01" value="${initP.defaultRent.toFixed(2)}" aria-label="${en0 ? 'GPU rental USD per hour' : 'GPU 租金美元每小时'}">
             <div class="seesaw-scale-ticks" data-seesaw-rent-ticks></div>
           </div>
 
@@ -1933,7 +2153,7 @@
               <span class="seesaw-slider-val" data-seesaw-util-val>${defaultUtil}%</span>
             </div>
             <input type="range" class="seesaw-range" data-seesaw-util min="40" max="90" step="5" value="${defaultUtil}" aria-label="${en0 ? 'Cluster utilization percent' : '机房利用率百分比'}">
-            <div class="seesaw-scale-ticks"><span>${en0 ? '40% (Weak)' : '40% (需求走弱)'}</span><span>${en0 ? '60% (Base · Same as Scene 4)' : '60% (基准 · 同 Scene 4)'}</span><span>${en0 ? '90% (Full)' : '90% (满载)'}</span></div>
+            <div class="seesaw-scale-ticks"><span>${en0 ? '40% (Weak)' : '40% (需求走弱)'}</span><span>${esc(utilBaseTick)}</span><span>${en0 ? '90% (Full)' : '90% (满载)'}</span></div>
           </div>
         </div>
 
@@ -2089,10 +2309,13 @@
       }
       if (caveatEl) {
         const scopeNote = isEn ? (vc.scopeNoteEn || '') : (vc.scopeNote || '');
+        const alignRefEn = simMode === 'full' ? 'aligned with C2 &amp; B1 60% payback tier' : 'aligned with Scene 04 &amp; C2; B1 60% payback tier';
+        const alignRefZh = simMode === 'full' ? '与 C2 及 B1 60% 回本档完全同口径' : '与 Scene 04、C2 及 B1 60% 回本档完全同口径';
         caveatEl.innerHTML = isEn
-          ? `<strong>Explicit Model Assumptions (C5 · ${esc(p.label)}):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong> (8-GPU ${esc(p.label)} server/network/cooling); fixed opex <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>; economic redline <strong>${p.redlineMonths.toFixed(0)} mo</strong>; base utilization <strong>60%</strong> (aligned with Scene 04 &amp; C2; B1 60% payback tier). Rent defaults to <strong>Tier-1 public on-demand list median</strong> and API revenue uses <strong>OpenRouter public list prices</strong> (with cache-hit blend) — drag the rent slider to Ornn real-deal pricing to stress-test negotiated discounts.${scopeNote ? ` ${esc(scopeNote)}` : ''}`
-          : `<strong>显式模型假设与取值口径（C5 · ${esc(p.label)}）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong>（8 卡 ${esc(p.label)} 服务器/网络/液冷均摊）；运维 <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>；经济红线 <strong>${p.redlineMonths.toFixed(0)} 个月</strong>；默认基准利用率 <strong>60%</strong>（与 Scene 04、C2 及 B1 60% 回本档完全同口径）。价格来源：租金默认取 <strong>Tier-1 公开按需挂牌中位价</strong>，API 收入取 <strong>OpenRouter 公开挂牌价</strong>（含缓存命中折算），不含未公开私下大单协议价；向左拖动租金滑块即可模拟 Ornn 实成交价情景。${scopeNote ? ` ${esc(scopeNote)}` : ''}`;
+          ? `<strong>Explicit Model Assumptions (${esc(p.label)}):</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">Assumed</span> All-in GPU capex <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong> (8-GPU ${esc(p.label)} server/network/cooling); fixed opex <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>; economic redline <strong>${p.redlineMonths.toFixed(0)} mo</strong>; base utilization <strong>60%</strong> (${alignRefEn}). Rent defaults to <strong>Tier-1 public on-demand list median</strong> and API revenue uses <strong>OpenRouter public list prices</strong> (with cache-hit blend) — drag the ${esc(p.gpu)} rent slider to stress-test negotiated discounts.${scopeNote ? ` ${esc(scopeNote)}` : ''}`
+          : `<strong>显式模型假设与取值口径（${esc(p.label)}）：</strong> <span class="ev-badge ev-estimated" style="margin:0 4px">假设</span> 单卡整机 <strong>$${(p.capexUsd / 1000).toFixed(0)}k</strong>（8 卡 ${esc(p.label)} 服务器/网络/液冷均摊）；运维 <strong>$${p.fixedOpexUsdHr.toFixed(2)}/h</strong>；经济红线 <strong>${p.redlineMonths.toFixed(0)} 个月</strong>；默认基准利用率 <strong>60%</strong>（${alignRefZh}）。价格来源：租金默认取 <strong>Tier-1 公开按需挂牌中位价</strong>，API 收入取 <strong>OpenRouter 公开挂牌价</strong>（含缓存命中折算），不含未公开私下大单协议价；向左拖动 ${esc(p.gpu)} 租金滑块即可模拟实成交折扣情景。${scopeNote ? ` ${esc(scopeNote)}` : ''}`;
       }
+      if (onGpuChange) onGpuChange(activeGpu);
     }
 
     function update() {
@@ -2114,7 +2337,7 @@
         presetsWrap.querySelectorAll('[data-seesaw-preset]').forEach(btn => {
           const pr = Number(btn.getAttribute('data-rent'));
           const pu = Number(btn.getAttribute('data-util'));
-          btn.classList.toggle('active', Math.abs(pr - rent) < 0.051 && pu === utilPct);
+          btn.classList.toggle('active', Math.abs(pr - rent) < 0.006 && pu === utilPct);
         });
       }
 
@@ -2189,9 +2412,10 @@
           ? Math.max(1.5, Math.min(43, (Math.min(100, m.gmPct) / 100) * 43))
           : Math.max(1.5, Math.min(53, (Math.min(200, Math.abs(m.gmPct)) / 200) * 53));
         const barLeft = isPos ? zeroPos : (zeroPos - barW);
+        const dispName = compactSeesawModelName(m.name);
         return `
           <div class="seesaw-model-row">
-            <span class="seesaw-model-name" title="${esc(m.name)} (${isEn ? 'Full-load rev' : '满载产值'} $${m.rev100.toFixed(2)}/h)">${esc(m.name)}</span>
+            <span class="seesaw-model-name" title="${esc(m.name)} (${isEn ? 'Full-load rev' : '满载产值'} $${m.rev100.toFixed(2)}/h)">${esc(dispName)}</span>
             <div class="seesaw-bar-track">
               <div class="seesaw-bar-zero"></div>
               <div class="seesaw-bar-fill ${isPos ? 'pos' : 'neg'}" style="left:${barLeft.toFixed(1)}%;width:${barW.toFixed(1)}%"></div>
@@ -2234,12 +2458,19 @@
         const omNote = p.omittedCount > 0
           ? (isEn ? ` (Based on ${simModels.length} top open models with ${p.simHwUsed} benchmarks)` : `（注：基于 ${simModels.length} 款具备 ${p.simHwUsed} 实测吞吐的头部开源模型）`)
           : '';
-        breakevenEl.innerHTML = isEn
-          ? `<strong>Breakeven Inflection (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, top open-model ${esc(p.gpu)} median rental margin turns positive below <strong>$${beRent.toFixed(2)}/h</strong>; Neocloud payback becomes <strong>${bePbStr}</strong>.${esc(omNote)}`
-          : `<strong>盈亏拐点测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 ${esc(p.gpu)} 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利正式翻正；届时算力云单卡回本将变为 <strong>${bePbStr}</strong>。${esc(omNote)}`;
+        if (rent <= beRent + 1e-6) {
+          const cushion = Math.max(0, beRent - rent);
+          breakevenEl.innerHTML = isEn
+            ? `<strong>Breakeven Ceiling (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, current rent <strong>$${rent.toFixed(2)}/h</strong> is already below the top open-model breakeven ceiling of <strong>$${beRent.toFixed(2)}/h</strong> (a <strong>+$${cushion.toFixed(2)}/h</strong> margin cushion — median rental GM is positive); median margin only flips negative if rent rises above <strong>$${beRent.toFixed(2)}/h</strong> (where Neocloud payback would be <strong>${bePbStr}</strong>).${esc(omNote)}`
+            : `<strong>盈亏天花板测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当前租金 <strong>$${rent.toFixed(2)}/h</strong> 已低于头部开源模型租卡保本上限 <strong>$${beRent.toFixed(2)}/h</strong>（享有 <strong>$${cushion.toFixed(2)}/h</strong> 利润缓冲，中位毛利已为正）；仅当租金回升突破 <strong>$${beRent.toFixed(2)}/h</strong> 时租卡中位才会重新转亏（届时算力云回本将缩短至 <strong>${bePbStr}</strong>）。${esc(omNote)}`;
+        } else {
+          breakevenEl.innerHTML = isEn
+            ? `<strong>Breakeven Inflection (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, top open-model ${esc(p.gpu)} median rental margin turns positive only if rent falls below <strong>$${beRent.toFixed(2)}/h</strong>; at that rent, Neocloud payback becomes <strong>${bePbStr}</strong>.${esc(omNote)}`
+            : `<strong>盈亏拐点测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 ${esc(p.gpu)} 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利才正式翻正；届时算力云单卡回本将变为 <strong>${bePbStr}</strong>。${esc(omNote)}`;
+        }
       }
 
-      // 4. Seesaw Tilt Angle & Regime Stamp (native ZH & EN)
+      // 4. Seesaw Tilt Angle & Regime Stamp (native ZH & EN — explicitly distinguishing open-weight rental vs C1 closed-model scissors)
       let tiltDeg = 0;
       let regimeText = '';
       let regimeCls = 'infra';
@@ -2259,14 +2490,14 @@
         tiltDeg = 11;
         regimeCls = 'app';
         regimeText = isEn
-          ? `Inflection Reached (${p.gpu}): Cloud breaches 36m payback while app rental GM turns positive`
-          : '拐点达成：算力云跌破 36 月回本红线，租卡推理翻正，红利正式切向应用层';
+          ? `Open-Weight Inflection (${p.gpu}): Cloud breaches 36m payback while open-model rental GM turns positive`
+          : `开源推理拐点（${p.gpu}）：算力云跌破 36 月回本红线，开源模型租卡毛利翻正`;
       } else if (medGm != null && medGm >= 0) {
         tiltDeg = 6;
         regimeCls = 'app';
         regimeText = isEn
-          ? `Win-Win Zone (${p.gpu}): Rental inference GM is positive while Neocloud stays inside 36m payback`
-          : '双赢甜蜜区：租卡推理中位毛利翻正，同时算力云仍在 36 月红线内健康回本';
+          ? `Open-Weight Win-Win (${p.gpu}): Open-model rental GM is positive while cloud stays inside 36m payback (US closed-model 90D scissors in C1)`
+          : `开源租卡甜蜜区（${p.gpu}）：头部开源模型租卡中位翻正，算力云仍在 36 月红线内回本（美系闭源 90D 剪刀差另见 C1）`;
       } else if (posCount >= 2) {
         tiltDeg = -4;
         regimeCls = 'transition';
@@ -2311,32 +2542,98 @@
   // 4. PUBLIC API: renderFractureGrid(container, store, onInspect)
   // ═══════════════════════════════════════════════════════════════════════════
 
+  function _parseSparkDateMs(raw) {
+    if (!raw) return NaN;
+    const s = String(raw).trim();
+    const qm = s.match(/^(\d{2,4})-?Q([1-4])$/i);
+    if (qm) {
+      const yr = qm[1].length === 2 ? `20${qm[1]}` : qm[1];
+      const mo = String(Number(qm[2]) * 3).padStart(2, '0');
+      return Date.parse(`${yr}-${mo}-15T00:00:00Z`);
+    }
+    if (/^\d{4}-\d{2}$/.test(s)) return Date.parse(`${s}-15T00:00:00Z`);
+    return Date.parse(`${s}T00:00:00Z`);
+  }
+
+  function _fmtSparkTick(ms) {
+    if (!Number.isFinite(ms)) return '';
+    const d = new Date(ms);
+    const yy = String(d.getUTCFullYear()).slice(2);
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    return `${yy}-${mm}`;
+  }
+
   function _buildDualSparkSvg(seriesA, seriesB) {
     const W = 260;
-    const H = 54;
+    const H = 64;
     const padX = 4;
-    const padY = 6;
+    const padTop = 6;
+    const padBot = 16;
+    const plotH = H - padTop - padBot;
+
+    const parseSeries = pts => (pts || [])
+      .map(p => ({ date: p && p.date, ms: _parseSparkDateMs(p && p.date), value: Number(p && p.value) }))
+      .filter(p => Number.isFinite(p.ms) && Number.isFinite(p.value))
+      .sort((a, b) => a.ms - b.ms);
+
+    let ptsA = parseSeries(seriesA && seriesA.points);
+    let ptsB = parseSeries(seriesB && seriesB.points);
+
+    let minMs = Infinity;
+    let maxMs = -Infinity;
+    if (ptsA.length >= 2 && ptsB.length >= 2) {
+      const aMin = ptsA[0].ms, aMax = ptsA[ptsA.length - 1].ms;
+      const bMin = ptsB[0].ms, bMax = ptsB[ptsB.length - 1].ms;
+      const ovStart = Math.max(aMin, bMin);
+      const ovEnd = Math.min(aMax, bMax);
+      const tolMs = 20 * 86400000;
+      const ovA = ovStart < ovEnd ? ptsA.filter(p => p.ms >= ovStart - tolMs && p.ms <= ovEnd + tolMs) : [];
+      const ovB = ovStart < ovEnd ? ptsB.filter(p => p.ms >= ovStart - tolMs && p.ms <= ovEnd + tolMs) : [];
+      if (ovA.length >= 4 && ovB.length >= 4) {
+        ptsA = ovA;
+        ptsB = ovB;
+        minMs = Math.min(ptsA[0].ms, ptsB[0].ms);
+        maxMs = Math.max(ptsA[ptsA.length - 1].ms, ptsB[ptsB.length - 1].ms);
+      } else {
+        minMs = Math.min(aMin, bMin);
+        maxMs = Math.max(aMax, bMax);
+      }
+    } else {
+      const both = ptsA.concat(ptsB);
+      if (both.length) {
+        minMs = Math.min(...both.map(p => p.ms));
+        maxMs = Math.max(...both.map(p => p.ms));
+      }
+    }
+
+    const spanMs = Math.max(1, maxMs - minMs);
     const toPath = pts => {
-      const clean = (pts || []).filter(p => p && Number.isFinite(Number(p.value)));
-      if (clean.length < 2) return '';
-      const vals = clean.map(p => Number(p.value));
+      if (pts.length < 2) return '';
+      const vals = pts.map(p => p.value);
       const mn = Math.min(...vals);
       const mx = Math.max(...vals);
       const span = mx - mn || 1;
-      return clean.map((p, i) => {
-        const x = padX + (i / (clean.length - 1)) * (W - padX * 2);
-        const y = H - padY - ((Number(p.value) - mn) / span) * (H - padY * 2);
+      return pts.map((p, i) => {
+        const x = padX + ((p.ms - minMs) / spanMs) * (W - padX * 2);
+        const y = padTop + plotH - ((p.value - mn) / span) * plotH;
         return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(' ');
     };
-    const pathA = toPath(seriesA && seriesA.points);
-    const pathB = toPath(seriesB && seriesB.points);
-    const midY = (H / 2).toFixed(1);
+    const pathA = toPath(ptsA);
+    const pathB = toPath(ptsB);
+    const midY = (padTop + plotH / 2).toFixed(1);
+    const baseY = (padTop + plotH + 2).toFixed(1);
+    const startLbl = Number.isFinite(minMs) ? _fmtSparkTick(minMs) : '';
+    const endLbl = Number.isFinite(maxMs) ? _fmtSparkTick(maxMs) : '';
+    const en = isEnLang();
     return `
-      <svg class="fracture-spark-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="双变量方向对比图">
+      <svg class="fracture-spark-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${en ? 'Time-aligned dual-series direction sparkline' : '同时间轴双变量方向对比图'}">
         <line x1="${padX}" y1="${midY}" x2="${W - padX}" y2="${midY}" stroke="#d8d0c0" stroke-dasharray="2,2" stroke-width="1"/>
+        <line x1="${padX}" y1="${baseY}" x2="${W - padX}" y2="${baseY}" stroke="#e4ddd0" stroke-width="0.9"/>
         ${pathA ? `<path d="${pathA}" fill="none" stroke="#16425b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
         ${pathB ? `<path d="${pathB}" fill="none" stroke="#8b2635" stroke-width="2" stroke-dasharray="4,2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${startLbl ? `<text x="${padX}" y="${H - 3}" text-anchor="start" font-size="8.5" font-family="var(--font-mono)" fill="#78716c">${esc(startLbl)}</text>` : ''}
+        ${endLbl ? `<text x="${W - padX}" y="${H - 3}" text-anchor="end" font-size="8.5" font-family="var(--font-mono)" fill="#78716c">${esc(endLbl)}</text>` : ''}
       </svg>
     `;
   }
@@ -2348,71 +2645,95 @@
       container.innerHTML = '';
       return;
     }
+    const en = isEnLang();
     const isCompact = Boolean(opts && opts.compact);
     const evCls = b => (b === '实测' ? 'ev-measured' : (b === '判断' ? 'ev-judgment' : 'ev-estimated'));
+    const evLbl = b => {
+      if (!en) return b || '实测';
+      if (b === '实测') return 'Measured';
+      if (b === '判断') return 'Judgment';
+      return 'Estimated';
+    };
 
     if (isCompact) {
       container.innerHTML = `
-        <section class="fracture-strip" aria-label="四处跨层撕裂红旗速览">
+        <section class="fracture-strip" aria-label="${en ? 'Cross-Layer Divergence Alerts' : '四处跨层撕裂红旗速览'}">
           <div class="fracture-strip-head">
-            <span class="fracture-strip-kicker">跨层撕裂警报 · 4 处信号背离正在发生</span>
-            <span class="fracture-strip-hint">点击任一警报直达完整研报沙盘精查 →</span>
+            <span class="fracture-strip-kicker">${en ? 'CROSS-LAYER DIVERGENCE ALERTS · 4 LIVE FRACTURES' : '跨层撕裂警报 · 4 处信号背离正在发生'}</span>
+            <span class="fracture-strip-hint">${en ? 'Click any alert to inspect in the Full Research Sandbox →' : '点击任一警报直达完整研报沙盘精查 →'}</span>
           </div>
           <div class="fracture-strip-grid">
-            ${cards.map(card => `
-              <button type="button"
-                class="fracture-card fracture-card-compact tone-${esc(card.tone || 'neutral')}"
-                data-fracture-id="${esc(card.id)}"
-                data-fracture-sandbox="${esc((card.sandboxIds || []).join(','))}">
-                <div class="fracture-compact-top">
-                  <span class="fracture-pair-id">${esc(card.id)} · ${esc(card.pair)}</span>
-                  <span class="stance-state-pill tone-${esc(card.tone || 'neutral')}">${esc(card.statusLabel || '')}</span>
-                </div>
-                <div class="fracture-compact-text">${esc(card.storyAlert || card.watchFor || card.title)}</div>
-              </button>
-            `).join('')}
+            ${cards.map(card => {
+              const pair = en ? (card.pairEn || card.pair) : card.pair;
+              const stLbl = en ? (card.statusLabelEn || card.statusLabel || '') : (card.statusLabel || '');
+              const alertTxt = en
+                ? (card.storyAlertEn || card.watchForEn || card.titleEn || card.storyAlert || card.watchFor || card.title)
+                : (card.storyAlert || card.watchFor || card.title);
+              return `
+                <button type="button"
+                  class="fracture-card fracture-card-compact tone-${esc(card.tone || 'neutral')}"
+                  data-fracture-id="${esc(card.id)}"
+                  data-fracture-sandbox="${esc((card.sandboxIds || []).join(','))}">
+                  <div class="fracture-compact-top">
+                    <span class="fracture-pair-id">${esc(card.id)} · ${esc(pair)}</span>
+                    <span class="stance-state-pill tone-${esc(card.tone || 'neutral')}">${esc(stLbl)}</span>
+                  </div>
+                  <div class="fracture-compact-text">${esc(alertTxt)}</div>
+                </button>
+              `;
+            }).join('')}
           </div>
         </section>
       `;
     } else {
       container.innerHTML = `
-        <section class="fracture-block" aria-label="跨主线链条撕裂诊断卡">
+        <section class="fracture-block" aria-label="${en ? 'Cycle Fracture Diagnostics' : '跨主线链条撕裂诊断卡'}">
           <div class="fracture-block-head">
             <div>
-              <div class="fracture-kicker">CYCLE FRACTURE DIAGNOSTICS · 跨层背离体检</div>
-              <h3 class="fracture-block-title">哪里正在撕裂？四组跨主线红旗配对</h3>
+              <div class="fracture-kicker">${en ? 'CYCLE FRACTURE DIAGNOSTICS · CROSS-LAYER DIVERGENCE' : 'CYCLE FRACTURE DIAGNOSTICS · 跨层背离体检'}</div>
+              <h3 class="fracture-block-title">${en ? 'Where Is the Cycle Fracturing? Four Cross-Line Divergence Pairs' : '哪里正在撕裂？四组跨主线红旗配对'}</h3>
             </div>
-            <span class="fracture-scale-note">不同量纲独立缩放 · 仅比方向背离，不比纵轴距离</span>
+            <span class="fracture-scale-note">${en ? 'Shared date axis · Independent Y-scales (direction only)' : '同时间轴对齐 · 独立纵轴缩放（仅比方向背离）'}</span>
           </div>
           <div class="fracture-grid">
-            ${cards.map(card => `
-              <article class="fracture-card tone-${esc(card.tone || 'neutral')}" data-fracture-id="${esc(card.id)}">
-                <div class="fracture-card-top">
-                  <span class="fracture-pair-id">${esc(card.id)} · ${esc(card.pair)}</span>
-                  <span style="display:inline-flex;gap:5px;align-items:center">
-                    <span class="ev-badge ${evCls(card.evidenceBadge)}">${esc(card.evidenceBadge || '实测')}</span>
-                    <span class="stance-state-pill tone-${esc(card.tone || 'neutral')}">${esc(card.statusLabel || '')}</span>
-                  </span>
-                </div>
-                <div class="fracture-card-title">${esc(card.title)}</div>
-                <div class="fracture-readings">
-                  <span class="rd-a">━ ${esc(card.readingA || '—')}</span>
-                  <span class="rd-b">┅ ${esc(card.readingB || '—')}</span>
-                </div>
-                <div class="fracture-spark-wrap">
-                  <div class="fracture-spark-meta">
-                    <span>━ ${esc((card.seriesA && card.seriesA.name) || '')}</span>
-                    <span>┅ ${esc((card.seriesB && card.seriesB.name) || '')}</span>
+            ${cards.map(card => {
+              const pair = en ? (card.pairEn || card.pair) : card.pair;
+              const stLbl = en ? (card.statusLabelEn || card.statusLabel || '') : (card.statusLabel || '');
+              const title = en ? (card.titleEn || card.title) : card.title;
+              const rdA = en ? (card.readingAEn || card.readingA || '—') : (card.readingA || '—');
+              const rdB = en ? (card.readingBEn || card.readingB || '—') : (card.readingB || '—');
+              const watchTxt = en ? (card.watchForEn || card.watchFor || '') : (card.watchFor || '');
+              const nameA = en ? ((card.seriesA && (card.seriesA.nameEn || card.seriesA.name)) || '') : ((card.seriesA && card.seriesA.name) || '');
+              const nameB = en ? ((card.seriesB && (card.seriesB.nameEn || card.seriesB.name)) || '') : ((card.seriesB && card.seriesB.name) || '');
+              return `
+                <article class="fracture-card tone-${esc(card.tone || 'neutral')}" data-fracture-id="${esc(card.id)}">
+                  <div class="fracture-card-top">
+                    <span class="fracture-pair-id">${esc(card.id)} · ${esc(pair)}</span>
+                    <span style="display:inline-flex;gap:5px;align-items:center">
+                      <span class="ev-badge ${evCls(card.evidenceBadge)}">${esc(evLbl(card.evidenceBadge))}</span>
+                      <span class="stance-state-pill tone-${esc(card.tone || 'neutral')}">${esc(stLbl)}</span>
+                    </span>
                   </div>
-                  ${_buildDualSparkSvg(card.seriesA, card.seriesB)}
-                </div>
-                <div class="fracture-watch"><strong>重点警惕：</strong>${esc(card.watchFor || '')}</div>
-                <div class="fracture-foot">
-                  <button type="button" class="fracture-inspect-btn" data-fracture-anchor="${esc(card.anchor || '')}">查看对应主线 →</button>
-                  <button type="button" class="fracture-inspect-btn" data-fracture-sandbox="${esc((card.sandboxIds || []).join(','))}">在沙盘中精查 →</button>
-                </div>
-              </article>
-            `).join('')}
+                  <div class="fracture-card-title">${esc(title)}</div>
+                  <div class="fracture-readings">
+                    <span class="rd-a">━ ${esc(rdA)}</span>
+                    <span class="rd-b">┅ ${esc(rdB)}</span>
+                  </div>
+                  <div class="fracture-spark-wrap">
+                    <div class="fracture-spark-meta">
+                      <span>━ ${esc(nameA)}</span>
+                      <span>┅ ${esc(nameB)}</span>
+                    </div>
+                    ${_buildDualSparkSvg(card.seriesA, card.seriesB)}
+                  </div>
+                  <div class="fracture-watch"><strong>${en ? 'Watch for: ' : '重点警惕：'}</strong>${esc(watchTxt)}</div>
+                  <div class="fracture-foot">
+                    <button type="button" class="fracture-inspect-btn" data-fracture-anchor="${esc(card.anchor || '')}">${en ? 'Inspect Line →' : '查看对应主线 →'}</button>
+                    <button type="button" class="fracture-inspect-btn" data-fracture-sandbox="${esc((card.sandboxIds || []).join(','))}">${en ? 'Open in Sandbox →' : '在沙盘中精查 →'}</button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
           </div>
         </section>
       `;
@@ -2475,6 +2796,7 @@
   function renderKillSwitchMeters(container, store) {
     if (!container || !store) return;
 
+    const en = isEnLang();
     const lineA = store.lineA || {};
     const lineB = store.lineB || {};
     const supply = extractSupply(store);
@@ -2497,10 +2819,16 @@
     const hwFillWidth = hwHasVal ? Math.max(1.5, tw3m >= 20 ? (hwPosPct - hwTickPct) : hwPosPct) : 0;
     const hwTone = hwTriggered ? 'danger' : (hwNear ? 'warn' : 'calm');
     const hwCls = hwTriggered ? 'triggered' : (hwNear ? 'near' : '');
-    const hwPill = hwTriggered ? '已触发' : (hwNear ? '接近红线' : '远离红线');
-    const hwStatus = hwTriggered
-      ? `${tw3m != null && tw3m < 20 ? '台系增速跌破 20%' : '库存积压红灯触发'} · 积压预警 ${redCnt} 家`
-      : (hwNear ? `距 <20% 红线偏近 · 库存积压预警 ${redCnt} 家` : `距 <20% 红线尚远 · 库存积压预警 ${redCnt} 家`);
+    const hwPill = en
+      ? (hwTriggered ? 'Triggered' : (hwNear ? 'Near Redline' : 'Clear'))
+      : (hwTriggered ? '已触发' : (hwNear ? '接近红线' : '远离红线'));
+    const hwStatus = en
+      ? (hwTriggered
+        ? `${tw3m != null && tw3m < 20 ? 'Taiwan YoY fell below 20%' : 'Inventory glut red flag triggered'} · ${redCnt} inv red flags`
+        : (hwNear ? `Near <20% redline · ${redCnt} inv red flags` : `Well above <20% redline · ${redCnt} inv red flags`))
+      : (hwTriggered
+        ? `${tw3m != null && tw3m < 20 ? '台系增速跌破 20%' : '库存积压红灯触发'} · 积压预警 ${redCnt} 家`
+        : (hwNear ? `距 <20% 红线偏近 · 库存积压预警 ${redCnt} 家` : `距 <20% 红线尚远 · 库存积压预警 ${redCnt} 家`));
 
     // ── (b) 巨头削减开支: CAPEX/OCF >100% 且指引净下调 ──
     const capexPct = cash.capexToOcfPct;
@@ -2528,11 +2856,15 @@
     const capexPosPct = capexHasVal ? _clamp((capexPct / capexMax) * 100, 2, 98) : 0;
     const capexTone = capexTriggered ? 'danger' : (capexNear ? 'warn' : 'calm');
     const capexCls = capexTriggered ? 'triggered' : (capexNear ? 'near' : '');
-    const capexPill = capexTriggered ? '已触发' : (capexNear ? '逼近红线' : '尚在安全区');
-    const capexRightHint = creditTight
-      ? '边际融资收紧'
-      : (creditWatch ? '信用分化预警' : `指引 ${guidUp}升/${guidDn}降`);
-    const capexStatus = `${negCnt}/${totalCos}家单季转负 · ${capexRightHint}`;
+    const capexPill = en
+      ? (capexTriggered ? 'Triggered' : (capexNear ? 'Near Redline' : 'Safe Zone'))
+      : (capexTriggered ? '已触发' : (capexNear ? '逼近红线' : '尚在安全区'));
+    const capexRightHint = en
+      ? (creditTight ? 'Credit tightening' : (creditWatch ? 'Credit watch' : `Guide ${guidUp}↑/${guidDn}↓`))
+      : (creditTight ? '边际融资收紧' : (creditWatch ? '信用分化预警' : `指引 ${guidUp}升/${guidDn}降`));
+    const capexStatus = en
+      ? `${negCnt}/${totalCos} single-Q FCF<0 · ${capexRightHint}`
+      : `${negCnt}/${totalCos}家单季转负 · ${capexRightHint}`;
 
     // ── (c) 价值切向应用: 严格对齐后端主线 C 状态机 (VALUE_MIGRATION_TO_APP) 单一事实源 ──
     const lineCStance = (store.lineC && store.lineC.stance) || {};
@@ -2542,8 +2874,14 @@
     const us3_90 = num(c1w90.us3GeoMeanDeltaPct, null);
     const scissors90 = num(c1w90.scissorsRatioLatest, null);
 
-    const b200Ornn = _computeOrnn30d(store, 'B200');
-    const b200D30 = b200Ornn ? b200Ornn.delta30dPct : null;
+    // Prefer canonical backend 30D field so Dual-Horizon, B2, and Kill Switch 3 always agree
+    const canonicalB200D30 = num(
+      lineB.b2Basis && lineB.b2Basis.byGpu && lineB.b2Basis.byGpu.B200 && lineB.b2Basis.byGpu.B200.ornnChange30dPct,
+      null
+    );
+    const b200OrnnFallback = canonicalB200D30 == null ? _computeOrnn30d(store, 'B200') : null;
+    const b200D30 = canonicalB200D30 != null ? canonicalB200D30 : (b200OrnnFallback ? b200OrnnFallback.delta30dPct : null);
+
     const ownedGm = app.b200OwnedMedPct != null ? app.b200OwnedMedPct : app.ownedMedPct;
     const rentalGm = app.b200RentalMedPct != null ? app.b200RentalMedPct : app.rentalMedPct;
     const rentModels = app.models.filter(m => m && m.hardware && m.hardware.b200 && m.hardware.b200.rental && num(m.hardware.b200.rental.gm60Pct, null) != null);
@@ -2552,10 +2890,10 @@
 
     // Official flip ONLY when backend Line C confirms VALUE_MIGRATION_TO_APP (90D B200 <= -5% & 90D US3 Token >= -5% & Vol >= 0%)
     const appFlipped = lineCState === 'VALUE_MIGRATION_TO_APP';
-    // Early/local softening: 30D B200 dip or B300 rental margin turning positive while 90D scissors/Token still squeezed
+    // Early/local softening: open-weight Blackwell rental GM positive or B200 30D dip while US closed-model 90D scissors still compressing
     const appPartial = !appFlipped && ((b200D30 != null && b200D30 <= -10) || (rentalGm != null && rentalGm >= 0));
 
-    // Horizontal gauge maps B300 rental inference gross margin on [-80%, +80%] vs 0% breakeven threshold
+    // Horizontal gauge maps B200 open-weight rental inference gross margin on [-80%, +80%] vs 0% breakeven threshold
     const appMin = -80;
     const appMax = 80;
     const appSpan = appMax - appMin;
@@ -2567,31 +2905,47 @@
     const appTone = appFlipped ? 'positive' : (appPartial ? 'warn' : 'pending');
     const appFillTone = appFlipped ? 'positive' : (appPartial ? 'warn' : 'pending');
     const appCls = appFlipped ? 'triggered' : (appPartial ? 'near' : '');
-    const appPill = appFlipped ? '已切向应用' : (appPartial ? '局部松动' : '尚未切换');
+    const appPill = en
+      ? (appFlipped ? 'Flipped to Apps' : (appPartial ? 'Open-Weight Only' : 'Not Yet'))
+      : (appFlipped ? '已切向应用' : (appPartial ? '开源先行 · 闭源承压' : '尚未切换'));
     const ownedTag = ownedGm != null ? `${fmtSigned(ownedGm, 1)}${ownedGm >= 60 ? '' : ' (<60%)'}` : '—';
-    const appStatus = appFlipped
-      ? `90D 剪刀差收敛 · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
-      : (appPartial
-        ? (rentalGm != null && rentalGm >= 0
-          ? `毛利已过 0% · 但 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} 未止跌`
-          : `90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}（Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}）未止跌`)
-        : `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`);
-    const appTipVerdict = appFlipped
-      ? '主线 C 已确认价值向应用层迁移。'
-      : (appPartial
-        ? '仅现局部松动（B300 租卡翻正 / B200 短线回调），但 90D 主窗口算力剪刀差未收敛、Token 仍在杀价，利润大头尚未正式切向应用层。'
-        : '利润尚未切向应用层。');
+    const appStatus = en
+      ? (appFlipped
+        ? `90D scissors closed · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
+        : (appPartial
+          ? (rentalGm != null && rentalGm >= 0
+            ? `Open-weight >0% (${rentPosCnt}/${rentTotCnt}) · US closed 90D scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} still tight`
+            : `US closed 90D scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} (Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}) still compressing`)
+          : `B200 30D ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · Owned ${ownedTag}`))
+      : (appFlipped
+        ? `90D 剪刀差收敛 · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
+        : (appPartial
+          ? (rentalGm != null && rentalGm >= 0
+            ? `开源租卡已翻正 (${rentPosCnt}/${rentTotCnt}) · 美系闭源 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} 仍承压`
+            : `美系闭源 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}（Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}）未止跌`)
+          : `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`));
+    const appTipVerdict = en
+      ? (appFlipped
+        ? 'Line C confirms value migration to the application layer.'
+        : (appPartial
+          ? 'Open-weight Blackwell rental margins have turned positive, but US closed-model 90D scissors remain elevated as Token prices compress faster than compute rents — broad value migration has not yet confirmed.'
+          : 'Value has not yet migrated to the application layer.'))
+      : (appFlipped
+        ? '主线 C 已确认价值向应用层迁移。'
+        : (appPartial
+          ? '开源模型在 Blackwell 上的租卡毛利已局部翻正，但美系闭源 90D 主窗口剪刀差仍高、Token 仍在杀价，行业利润大头尚未全面切向应用层。'
+          : '利润尚未切向应用层。'));
 
     const meters = [
       {
         id: 'hardware',
-        title: '硬件周期见顶了吗？',
+        title: en ? 'Has the Hardware Cycle Peaked?' : '硬件周期见顶了吗？',
         pill: hwPill,
         tone: hwTone,
         fillTone: hwTone,
         cls: hwCls,
         readout: tw3m != null ? fmtSigned(tw3m, 1) : '—',
-        unit: '台系近3月同比',
+        unit: en ? 'Taiwan 3M YoY' : '台系近3月同比',
         zoneKind: 'danger',
         zoneLeft: 0,
         zoneWidth: hwTickPct,
@@ -2600,22 +2954,24 @@
         posPct: hwPosPct,
         fillLeft: hwFillLeft,
         fillWidth: hwFillWidth,
-        axisMin: '0% 见顶区',
-        axisThresh: '红线 <20%',
-        axisMax: `${hwMax}%+ 高景气`,
+        axisMin: en ? '0% Peak Zone' : '0% 见顶区',
+        axisThresh: en ? 'Redline <20%' : '红线 <20%',
+        axisMax: en ? `${hwMax}%+ Boom` : `${hwMax}%+ 高景气`,
         status: hwStatus,
         target: 'section-a1',
-        tip: `触发规则：台系四环节近 3 月营收同比 <20% 或 SEC 核心硬件厂商库存积压红灯 ≥1 家。当前台系 ${tw3m != null ? fmtSigned(tw3m, 1) : '—'}，库存积压红灯 ${redCnt} 家。点击查看 A1 台系月营收明细。`,
+        tip: en
+          ? `Trigger rule: Taiwan 4-link 3M revenue YoY <20% or >=1 SEC hardware inventory glut red flag. Current Taiwan YoY: ${tw3m != null ? fmtSigned(tw3m, 1) : '—'}; inventory red flags: ${redCnt}. Click to open A1 Taiwan monthly revenue.`
+          : `触发规则：台系四环节近 3 月营收同比 <20% 或 SEC 核心硬件厂商库存积压红灯 ≥1 家。当前台系 ${tw3m != null ? fmtSigned(tw3m, 1) : '—'}，库存积压红灯 ${redCnt} 家。点击查看 A1 台系月营收明细。`,
       },
       {
         id: 'capex',
-        title: '巨头会削减开支吗？',
+        title: en ? 'Will Hyperscalers Cut CAPEX?' : '巨头会削减开支吗？',
         pill: capexPill,
         tone: capexTone,
         fillTone: capexTone,
         cls: capexCls,
         readout: capexPct != null ? fmt(capexPct, 1, '', '%') : '—',
-        unit: '开支÷现金流',
+        unit: en ? 'CAPEX ÷ OCF' : '开支÷现金流',
         zoneKind: 'danger',
         zoneLeft: capexTickPct,
         zoneWidth: Math.max(0, 100 - capexTickPct),
@@ -2624,22 +2980,24 @@
         posPct: capexPosPct,
         fillLeft: 0,
         fillWidth: capexHasVal ? Math.max(1.5, capexPosPct) : 0,
-        axisMin: '0% 造血覆盖',
-        axisThresh: '红线 >100%',
-        axisMax: `${capexMax}% 透支区`,
+        axisMin: en ? '0% Self-Funded' : '0% 造血覆盖',
+        axisThresh: en ? 'Redline >100%' : '红线 >100%',
+        axisMax: en ? `${capexMax}% Deficit` : `${capexMax}% 透支区`,
         status: capexStatus,
         target: 'section-b4',
-        tip: `触发规则：四大云厂近 4 季滚动资本开支 ÷ 经营现金流 >100% 且活跃财年指引净下调。当前 ${capexPct != null ? capexPct.toFixed(1) + '%' : '—'}，${cash.latestQ || '最新季'} ${negCnt}/${totalCos} 家单季自由现金流转负，指引 ${guidUp} 升 / ${guidDn} 降${creditTight ? '，高风险信用利差同步收紧' : ''}。点击查看 B4 现金流压力。`,
+        tip: en
+          ? `Trigger rule: Big-4 TTM CAPEX ÷ OCF >100% AND net downward CAPEX guidance revisions. Current: ${capexPct != null ? capexPct.toFixed(1) + '%' : '—'}; ${cash.latestQ || 'latest'} ${negCnt}/${totalCos} single-Q FCF negative; guidance ${guidUp} up / ${guidDn} down${creditTight ? '; distressed credit spreads tightening' : ''}. Click to open B4 cash-flow pressure.`
+          : `触发规则：四大云厂近 4 季滚动资本开支 ÷ 经营现金流 >100% 且活跃财年指引净下调。当前 ${capexPct != null ? capexPct.toFixed(1) + '%' : '—'}，${cash.latestQ || '最新季'} ${negCnt}/${totalCos} 家单季自由现金流转负，指引 ${guidUp} 升 / ${guidDn} 降${creditTight ? '，高风险信用利差同步收紧' : ''}。点击查看 B4 现金流压力。`,
       },
       {
         id: 'app-flip',
-        title: '价值切向应用了吗？',
+        title: en ? 'Has Value Shifted to Apps?' : '价值切向应用了吗？',
         pill: appPill,
         tone: appTone,
         fillTone: appFillTone,
         cls: appCls,
         readout: rentalGm != null ? fmtSigned(rentalGm, 1) : '—',
-        unit: 'B200 租卡毛利',
+        unit: en ? 'B200 Open-Model Rental GM' : 'B200 开源租卡毛利',
         zoneKind: 'positive',
         zoneLeft: appTickPct,
         zoneWidth: Math.max(0, 100 - appTickPct),
@@ -2648,20 +3006,22 @@
         posPct: appPosPct,
         fillLeft: appFillLeft,
         fillWidth: appFillWidth,
-        axisMin: '−80% 租卡倒亏',
-        axisThresh: '盈亏线 0%',
-        axisMax: '+80% 租卡盈利',
+        axisMin: en ? '−80% Rental Loss' : '−80% 租卡倒亏',
+        axisThresh: en ? 'Breakeven 0%' : '盈亏线 0%',
+        axisMax: en ? '+80% Rental Profit' : '+80% 租卡盈利',
         status: appStatus,
         target: 'section-c1',
-        tip: `正式切换口径（与主线 C 一致）：90D B200 实成交 ≤−5% 且 美系 Token 90D ≥−5% 且 用量不萎缩。当前 90D B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}、美系 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}（剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}）；局部信号：B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}、B200 租卡 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}（B300 租卡 ${app.rentalMedPct != null ? fmtSigned(app.rentalMedPct, 1) : '—'}）。${appTipVerdict} 点击查看 C1 价值迁移剪刀差。`,
+        tip: en
+          ? `Official migration rule (aligned with Line C): 90D B200 real deals <=-5%, US closed-model 90D Token >=-5%, and non-shrinking volume. Current 90D: B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}, US3 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'} (scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}). Open-weight Blackwell signal: B200 30D ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}, B200 rental GM ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? ` (${rentPosCnt}/${rentTotCnt} profitable)` : ''}, owned ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'} (B300 rental ${app.rentalMedPct != null ? fmtSigned(app.rentalMedPct, 1) : '—'}). ${appTipVerdict} Click to open C1 scissors.`
+          : `正式切换口径（与主线 C 一致）：90D B200 实成交 ≤−5% 且美系闭源 Token 90D ≥−5% 且用量不萎缩。当前 90D B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'}、美系 Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}（剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}）；开源 Blackwell 信号：B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'}、B200 租卡 ${rentalGm != null ? fmtSigned(rentalGm, 1) : '—'}${rentTotCnt ? `（${rentPosCnt}/${rentTotCnt} 款盈利）` : ''}、自建 ${ownedGm != null ? fmtSigned(ownedGm, 1) : '—'}（B300 租卡 ${app.rentalMedPct != null ? fmtSigned(app.rentalMedPct, 1) : '—'}）。${appTipVerdict} 点击查看 C1 价值迁移剪刀差。`,
       },
     ];
 
     container.innerHTML = `
-      <div class="ks-meters-section" aria-label="周期拐点红线仪表">
+      <div class="ks-meters-section" aria-label="${en ? 'Cycle Inflection Gauges' : '周期拐点红线仪表'}">
         <div class="ks-meters-head">
-          <span class="ks-meters-kicker">拐点红线 · CYCLE INFLECTION GAUGES</span>
-          <span class="ks-meters-legend"><i class="ks-legend-tick" aria-hidden="true"></i> 竖线为触发门槛 · 点击直达底层验证</span>
+          <span class="ks-meters-kicker">${en ? 'CYCLE INFLECTION GAUGES · KEY THRESHOLDS' : '拐点红线 · CYCLE INFLECTION GAUGES'}</span>
+          <span class="ks-meters-legend"><i class="ks-legend-tick" aria-hidden="true"></i> ${en ? 'Vertical tick = trigger threshold · Click to verify' : '竖线为触发门槛 · 点击直达底层验证'}</span>
         </div>
         <div class="ks-meters-grid">
           ${meters.map(m => `

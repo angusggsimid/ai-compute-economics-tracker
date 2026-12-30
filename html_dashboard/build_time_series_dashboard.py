@@ -123,6 +123,9 @@ THROUGHPUT_PATH = ROOT / "tracker_data" / "backfills" / "throughput_benchmarks.j
 CREDIT_FINANCING_PATH = ROOT / "tracker_data" / "backfills" / "credit_financing.json"
 NEOCLOUD_DEBT_PATH = ROOT / "tracker_data" / "backfills" / "neocloud_debt.json"
 ECOSYSTEM_PROXIES_PATH = ROOT / "tracker_data" / "backfills" / "ecosystem_proxies.json"
+EIA_GRID_PERMITTING_PATH = ROOT / "tracker_data" / "backfills" / "eia_grid_permitting.json"
+MEMORY_PRICES_PATH = ROOT / "tracker_data" / "backfills" / "memory_prices.json"
+MEMORY_ARCHIVE_PATH = ROOT / "tracker_data" / "archive" / "memory_prices" / "history.json"
 FROZEN_GPU_HISTORY_PATH = ROOT / "data" / "frozen_gpu_history_2023_2026.json"
 OUTPUT_PATH = Path(__file__).resolve().parent / "ai_compute_economics_monitor.html"
 SNAPSHOT_PATH = Path(__file__).resolve().parent / "v4" / "time_series_snapshot.json"
@@ -969,6 +972,11 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     credit_raw = _load_opt(CREDIT_FINANCING_PATH)
     neocloud_debt_raw = _load_opt(NEOCLOUD_DEBT_PATH)
     eco_raw = _load_opt(ECOSYSTEM_PROXIES_PATH)
+    eia_perm_raw = _load_opt(EIA_GRID_PERMITTING_PATH)
+    mem_prices_raw = _load_opt(MEMORY_PRICES_PATH)
+    mem_archive_raw = _load_opt(MEMORY_ARCHIVE_PATH)
+    if not isinstance(mem_archive_raw, list):
+        mem_archive_raw = []
     frozen_gpu_hist = load_frozen_gpu_history(FROZEN_GPU_HISTORY_PATH)
     thesis_raw = _load_opt(THESIS_PATH)
 
@@ -1013,7 +1021,14 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
         "inventoryTab": sec_sc_raw.get("inventoryTab") or {},
         "equipmentTab": sec_sc_raw.get("equipmentTab") or {},
     } if sec_sc_raw else {}
-    line_a_v5 = build_line_a_v5_extensions(credit_raw, ep_dc_raw, sec_sc_raw)
+    line_a_v5 = build_line_a_v5_extensions(
+        credit_raw,
+        ep_dc_raw,
+        sec_sc_raw,
+        eia_permitting_raw=eia_perm_raw,
+        memory_prices_raw=mem_prices_raw,
+        memory_archive_raw=mem_archive_raw,
+    )
     if sec_sc_payload:
         sec_sc_payload["bullwhipTab"] = line_a_v5["bullwhipTab"]
     mismatch_payload = silicon_to_power_mismatch(ep_shipments, ep_dc_payload) if (ep_shipments and ep_dc_payload) else {}
@@ -1025,8 +1040,10 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     snapshot["datasets"]["secSupplyChain"] = sec_sc_payload
     snapshot["datasets"]["siliconPowerMismatch"] = mismatch_payload
     snapshot["datasets"]["gridStartsMomentum"] = line_a_v5["gridStartsMomentum"]
+    snapshot["datasets"]["a3GridPermitting"] = line_a_v5["a3GridPermitting"]
     snapshot["datasets"]["a3PhysicalFriction"] = line_a_v5["a3PhysicalFriction"]
     snapshot["datasets"]["a4MemorySpreadAudit"] = line_a_v5["a4MemorySpreadAudit"]
+    snapshot["datasets"]["a6MemoryPriceDesk"] = line_a_v5["a6MemoryPriceDesk"]
     snapshot["datasets"]["lineAStance"] = line_a_stance
     snapshot["datasets"]["fredPower"] = fred_power_summary(fr_raw) if fr_raw else {}
 
@@ -1099,7 +1116,10 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
     snapshot["datasets"]["c4cEcosystem"] = line_c4c_ecosystem_proxies(eco_raw)
     snapshot["datasets"]["c4dVcFundingTide"] = line_c_v5["c4dVcFundingTide"]
     snapshot["datasets"]["lineCStance"] = line_c_stance
-    snapshot["datasets"]["coverage"] = build_coverage_payload(root=ROOT)
+    snapshot["datasets"]["coverage"] = build_coverage_payload(
+        root=ROOT,
+        generated_at=snapshot["meta"].get("generatedAt"),
+    )
     snapshot["datasets"]["transitions"] = build_transitions_ledger(credit_analysis=b6_credit)
     snapshot["datasets"]["inferenceMargin"] = inference_margin_cushion(
         neocloud_rows,
@@ -1136,8 +1156,10 @@ def build_snapshot(freeze: bool = False, snapshot_dir: Path | None = None) -> di
         "secSupplyChain": sec_sc_payload,
         "siliconPowerMismatch": mismatch_payload,
         "gridStartsMomentum": line_a_v5["gridStartsMomentum"],
+        "a3GridPermitting": line_a_v5["a3GridPermitting"],
         "a3PhysicalFriction": line_a_v5["a3PhysicalFriction"],
         "a4MemorySpreadAudit": line_a_v5["a4MemorySpreadAudit"],
+        "a6MemoryPriceDesk": line_a_v5["a6MemoryPriceDesk"],
     }
     line_b_bundle = {
         "b1PricingDesk": b1_desk,
@@ -1291,7 +1313,7 @@ def _clocks_section() -> str:
         detail_items = [
             "<b>确认条件</b>",
             *[f"<span>· {c}</span>" for c in clock.get("confirms", [])],
-            "<b>反证条件</b>",
+            "<b>转向观察点</b>",
             *[f"<span>· {c}</span>" for c in clock.get("disconfirms", [])],
             *watch_lines,
             "<b>当前阻塞</b>",
@@ -1308,7 +1330,7 @@ def _clocks_section() -> str:
             f'<p class="clock-metric">{_clock_key_metric(clock)}</p>'
             f'<p class="clock-next">{clock.get("next_proof_point", "")}</p>'
             + (f'<p class="clock-basis">状态依据：{clock.get("stateBasis", "")}</p>' if clock.get("stateBasis") else "")
-            + f'<details class="clock-detail"><summary>证据与反证条件</summary>'
+            + f'<details class="clock-detail"><summary>判断依据与转向观察点</summary>'
             f'<div class="clock-evidence">{"".join(f"<p>{x}</p>" for x in detail_items)}</div>'
             f"</details>"
             f"</article>"
@@ -1352,6 +1374,13 @@ SOURCE_IMPACT = {
     "grabgpu_market": "独立标签页：2026-11-20 起报价-在库价差（不混入可用率）",
     "gpu_availability_multisource": "Line B3 两支柱正交可用率（Shadeform + United Compute + RunPod 状态）",
     "sec_supply_chain": "Line A4 产业链库存 DIO & 电力/WFE/封测设备牛鞭前瞻（SEC EDGAR 14 家）",
+    "taiwan_supply_chain": "Line A1 台系 AI 供应链 15 股四环节月营收与季毛利",
+    "credit_financing": "Line B6 边际信用利差（CCC/HY/IG）与美国办公/电力月度土建支出",
+    "neocloud_debt": "Line B6 上市 Neocloud 杠杆与资本开支债务体检（SEC EDGAR）",
+    "ecosystem_proxies": "Line C4b 开发者 AI SDK（npm/PyPI）下载动量遥测",
+    "eia_grid_permitting": "Line A3 美国 EIA-860M/861M 电网并网排期与电价压力",
+    "memory_prices": "Line A6 全球/台湾/中国/韩国/欧美存储现货与合约价格台",
+    "neocloud_gap_backfill": "Line B1 专业算力云历史缺口日自愈补齐",
 }
 
 
@@ -1878,7 +1907,9 @@ def build_slices(
             sandbox_series.append({
                 "id": f"gpu:{cid}",
                 "label": f"{cid} 头部云租金 ($/hr)",
+                "labelEn": f"{cid} Tier-1 Cloud Rent ($/hr)",
                 "shortLabel": cid,
+                "shortLabelEn": cid,
                 "unit": "$/hr",
                 "points": [{"date": p["date"], "value": p["value"]} for p in od_series if p.get("value") is not None],
             })
@@ -1887,7 +1918,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_a:taiwan_3m_yoy",
             "label": "台系四环节近3月同比%",
+            "labelEn": "TW 4-Tier 3M-Avg Revenue YoY%",
             "shortLabel": "台系近3月同比",
+            "shortLabelEn": "TW 3M YoY%",
             "unit": "%",
             "points": [
                 {"date": r["month"], "value": r["fourLinkMedianYoy3mAvgPct"]}
@@ -1898,14 +1931,18 @@ def build_slices(
         sandbox_series.append({
             "id": "line_a:taiwan_ew_yoy",
             "label": "台系单月同比%",
+            "labelEn": "TW Monthly Revenue YoY%",
             "shortLabel": "台系单月同比",
+            "shortLabelEn": "TW 1M YoY%",
             "unit": "%",
             "points": [{"date": r["month"], "value": r["equalWeightYoyPct"]} for r in tw_comp if r.get("equalWeightYoyPct") is not None],
         })
         sandbox_series.append({
             "id": "line_a:tsmc_yoy",
             "label": "台积电 2330 同比%",
+            "labelEn": "TSMC (2330) Monthly YoY%",
             "shortLabel": "台积电同比",
+            "shortLabelEn": "TSMC YoY%",
             "unit": "%",
             "points": [{"date": r["month"], "value": r["tsmcYoyPct"]} for r in tw_comp if r.get("tsmcYoyPct") is not None],
         })
@@ -1920,7 +1957,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_c:us3_otpi",
             "label": "美系三厂 Token 实成交",
+            "labelEn": "US-3 Realized Token Price (OTPI)",
             "shortLabel": "美系Token价",
+            "shortLabelEn": "US-3 OTPI",
             "unit": "",
             "points": us3_pts,
         })
@@ -1928,7 +1967,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_c:openrouter_vol",
             "label": "OpenRouter 周耗量 (T)",
+            "labelEn": "OpenRouter Weekly Volume (T)",
             "shortLabel": "Token周量",
+            "shortLabelEn": "Weekly Tokens",
             "unit": "T",
             "points": [{"date": r["date"], "value": r["value"]} for r in or_vol if r.get("value") is not None],
         })
@@ -1937,7 +1978,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_b:ornn_b200",
             "label": "B200 算力实成交指数",
+            "labelEn": "B200 Realized Compute Index (Ornn)",
             "shortLabel": "B200实成交",
+            "shortLabelEn": "B200 Ornn",
             "unit": "",
             "points": [{"date": r["date"], "value": r["value"]} for r in ornn_b200 if r.get("value") is not None],
         })
@@ -1946,7 +1989,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_b:credit_ccc_oas",
             "label": "FRED CCC 信用利差 (%)",
+            "labelEn": "FRED CCC High-Yield OAS (%)",
             "shortLabel": "CCC利差",
+            "shortLabelEn": "CCC OAS",
             "unit": "%",
             "points": [{"date": r["date"], "value": r["value"]} for r in ccc_series if r.get("value") is not None],
         })
@@ -1965,7 +2010,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_b:big5_da_cliff_5y",
             "label": "Big-5 季度折旧 5Y 轨迹 ($B/Q)",
+            "labelEn": "Big-5 Quarterly D&A 5Y Path ($B/Q)",
             "shortLabel": "Big-5折旧5Y",
+            "shortLabelEn": "Big-5 D&A 5Y",
             "unit": "$B/Q",
             "points": big5_obs + big5_proj_5y,
         })
@@ -1979,7 +2026,9 @@ def build_slices(
         sandbox_series.append({
             "id": "line_a:profcons_3m3m",
             "label": "美办公/IDC土建 3M/3M (%)",
+            "labelEn": "US Office/IDC Construction 3M/3M (%)",
             "shortLabel": "美IDC土建环比",
+            "shortLabelEn": "US IDC 3M/3M",
             "unit": "%",
             "points": profcons_pts,
         })
@@ -2022,8 +2071,10 @@ def build_slices(
         "secSupplyChain": ds.get("secSupplyChain") or {},
         "siliconPowerMismatch": ds.get("siliconPowerMismatch") or {},
         "gridStartsMomentum": ds.get("gridStartsMomentum") or {},
+        "a3GridPermitting": ds.get("a3GridPermitting") or {},
         "a3PhysicalFriction": ds.get("a3PhysicalFriction") or {},
         "a4MemorySpreadAudit": ds.get("a4MemorySpreadAudit") or {},
+        "a6MemoryPriceDesk": ds.get("a6MemoryPriceDesk") or {},
         "fredPower": ds.get("fredPower") or {},
     }
     line_b_slice = {
@@ -2098,7 +2149,10 @@ def build_slices(
         "scarcityTransferMatrix": ds.get("scarcityTransferMatrix") or {},
         "earningsFalsificationScorecard": ds.get("earningsFalsificationScorecard") or {},
     }
-    coverage_slice = ds.get("coverage") or build_coverage_payload(root=ROOT)
+    coverage_slice = ds.get("coverage") or build_coverage_payload(
+        root=ROOT,
+        generated_at=meta.get("generatedAt"),
+    )
     transitions_slice = ds.get("transitions") or build_transitions_ledger(credit_analysis=line_b_slice.get("b6Credit"))
     return {
         "summary": summary_slice,

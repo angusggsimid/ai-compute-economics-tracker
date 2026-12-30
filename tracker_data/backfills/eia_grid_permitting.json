@@ -1,0 +1,1093 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": "2026-12-28T06:39:39Z",
+  "lastDataDate": "2026-11-01",
+  "asOfMonth860m": "2026-11",
+  "prior1yMonth860m": "2025-11",
+  "prior2yMonth860m": "2024-11",
+  "slippageWindowMonths": 12,
+  "asOfMonth861m": "2026-10",
+  "sources": {
+    "eia860mLatest": "https://www.eia.gov/electricity/data/eia860m/xls/november_generator2026.xlsx",
+    "eia860mPrior1y": "https://www.eia.gov/electricity/data/eia860m/archive/xls/november_generator2025.xlsx",
+    "eia860mPrior2y": "https://www.eia.gov/electricity/data/eia860m/archive/xls/november_generator2024.xlsx",
+    "eia861mSalesRevenue": "https://www.eia.gov/electricity/data/eia861m/xls/sales_revenue.xlsx"
+  },
+  "eia860m": {
+    "scopes": {
+      "us": {
+        "plannedTotalGw": 294.98,
+        "pNotInitiatedGw": 102.15,
+        "lApprovalsPendingGw": 63.62,
+        "tApprovedNotStartedGw": 27.27,
+        "uConstLe50Gw": 52.81,
+        "vConstGt50Gw": 30.32,
+        "tsTestingGw": 18.81,
+        "preConstGw": 165.77,
+        "approvedGw": 27.27,
+        "inConstGw": 101.95,
+        "preConstPct": 56.2,
+        "approvedPct": 9.2,
+        "inConstPct": 34.6,
+        "firmTotalGw": 146.76,
+        "firmSharePct": 49.8,
+        "gasTotalGw": 71.87,
+        "gasPreConstPct": 75.3,
+        "gasInConstPct": 17.0,
+        "batteryTotalGw": 69.92,
+        "nuclearTotalGw": 4.97,
+        "solarTotalGw": 123.32,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 71.87,
+            "preConstGw": 54.13,
+            "approvedGw": 5.54,
+            "inConstGw": 12.2,
+            "preConstPct": 75.3,
+            "approvedPct": 7.7,
+            "inConstPct": 17.0
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 69.92,
+            "preConstGw": 38.26,
+            "approvedGw": 5.23,
+            "inConstGw": 26.43,
+            "preConstPct": 54.7,
+            "approvedPct": 7.5,
+            "inConstPct": 37.8
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 123.32,
+            "preConstGw": 60.38,
+            "approvedGw": 14.29,
+            "inConstGw": 48.65,
+            "preConstPct": 49.0,
+            "approvedPct": 11.6,
+            "inConstPct": 39.4
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 4.97,
+            "preConstGw": 4.97,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2026": 0.11,
+          "2027": 12.49,
+          "2028": 19.95,
+          "2029": 15.86,
+          "2030+": 23.46
+        },
+        "slippage": {
+          "matchedGw": 189.53,
+          "delayedGw": 92.32,
+          "delayedPct": 48.7,
+          "netSlipMonths": 7.52,
+          "delayedAvgMonths": 15.8,
+          "newlyCanceledGw": 18.44,
+          "lStillStuckPct": 80.7
+        },
+        "gas2yPriorGw": 26.27,
+        "gas2yGrowthPct": 173.5
+      },
+      "top5": {
+        "plannedTotalGw": 126.12,
+        "pNotInitiatedGw": 50.25,
+        "lApprovalsPendingGw": 23.59,
+        "tApprovedNotStartedGw": 7.5,
+        "uConstLe50Gw": 22.4,
+        "vConstGt50Gw": 11.07,
+        "tsTestingGw": 11.3,
+        "preConstGw": 73.85,
+        "approvedGw": 7.5,
+        "inConstGw": 44.77,
+        "preConstPct": 58.6,
+        "approvedPct": 5.9,
+        "inConstPct": 35.5,
+        "firmTotalGw": 62.43,
+        "firmSharePct": 49.5,
+        "gasTotalGw": 25.27,
+        "gasPreConstPct": 78.4,
+        "gasInConstPct": 21.1,
+        "batteryTotalGw": 32.7,
+        "nuclearTotalGw": 4.47,
+        "solarTotalGw": 55.64,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 25.27,
+            "preConstGw": 19.82,
+            "approvedGw": 0.12,
+            "inConstGw": 5.33,
+            "preConstPct": 78.4,
+            "approvedPct": 0.5,
+            "inConstPct": 21.1
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 32.7,
+            "preConstGw": 18.76,
+            "approvedGw": 1.37,
+            "inConstGw": 12.57,
+            "preConstPct": 57.4,
+            "approvedPct": 4.2,
+            "inConstPct": 38.4
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 55.64,
+            "preConstGw": 28.25,
+            "approvedGw": 5.83,
+            "inConstGw": 21.56,
+            "preConstPct": 50.8,
+            "approvedPct": 10.5,
+            "inConstPct": 38.8
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 4.47,
+            "preConstGw": 4.47,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 5.54,
+          "2028": 6.14,
+          "2029": 3.51,
+          "2030+": 10.08
+        },
+        "slippage": {
+          "matchedGw": 82.93,
+          "delayedGw": 45.2,
+          "delayedPct": 54.5,
+          "netSlipMonths": 6.71,
+          "delayedAvgMonths": 12.6,
+          "newlyCanceledGw": 10.64,
+          "lStillStuckPct": 72.8
+        },
+        "gas2yPriorGw": 9.39,
+        "gas2yGrowthPct": 169.1
+      },
+      "ba": {
+        "plannedTotalGw": 172.14,
+        "pNotInitiatedGw": 68.58,
+        "lApprovalsPendingGw": 34.96,
+        "tApprovedNotStartedGw": 12.66,
+        "uConstLe50Gw": 30.11,
+        "vConstGt50Gw": 12.4,
+        "tsTestingGw": 13.44,
+        "preConstGw": 103.54,
+        "approvedGw": 12.66,
+        "inConstGw": 55.95,
+        "preConstPct": 60.1,
+        "approvedPct": 7.4,
+        "inConstPct": 32.5,
+        "firmTotalGw": 83.69,
+        "firmSharePct": 48.6,
+        "gasTotalGw": 49.04,
+        "gasPreConstPct": 83.4,
+        "gasInConstPct": 12.6,
+        "batteryTotalGw": 30.18,
+        "nuclearTotalGw": 4.47,
+        "solarTotalGw": 75.62,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 49.04,
+            "preConstGw": 40.93,
+            "approvedGw": 1.94,
+            "inConstGw": 6.18,
+            "preConstPct": 83.4,
+            "approvedPct": 4.0,
+            "inConstPct": 12.6
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 30.18,
+            "preConstGw": 17.13,
+            "approvedGw": 1.6,
+            "inConstGw": 11.45,
+            "preConstPct": 56.8,
+            "approvedPct": 5.3,
+            "inConstPct": 37.9
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 75.62,
+            "preConstGw": 36.74,
+            "approvedGw": 7.82,
+            "inConstGw": 31.06,
+            "preConstPct": 48.6,
+            "approvedPct": 10.3,
+            "inConstPct": 41.1
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 4.47,
+            "preConstGw": 4.47,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 5.16,
+          "2028": 15.01,
+          "2029": 9.87,
+          "2030+": 19.0
+        },
+        "slippage": {
+          "matchedGw": 104.26,
+          "delayedGw": 52.35,
+          "delayedPct": 50.2,
+          "netSlipMonths": 7.06,
+          "delayedAvgMonths": 14.4,
+          "newlyCanceledGw": 11.18,
+          "lStillStuckPct": 79.6
+        },
+        "gas2yPriorGw": 15.98,
+        "gas2yGrowthPct": 206.8
+      }
+    },
+    "byState": {
+      "TX": {
+        "state": "TX",
+        "nameZh": "德州",
+        "nameEn": "Texas",
+        "grid": "ERCOT",
+        "plannedTotalGw": 93.26,
+        "pNotInitiatedGw": 39.72,
+        "lApprovalsPendingGw": 15.73,
+        "tApprovedNotStartedGw": 6.47,
+        "uConstLe50Gw": 14.55,
+        "vConstGt50Gw": 6.17,
+        "tsTestingGw": 10.62,
+        "preConstGw": 55.45,
+        "approvedGw": 6.47,
+        "inConstGw": 31.34,
+        "preConstPct": 59.5,
+        "approvedPct": 6.9,
+        "inConstPct": 33.6,
+        "firmTotalGw": 48.61,
+        "firmSharePct": 52.1,
+        "gasTotalGw": 19.49,
+        "gasPreConstPct": 78.5,
+        "gasInConstPct": 20.9,
+        "batteryTotalGw": 24.65,
+        "nuclearTotalGw": 4.47,
+        "solarTotalGw": 39.65,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 19.49,
+            "preConstGw": 15.29,
+            "approvedGw": 0.12,
+            "inConstGw": 4.08,
+            "preConstPct": 78.5,
+            "approvedPct": 0.6,
+            "inConstPct": 20.9
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 24.65,
+            "preConstGw": 14.93,
+            "approvedGw": 1.37,
+            "inConstGw": 8.35,
+            "preConstPct": 60.5,
+            "approvedPct": 5.6,
+            "inConstPct": 33.9
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 39.65,
+            "preConstGw": 18.23,
+            "approvedGw": 4.8,
+            "inConstGw": 16.62,
+            "preConstPct": 46.0,
+            "approvedPct": 12.1,
+            "inConstPct": 41.9
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 4.47,
+            "preConstGw": 4.47,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 3.07,
+          "2028": 6.14,
+          "2029": 1.45,
+          "2030+": 8.83
+        },
+        "slippage": {
+          "matchedGw": 59.2,
+          "delayedGw": 35.48,
+          "delayedPct": 59.9,
+          "netSlipMonths": 7.42,
+          "delayedAvgMonths": 12.7,
+          "newlyCanceledGw": 8.19,
+          "lStillStuckPct": 70.3
+        }
+      },
+      "VA": {
+        "state": "VA",
+        "nameZh": "弗吉尼亚",
+        "nameEn": "Virginia",
+        "grid": "PJM",
+        "plannedTotalGw": 7.79,
+        "pNotInitiatedGw": 1.81,
+        "lApprovalsPendingGw": 1.49,
+        "tApprovedNotStartedGw": 0.31,
+        "uConstLe50Gw": 3.16,
+        "vConstGt50Gw": 1.02,
+        "tsTestingGw": 0.0,
+        "preConstGw": 3.3,
+        "approvedGw": 0.31,
+        "inConstGw": 4.18,
+        "preConstPct": 42.3,
+        "approvedPct": 4.0,
+        "inConstPct": 53.7,
+        "firmTotalGw": 1.19,
+        "firmSharePct": 15.3,
+        "gasTotalGw": 1.0,
+        "gasPreConstPct": 100.0,
+        "gasInConstPct": 0.0,
+        "batteryTotalGw": 0.19,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 3.96,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 1.0,
+            "preConstGw": 1.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 0.19,
+            "preConstGw": 0.03,
+            "approvedGw": 0.0,
+            "inConstGw": 0.16,
+            "preConstPct": 15.6,
+            "approvedPct": 0.0,
+            "inConstPct": 84.4
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 3.96,
+            "preConstGw": 2.27,
+            "approvedGw": 0.31,
+            "inConstGw": 1.38,
+            "preConstPct": 57.3,
+            "approvedPct": 7.8,
+            "inConstPct": 34.9
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2029": 1.0
+        },
+        "slippage": {
+          "matchedGw": 5.86,
+          "delayedGw": 1.51,
+          "delayedPct": 25.8,
+          "netSlipMonths": 4.58,
+          "delayedAvgMonths": 17.8,
+          "newlyCanceledGw": 0.93,
+          "lStillStuckPct": 69.1
+        }
+      },
+      "OH": {
+        "state": "OH",
+        "nameZh": "俄亥俄",
+        "nameEn": "Ohio",
+        "grid": "PJM",
+        "plannedTotalGw": 3.43,
+        "pNotInitiatedGw": 0.88,
+        "lApprovalsPendingGw": 0.35,
+        "tApprovedNotStartedGw": 0.35,
+        "uConstLe50Gw": 1.26,
+        "vConstGt50Gw": 0.4,
+        "tsTestingGw": 0.18,
+        "preConstGw": 1.24,
+        "approvedGw": 0.35,
+        "inConstGw": 1.84,
+        "preConstPct": 36.1,
+        "approvedPct": 10.2,
+        "inConstPct": 53.7,
+        "firmTotalGw": 0.34,
+        "firmSharePct": 10.0,
+        "gasTotalGw": 0.08,
+        "gasPreConstPct": 0.0,
+        "gasInConstPct": 100.0,
+        "batteryTotalGw": 0.26,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 2.77,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 0.08,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.08,
+            "preConstPct": 0.0,
+            "approvedPct": 0.0,
+            "inConstPct": 100.0
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 0.26,
+            "preConstGw": 0.06,
+            "approvedGw": 0.0,
+            "inConstGw": 0.2,
+            "preConstPct": 23.8,
+            "approvedPct": 0.0,
+            "inConstPct": 76.2
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 2.77,
+            "preConstGw": 1.15,
+            "approvedGw": 0.35,
+            "inConstGw": 1.26,
+            "preConstPct": 41.7,
+            "approvedPct": 12.7,
+            "inConstPct": 45.6
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 0.08
+        },
+        "slippage": {
+          "matchedGw": 2.31,
+          "delayedGw": 0.83,
+          "delayedPct": 35.8,
+          "netSlipMonths": 2.48,
+          "delayedAvgMonths": 7.2,
+          "newlyCanceledGw": 0.26,
+          "lStillStuckPct": 40.7
+        }
+      },
+      "AZ": {
+        "state": "AZ",
+        "nameZh": "亚利桑那",
+        "nameEn": "Arizona",
+        "grid": "WECC/AZPS",
+        "plannedTotalGw": 14.0,
+        "pNotInitiatedGw": 4.31,
+        "lApprovalsPendingGw": 3.09,
+        "tApprovedNotStartedGw": 0.0,
+        "uConstLe50Gw": 3.36,
+        "vConstGt50Gw": 2.82,
+        "tsTestingGw": 0.42,
+        "preConstGw": 7.41,
+        "approvedGw": 0.0,
+        "inConstGw": 6.59,
+        "preConstPct": 52.9,
+        "approvedPct": 0.0,
+        "inConstPct": 47.1,
+        "firmTotalGw": 8.73,
+        "firmSharePct": 62.4,
+        "gasTotalGw": 2.18,
+        "gasPreConstPct": 68.4,
+        "gasInConstPct": 31.6,
+        "batteryTotalGw": 6.55,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 5.27,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 2.18,
+            "preConstGw": 1.49,
+            "approvedGw": 0.0,
+            "inConstGw": 0.69,
+            "preConstPct": 68.4,
+            "approvedPct": 0.0,
+            "inConstPct": 31.6
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 6.55,
+            "preConstGw": 2.69,
+            "approvedGw": 0.0,
+            "inConstGw": 3.85,
+            "preConstPct": 41.1,
+            "approvedPct": 0.0,
+            "inConstPct": 58.9
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 5.27,
+            "preConstGw": 3.22,
+            "approvedGw": 0.0,
+            "inConstGw": 2.05,
+            "preConstPct": 61.1,
+            "approvedPct": 0.0,
+            "inConstPct": 38.9
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 0.93,
+          "2030+": 1.25
+        },
+        "slippage": {
+          "matchedGw": 9.16,
+          "delayedGw": 3.95,
+          "delayedPct": 43.1,
+          "netSlipMonths": 3.96,
+          "delayedAvgMonths": 9.3,
+          "newlyCanceledGw": 0.68,
+          "lStillStuckPct": 70.4
+        }
+      },
+      "GA": {
+        "state": "GA",
+        "nameZh": "佐治亚",
+        "nameEn": "Georgia",
+        "grid": "SOCO",
+        "plannedTotalGw": 7.64,
+        "pNotInitiatedGw": 3.52,
+        "lApprovalsPendingGw": 2.93,
+        "tApprovedNotStartedGw": 0.37,
+        "uConstLe50Gw": 0.07,
+        "vConstGt50Gw": 0.66,
+        "tsTestingGw": 0.08,
+        "preConstGw": 6.45,
+        "approvedGw": 0.37,
+        "inConstGw": 0.81,
+        "preConstPct": 84.5,
+        "approvedPct": 4.9,
+        "inConstPct": 10.7,
+        "firmTotalGw": 3.57,
+        "firmSharePct": 46.7,
+        "gasTotalGw": 2.52,
+        "gasPreConstPct": 80.6,
+        "gasInConstPct": 19.4,
+        "batteryTotalGw": 1.05,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 4.0,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 2.52,
+            "preConstGw": 2.03,
+            "approvedGw": 0.0,
+            "inConstGw": 0.49,
+            "preConstPct": 80.6,
+            "approvedPct": 0.0,
+            "inConstPct": 19.4
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 1.05,
+            "preConstGw": 1.05,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 4.0,
+            "preConstGw": 3.38,
+            "approvedGw": 0.37,
+            "inConstGw": 0.26,
+            "preConstPct": 84.3,
+            "approvedPct": 9.3,
+            "inConstPct": 6.4
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 1.45,
+          "2029": 1.07
+        },
+        "slippage": {
+          "matchedGw": 6.39,
+          "delayedGw": 3.43,
+          "delayedPct": 53.7,
+          "netSlipMonths": 7.57,
+          "delayedAvgMonths": 14.1,
+          "newlyCanceledGw": 0.58,
+          "lStillStuckPct": 100.0
+        }
+      }
+    },
+    "byBa": {
+      "ERCO": {
+        "ba": "ERCO",
+        "label": "ERCOT",
+        "regionZh": "德州电网",
+        "regionEn": "Texas",
+        "plannedTotalGw": 88.12,
+        "pNotInitiatedGw": 36.98,
+        "lApprovalsPendingGw": 15.26,
+        "tApprovedNotStartedGw": 6.26,
+        "uConstLe50Gw": 13.7,
+        "vConstGt50Gw": 5.29,
+        "tsTestingGw": 10.62,
+        "preConstGw": 52.24,
+        "approvedGw": 6.26,
+        "inConstGw": 29.61,
+        "preConstPct": 59.3,
+        "approvedPct": 7.1,
+        "inConstPct": 33.6,
+        "firmTotalGw": 45.11,
+        "firmSharePct": 51.2,
+        "gasTotalGw": 17.47,
+        "gasPreConstPct": 77.1,
+        "gasInConstPct": 22.2,
+        "batteryTotalGw": 23.17,
+        "nuclearTotalGw": 4.47,
+        "solarTotalGw": 37.99,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 17.47,
+            "preConstGw": 13.47,
+            "approvedGw": 0.12,
+            "inConstGw": 3.88,
+            "preConstPct": 77.1,
+            "approvedPct": 0.7,
+            "inConstPct": 22.2
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 23.17,
+            "preConstGw": 14.29,
+            "approvedGw": 1.17,
+            "inConstGw": 7.72,
+            "preConstPct": 61.7,
+            "approvedPct": 5.0,
+            "inConstPct": 33.3
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 37.99,
+            "preConstGw": 17.47,
+            "approvedGw": 4.8,
+            "inConstGw": 15.72,
+            "preConstPct": 46.0,
+            "approvedPct": 12.6,
+            "inConstPct": 41.4
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 4.47,
+            "preConstGw": 4.47,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 2.42,
+          "2028": 4.77,
+          "2029": 1.45,
+          "2030+": 8.83
+        },
+        "slippage": {
+          "matchedGw": 56.51,
+          "delayedGw": 35.21,
+          "delayedPct": 62.3,
+          "netSlipMonths": 7.76,
+          "delayedAvgMonths": 12.8,
+          "newlyCanceledGw": 7.71,
+          "lStillStuckPct": 70.3
+        }
+      },
+      "PJM": {
+        "ba": "PJM",
+        "label": "PJM",
+        "regionZh": "大西洋中北部（含VA/OH）",
+        "regionEn": "Mid-Atlantic (VA/OH)",
+        "plannedTotalGw": 27.85,
+        "pNotInitiatedGw": 11.87,
+        "lApprovalsPendingGw": 4.01,
+        "tApprovedNotStartedGw": 2.64,
+        "uConstLe50Gw": 6.11,
+        "vConstGt50Gw": 2.32,
+        "tsTestingGw": 0.9,
+        "preConstGw": 15.88,
+        "approvedGw": 2.64,
+        "inConstGw": 9.33,
+        "preConstPct": 57.0,
+        "approvedPct": 9.5,
+        "inConstPct": 33.5,
+        "firmTotalGw": 8.83,
+        "firmSharePct": 31.7,
+        "gasTotalGw": 8.07,
+        "gasPreConstPct": 98.4,
+        "gasInConstPct": 1.6,
+        "batteryTotalGw": 0.75,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 13.81,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 8.07,
+            "preConstGw": 7.95,
+            "approvedGw": 0.0,
+            "inConstGw": 0.13,
+            "preConstPct": 98.4,
+            "approvedPct": 0.0,
+            "inConstPct": 1.6
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 0.75,
+            "preConstGw": 0.38,
+            "approvedGw": 0.01,
+            "inConstGw": 0.37,
+            "preConstPct": 50.0,
+            "approvedPct": 0.7,
+            "inConstPct": 49.3
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 13.81,
+            "preConstGw": 7.3,
+            "approvedGw": 2.01,
+            "inConstGw": 4.5,
+            "preConstPct": 52.8,
+            "approvedPct": 14.6,
+            "inConstPct": 32.6
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 0.13,
+          "2028": 3.31,
+          "2029": 3.85,
+          "2030+": 0.79
+        },
+        "slippage": {
+          "matchedGw": 19.57,
+          "delayedGw": 5.26,
+          "delayedPct": 26.8,
+          "netSlipMonths": 4.08,
+          "delayedAvgMonths": 15.2,
+          "newlyCanceledGw": 2.27,
+          "lStillStuckPct": 73.6
+        }
+      },
+      "MISO": {
+        "ba": "MISO",
+        "label": "MISO",
+        "regionZh": "中西部电网",
+        "regionEn": "Midwest",
+        "plannedTotalGw": 48.13,
+        "pNotInitiatedGw": 16.81,
+        "lApprovalsPendingGw": 11.92,
+        "tApprovedNotStartedGw": 3.21,
+        "uConstLe50Gw": 10.23,
+        "vConstGt50Gw": 4.12,
+        "tsTestingGw": 1.84,
+        "preConstGw": 28.73,
+        "approvedGw": 3.21,
+        "inConstGw": 16.19,
+        "preConstPct": 59.7,
+        "approvedPct": 6.7,
+        "inConstPct": 33.6,
+        "firmTotalGw": 25.96,
+        "firmSharePct": 53.9,
+        "gasTotalGw": 20.54,
+        "gasPreConstPct": 82.9,
+        "gasInConstPct": 8.2,
+        "batteryTotalGw": 5.43,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 19.63,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 20.54,
+            "preConstGw": 17.03,
+            "approvedGw": 1.82,
+            "inConstGw": 1.69,
+            "preConstPct": 82.9,
+            "approvedPct": 8.9,
+            "inConstPct": 8.2
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 5.43,
+            "preConstGw": 1.64,
+            "approvedGw": 0.43,
+            "inConstGw": 3.36,
+            "preConstPct": 30.2,
+            "approvedPct": 7.9,
+            "inConstPct": 61.9
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 19.63,
+            "preConstGw": 8.58,
+            "approvedGw": 0.46,
+            "inConstGw": 10.59,
+            "preConstPct": 43.7,
+            "approvedPct": 2.4,
+            "inConstPct": 53.9
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 1.16,
+          "2028": 6.93,
+          "2029": 3.07,
+          "2030+": 9.38
+        },
+        "slippage": {
+          "matchedGw": 21.22,
+          "delayedGw": 7.97,
+          "delayedPct": 37.6,
+          "netSlipMonths": 7.7,
+          "delayedAvgMonths": 21.1,
+          "newlyCanceledGw": 1.04,
+          "lStillStuckPct": 94.1
+        }
+      },
+      "SOCO": {
+        "ba": "SOCO",
+        "label": "SOCO",
+        "regionZh": "南方电力（含GA）",
+        "regionEn": "Southern / GA",
+        "plannedTotalGw": 8.04,
+        "pNotInitiatedGw": 2.92,
+        "lApprovalsPendingGw": 3.77,
+        "tApprovedNotStartedGw": 0.54,
+        "uConstLe50Gw": 0.07,
+        "vConstGt50Gw": 0.66,
+        "tsTestingGw": 0.08,
+        "preConstGw": 6.69,
+        "approvedGw": 0.54,
+        "inConstGw": 0.81,
+        "preConstPct": 83.2,
+        "approvedPct": 6.7,
+        "inConstPct": 10.1,
+        "firmTotalGw": 3.78,
+        "firmSharePct": 47.1,
+        "gasTotalGw": 2.96,
+        "gasPreConstPct": 83.5,
+        "gasInConstPct": 16.5,
+        "batteryTotalGw": 0.83,
+        "nuclearTotalGw": 0.0,
+        "solarTotalGw": 4.18,
+        "fuelFunnel": [
+          {
+            "fuel": "gas",
+            "totalGw": 2.96,
+            "preConstGw": 2.47,
+            "approvedGw": 0.0,
+            "inConstGw": 0.49,
+            "preConstPct": 83.5,
+            "approvedPct": 0.0,
+            "inConstPct": 16.5
+          },
+          {
+            "fuel": "battery",
+            "totalGw": 0.83,
+            "preConstGw": 0.83,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": 100.0,
+            "approvedPct": 0.0,
+            "inConstPct": 0.0
+          },
+          {
+            "fuel": "solar",
+            "totalGw": 4.18,
+            "preConstGw": 3.39,
+            "approvedGw": 0.54,
+            "inConstGw": 0.26,
+            "preConstPct": 81.1,
+            "approvedPct": 12.9,
+            "inConstPct": 6.1
+          },
+          {
+            "fuel": "nuclear",
+            "totalGw": 0.0,
+            "preConstGw": 0.0,
+            "approvedGw": 0.0,
+            "inConstGw": 0.0,
+            "preConstPct": null,
+            "approvedPct": null,
+            "inConstPct": null
+          }
+        ],
+        "gasCodScheduleGw": {
+          "2027": 1.45,
+          "2029": 1.5
+        },
+        "slippage": {
+          "matchedGw": 6.96,
+          "delayedGw": 3.92,
+          "delayedPct": 56.3,
+          "netSlipMonths": 7.88,
+          "delayedAvgMonths": 14.0,
+          "newlyCanceledGw": 0.15,
+          "lStillStuckPct": 100.0
+        }
+      }
+    }
+  },
+  "eia861m": {
+    "asOfMonth": "2026-10",
+    "trailingWindow": "2025-11..2026-10",
+    "sourceUrl": "https://www.eia.gov/electricity/data/eia861m/xls/sales_revenue.xlsx",
+    "us": {
+      "comLoadTwh12m": 1556.0,
+      "comLoadYoyPct": 4.2,
+      "comPriceCents": 13.96,
+      "comPriceYoyPct": 5.4,
+      "indLoadTwh12m": 1052.9,
+      "indLoadYoyPct": 0.3,
+      "indPriceCents": 9.02,
+      "indPriceYoyPct": 6.8
+    },
+    "top5": {
+      "comLoadTwh12m": 444.0,
+      "comLoadYoyPct": 8.8,
+      "comPriceCents": 10.62,
+      "comPriceYoyPct": 7.0,
+      "indLoadTwh12m": 287.8,
+      "indLoadYoyPct": -3.4,
+      "indPriceCents": 7.73,
+      "indPriceYoyPct": 10.3,
+      "comLoadVsUsMultiple": 2.1
+    },
+    "byState": {
+      "TX": {
+        "comLoadTwh12m": 186.7,
+        "comLoadYoyPct": 8.0,
+        "comPriceCents": 8.66,
+        "comPriceYoyPct": 1.0,
+        "indLoadTwh12m": 175.0,
+        "indLoadYoyPct": -6.3,
+        "indPriceCents": 6.75,
+        "indPriceYoyPct": 6.9
+      },
+      "VA": {
+        "comLoadTwh12m": 89.8,
+        "comLoadYoyPct": 5.1,
+        "comPriceCents": 11.19,
+        "comPriceYoyPct": 16.1,
+        "indLoadTwh12m": 13.3,
+        "indLoadYoyPct": -1.7,
+        "indPriceCents": 10.01,
+        "indPriceYoyPct": 7.2
+      },
+      "OH": {
+        "comLoadTwh12m": 64.7,
+        "comLoadYoyPct": 15.4,
+        "comPriceCents": 13.32,
+        "comPriceYoyPct": 18.0,
+        "indLoadTwh12m": 50.9,
+        "indLoadYoyPct": 1.3,
+        "indPriceCents": 10.07,
+        "indPriceYoyPct": 24.3
+      },
+      "AZ": {
+        "comLoadTwh12m": 42.1,
+        "comLoadYoyPct": 13.3,
+        "comPriceCents": 12.13,
+        "comPriceYoyPct": -2.7,
+        "indLoadTwh12m": 15.5,
+        "indLoadYoyPct": 5.2,
+        "indPriceCents": 7.81,
+        "indPriceYoyPct": -3.3
+      },
+      "GA": {
+        "comLoadTwh12m": 60.8,
+        "comLoadYoyPct": 7.3,
+        "comPriceCents": 11.86,
+        "comPriceYoyPct": 3.3,
+        "indLoadTwh12m": 33.1,
+        "indLoadYoyPct": 0.6,
+        "indPriceCents": 8.32,
+        "indPriceYoyPct": 7.0
+      }
+    }
+  }
+}

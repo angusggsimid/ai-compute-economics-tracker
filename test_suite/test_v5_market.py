@@ -621,69 +621,25 @@ def test_validator_rejects_vc_missing_caveat_or_ai_exceeding_total(tmp_path):
         load_and_validate_v5_curated_blocks(_write_yaml(tmp_path, bad_vc))
 
 
-def test_m2_b5_role_flips_joins_epoch_and_enforces_sum_forbidden(live_inputs):
-    b5 = build_b5_role_flips(epoch_dc_raw=live_inputs["epoch_dc"], as_of_date="2026-12-21")
-    assert b5["evidenceTier"] == "manual"
+def test_m2_b5_role_flips_retired_cleanly(live_inputs):
+    """Manual B5 role-flips ledger was retired in favor of 100% automated SEC CAPEX & cash-flow metrics."""
+    b5 = build_b5_role_flips(epoch_dc_raw=live_inputs["epoch_dc"], as_of_date="2026-12-30")
+    assert b5["retired"] is True
+    assert b5["evidenceTier"] == "retired"
     assert b5["sumForbidden"] is True
     assert "totalAffectedGw" not in b5
     assert "sumAffectedGw" not in b5
-    assert b5["countsByState"] == {
-        "buyer": 4,
-        "efficiency_pivot": 1,
-        "reallocator_seller": 0,
-        "sovereign_backstop": 1,
-    }
     assert b5["hasActiveReallocator"] is False
-    by_ent = {e["entity"]: e for e in b5["entities"]}
-    ep_owners = {
-        str(row.get("owner") or "").strip().lower(): float(row["operationalItSharePct"])
-        for row in (live_inputs["epoch_dc"].get("topOwners") or [])
-        if row.get("owner") and row.get("operationalItSharePct") is not None
-    }
-    for ent, owner_key in (
-        ("Alphabet", "google"),
-        ("Meta", "meta"),
-        ("Amazon", "amazon"),
-        ("Microsoft", "microsoft"),
-    ):
-        share = by_ent[ent]["epochOperationalGwSharePct"]
-        assert share == pytest.approx(round(ep_owners[owner_key], 1), abs=0.05)
-        assert 5.0 <= share <= 50.0
+    assert b5["entities"] == []
 
 
-def test_m2_b5_role_flips_detects_active_reallocator_within_180d():
-    synthetic = [
-        {
-            "flipId": "x1",
-            "entity": "AlphaCloud",
-            "entityGroup": "frontier_pool",
-            "eventDate": "2026-11-01",
-            "roleState": "reallocator_seller",
-            "disclosureTier": "VERIFIED_TIER1_PRESS",
-            "sourceUrl": "https://example.com/news",
-            "sourceExcerpt": "subleased cluster",
-            "falsificationTrigger": "re-absorbs cluster",
-        }
-    ]
-    res = build_b5_role_flips(curated_flips=synthetic, as_of_date="2026-12-21")
-    assert res["hasActiveReallocator"] is True
-    assert res["activeReallocatorCount"] == 1
-    assert res["countsByState"]["reallocator_seller"] == 1
-
-
-def test_m4_vc_funding_tide_carries_non_revenue_warning_and_ratio(live_inputs):
+def test_m4_vc_funding_tide_retired_cleanly(live_inputs):
+    """Manual C4d static VC funding table was retired to keep 100% automated data hygiene."""
     m4 = build_c4d_vc_funding_tide(line_c_spend_barbell=live_inputs["line_c"]["c3SpendBarbell"])
-    assert m4["evidenceTier"] == "manual"
+    assert m4["retired"] is True
+    assert m4["evidenceTier"] == "retired"
     assert m4["sumForbidden"] is True
-    assert "非付费收入" in m4["nonRevenueWarning"]
-    assert m4["openrouterAnnualizedMidUsdB"] is not None and m4["openrouterAnnualizedMidUsdB"] > 0
-    assert len(m4["quarters"]) >= 2
-    assert all(q["aiVcVsOpenrouterAnnualizedRatio"] is not None for q in m4["quarters"])
-
-    # Graceful when spend barbell missing
-    m4_empty = build_c4d_vc_funding_tide(line_c_spend_barbell=None)
-    assert m4_empty["openrouterAnnualizedMidUsdB"] is None
-    assert all(q["aiVcVsOpenrouterAnnualizedRatio"] is None for q in m4_empty["quarters"])
+    assert m4["quarters"] == []
 
 
 def test_s2_memory_spread_audit_live_and_optional_ppi(live_inputs):
@@ -691,15 +647,14 @@ def test_s2_memory_spread_audit_live_and_optional_ppi(live_inputs):
         sec_supply_chain_raw=live_inputs["sec_sc"],
         credit_financing_raw=live_inputs["credit"],
     )
-    assert s2["evidenceTier"] == "full_sec_plus_manual_spread"
+    assert s2["evidenceTier"] == "full_sec_plus_a6_automated"
     mu_raw = next(c for c in live_inputs["sec_sc"]["companies"] if c.get("ticker") == "MU")["latest"]
     assert s2["secHardAnchors"]["muLatestGmPct"] == pytest.approx(round(float(mu_raw["gmPct"]), 2), abs=0.01)
     assert s2["secHardAnchors"]["muDioDays"] == pytest.approx(round(float(mu_raw["dioDays"]), 1), abs=0.1)
     assert 0.0 < s2["secHardAnchors"]["muLatestGmPct"] < 100.0
     assert 20.0 < s2["secHardAnchors"]["muDioDays"] < 300.0
     assert s2["fredPpiProxy"]["seriesId"] == "PCU334413334413"
-    assert len(s2["curatedSpotContractSnapshots"]) >= 2
-    assert all(s["coverageTier"] == "manual" for s in s2["curatedSpotContractSnapshots"])
+    assert s2["curatedSpotContractSnapshots"] == []
 
     # With synthetic FRED PPI series present
     fake_credit = {"datasets": {"PCU334413334413": [[f"2025-{m:02d}-01", 100.0] for m in range(1, 13)] + [["2026-01-01", 112.5]]}}
@@ -799,48 +754,56 @@ def test_s4_live_produces_8_items_with_q5_wired_to_m2(live_inputs):
     assert by_id["Q2"]["status"] in {"intact", "watch", "falsified"}
 
 
-def test_s4_graceful_pending_when_inputs_or_m2_absent(live_inputs):
+def test_s4_graceful_pending_when_inputs_absent(live_inputs):
     # All None -> all 8 pending
     s4_empty = build_s4_earnings_falsification_scorecard()
     assert s4_empty["summaryCounts"]["pending"] == 8
     assert all(it["status"] == "pending" for it in s4_empty["items"])
 
-    # Live data without b5_role_flips (and without line_b.b5RoleFlips) -> only Q5 degrades to pending
-    line_b_no_m2 = {k: v for k, v in live_inputs["line_b"].items() if k != "b5RoleFlips"}
-    s4_no_m2 = build_s4_earnings_falsification_scorecard(
-        live_inputs["line_a"],
-        line_b_no_m2,
-        live_inputs["sec_sc"],
-        live_inputs["capex"],
-        b5_role_flips=None,
-    )
-    by_id = {it["id"]: it for it in s4_no_m2["items"]}
-    assert by_id["Q5"]["status"] == "pending"
-    assert s4_no_m2["summaryCounts"]["pending"] == 1
-
-
-def test_s4_q5_reallocator_and_q8_tightening_trigger_falsified():
-    b5_realloc = {
-        "countsByState": {"buyer": 3, "efficiency_pivot": 0, "reallocator_seller": 1, "sovereign_backstop": 0},
-        "entities": [{"entity": "BigCo", "roleState": "reallocator_seller"}],
+    # Live data without Big-5 TTM summary -> Q5 degrades to pending (100% automated SEC metric)
+    line_b_no_big5 = {
+        **live_inputs["line_b"],
+        "b4b5Hyperscaler": {k: v for k, v in (live_inputs["line_b"].get("b4b5Hyperscaler") or {}).items() if k != "big5Ttm"},
     }
+    capex_no_big5 = {k: v for k, v in live_inputs["capex"].items() if k != "ttmSummary"}
+    s4_no_big5 = build_s4_earnings_falsification_scorecard(
+        live_inputs["line_a"],
+        line_b_no_big5,
+        live_inputs["sec_sc"],
+        capex_no_big5,
+    )
+    by_id = {it["id"]: it for it in s4_no_big5["items"]}
+    assert by_id["Q5"]["status"] == "pending"
+    assert s4_no_big5["summaryCounts"]["pending"] >= 1
+
+
+def test_s4_q5_big5_intensity_and_q8_tightening_trigger_redline():
     lb_tight = {
+        "b4b5Hyperscaler": {
+            "big5Ttm": {"capexToOcfPct": 104.2, "capexToDepreciationRatio": 5.3, "econFcfMarginPct": -4.5},
+        },
         "b6Credit": {
             "regime": {"code": "tightening"},
             "spreads": {"ccc": {"delta90dBps": 240}},
             "neocloudDebt": {"peers": [{"ticker": "CRWV", "capexToOcfX": 4.2}]},
-        }
+        },
     }
-    s4 = build_s4_earnings_falsification_scorecard(line_b=lb_tight, b5_role_flips=b5_realloc)
+    s4 = build_s4_earnings_falsification_scorecard(line_b=lb_tight)
     by_id = {it["id"]: it for it in s4["items"]}
     assert by_id["Q5"]["status"] == "falsified"
     assert by_id["Q8"]["status"] == "falsified"
+    # Zero academic 证伪/反证 strings in user-facing labels
+    for it in s4["items"]:
+        for field in ("title", "statusLabel", "reading", "verdict", "flipTrigger"):
+            val = str(it.get(field) or "")
+            assert "证伪" not in val and "反证" not in val
 
-    b5_clean = {
-        "countsByState": {"buyer": 4, "efficiency_pivot": 0, "reallocator_seller": 0, "sovereign_backstop": 1},
-        "entities": [{"entity": "Alpha", "roleState": "buyer"}],
+    lb_clean = {
+        "b4b5Hyperscaler": {
+            "big5Ttm": {"capexToOcfPct": 72.0, "capexToDepreciationRatio": 2.9, "econFcfMarginPct": 8.4},
+        },
     }
-    s4_clean = build_s4_earnings_falsification_scorecard(b5_role_flips=b5_clean)
+    s4_clean = build_s4_earnings_falsification_scorecard(line_b=lb_clean)
     assert next(it for it in s4_clean["items"] if it["id"] == "Q5")["status"] == "intact"
 
 
@@ -851,27 +814,30 @@ def test_s4_q5_reallocator_and_q8_tightening_trigger_falsified():
 
 def test_coverage_registry_v5_indicators_and_rejected_sources():
     cov = build_coverage_payload(root=ROOT)
-    assert cov["registryVersion"] == "2026-12-21.5"
-    assert cov["summary"]["rejectedCount"] == 12
+    assert cov["registryVersion"] == "2026-12-30.5"
+    assert cov["summary"]["totalIndicators"] == 24
+    assert cov["summary"]["manualCount"] == 0
+    assert cov["summary"]["rejectedCount"] == 11
+    assert cov["summary"]["totalCollectors"] == 19
     ind_ids = {i["id"] for i in cov["indicators"]}
     expected_v5 = {
+        "a6_memory_price_desk",
+        "c4b_sdk_telemetry",
         "v5_d1_dual_horizon",
         "v5_d2_grid_starts_momentum",
         "v5_d3_equipment_bullwhip",
         "v5_d4_depreciation_vintage",
         "v5_m1_deflation_waterfall",
-        "v5_m2_role_flips",
         "v5_m3_fixed_pool",
-        "v5_m4_vc_funding_tide",
         "v5_s1_scarcity_transfer",
-        "v5_s2_memory_spread",
-        "v5_s3_physical_friction",
         "v5_s4_earnings_falsification",
     }
     assert expected_v5.issubset(ind_ids)
     rej_names = " | ".join(r["name"] for r in cov["rejectedSources"])
-    for needle in ("Cleanview", "ERCOT", "20-F", "DRAMeXchange", "PitchBook", "Ramp", "Silicon Data"):
+    for needle in ("Cleanview", "ERCOT", "20-F", "PitchBook", "Ramp", "Silicon Data"):
         assert needle in rej_names, f"Missing rejected source containing {needle!r}"
+    # TrendForce / DRAMeXchange is now automated via A6 and MUST NOT remain in rejectedSources
+    assert "DRAMeXchange" not in rej_names and "TrendForce" not in rej_names
 
     # Verify Citadel balance blind-spot notes (equity valuation + weekday/weekend Agentic seasonality)
     all_blindspots = " | ".join(

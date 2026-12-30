@@ -148,6 +148,16 @@ def _collect_all(python: str) -> dict:
             [python, "scripts/backfill_ecosystem_proxies.py"],
             ROOT / "tracker_data" / "backfills" / "ecosystem_proxies.json",
         ),
+        (
+            "eia_grid_permitting",
+            [python, "scripts/collect_eia_grid_permitting.py"],
+            ROOT / "tracker_data" / "backfills" / "eia_grid_permitting.json",
+        ),
+        (
+            "memory_prices",
+            [python, "scripts/backfill_memory_prices.py"],
+            ROOT / "tracker_data" / "backfills" / "memory_prices.json",
+        ),
     ]
     results = [_run(*job) for job in jobs]
     INFORMATIONAL_SOURCES = {
@@ -164,6 +174,8 @@ def _collect_all(python: str) -> dict:
         "credit_financing",
         "neocloud_debt",
         "ecosystem_proxies",
+        "eia_grid_permitting",
+        "memory_prices",
     }
     for row in results:
         if row["source"] in INFORMATIONAL_SOURCES:

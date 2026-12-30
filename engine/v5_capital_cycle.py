@@ -580,6 +580,370 @@ def build_grid_starts_momentum(
     }
 
 
+# ── D2c · Line A3 Automated Grid Permitting & Power Scarcity (EIA-860M/861M) ──
+
+
+def build_a3_grid_permitting(
+    eia_raw: Optional[Dict[str, Any]],
+    *,
+    epoch_drift_net_delta_gw: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Build ``line_a.a3GridPermitting`` from automated EIA-860M + EIA-861M snapshots.
+
+    Strictly scoped to A3: permitting/construction funnel, 12M matched-unit slippage,
+    firm gas/battery/nuclear bottleneck, Top-5 AI DC state load & electricity inflation,
+    and rule-driven buy-side directional takeaways (no academic falsification clauses).
+    """
+    if not isinstance(eia_raw, dict) or not (eia_raw.get("eia860m") or {}).get("scopes"):
+        return {
+            "available": False,
+            "asOfMonth860m": None,
+            "asOfMonth861m": None,
+            "regime": None,
+            "scopes": {},
+            "stateTable": [],
+            "baTable": [],
+            "takeaways": [],
+        }
+
+    e860 = eia_raw.get("eia860m") or {}
+    e861 = eia_raw.get("eia861m") or {}
+    raw_scopes = e860.get("scopes") or {}
+    top5_860 = raw_scopes.get("top5") or {}
+    us_860 = raw_scopes.get("us") or {}
+    ba_860 = raw_scopes.get("ba") or {}
+    top5_861 = e861.get("top5") or {}
+    us_861 = e861.get("us") or {}
+    by_state_860 = e860.get("byState") or {}
+    by_state_861 = e861.get("byState") or {}
+    by_ba_860 = e860.get("byBa") or {}
+
+    win_m = int(eia_raw.get("slippageWindowMonths") or 12)
+    top5_slip = top5_860.get("slippage") or {}
+    us_slip = us_860.get("slippage") or {}
+
+    top5_delay = _finite(top5_slip.get("delayedPct"))
+    us_gas_pre = _finite(us_860.get("gasPreConstPct"))
+    us_gas_con = _finite(us_860.get("gasInConstPct"))
+    top5_com_px = _finite(top5_861.get("comPriceYoyPct"))
+
+    # Rule-driven 3-tier permitting regime
+    if (
+        ((top5_delay is not None and top5_delay >= 40.0) or (us_gas_pre is not None and us_gas_pre >= 65.0))
+        and (top5_com_px is not None and top5_com_px >= 5.0)
+    ):
+        regime = {
+            "code": "tight",
+            "tone": "warn",
+            "labelZh": "审批偏紧 · 供给滞后",
+            "labelEn": "Tight Permitting · Supply Lagging",
+        }
+    elif (
+        (top5_delay is not None and top5_delay < 25.0)
+        and (us_gas_con is not None and us_gas_con >= 35.0)
+        and (top5_com_px is not None and top5_com_px < 3.0)
+    ):
+        regime = {
+            "code": "easing",
+            "tone": "confirmed",
+            "labelZh": "审批疏通 · 供给提速",
+            "labelEn": "Permitting Easing · Supply Accelerating",
+        }
+    else:
+        regime = {
+            "code": "mixed",
+            "tone": "watch",
+            "labelZh": "区域分化 · 结构偏紧",
+            "labelEn": "Regional Divergence · Structural Tightness",
+        }
+
+    # Build enriched scope payloads for scope toggle: top5 (default) | us | ba
+    scopes_out: Dict[str, Any] = {}
+    for sk, s860, s861 in (("top5", top5_860, top5_861), ("us", us_860, us_861), ("ba", ba_860, None)):
+        scopes_out[sk] = {
+            "plannedTotalGw": _finite(s860.get("plannedTotalGw")),
+            "preConstGw": _finite(s860.get("preConstGw")),
+            "approvedGw": _finite(s860.get("approvedGw")),
+            "inConstGw": _finite(s860.get("inConstGw")),
+            "preConstPct": _finite(s860.get("preConstPct")),
+            "approvedPct": _finite(s860.get("approvedPct")),
+            "inConstPct": _finite(s860.get("inConstPct")),
+            "firmTotalGw": _finite(s860.get("firmTotalGw")),
+            "firmSharePct": _finite(s860.get("firmSharePct")),
+            "gasTotalGw": _finite(s860.get("gasTotalGw")),
+            "gasPreConstPct": _finite(s860.get("gasPreConstPct")),
+            "gasInConstPct": _finite(s860.get("gasInConstPct")),
+            "gas2yGrowthPct": _finite(s860.get("gas2yGrowthPct")),
+            "gas2yPriorGw": _finite(s860.get("gas2yPriorGw")),
+            "slippage": s860.get("slippage") or {},
+            "fuelFunnel": s860.get("fuelFunnel") or [],
+            "loadPrice": s861 or {},
+        }
+
+    # Top-5 AI DC states table ordered by grid pressure (OH, VA, GA, TX, AZ)
+    state_order = ["OH", "VA", "GA", "TX", "AZ"]
+    state_table: List[Dict[str, Any]] = []
+    for st in state_order:
+        s860 = by_state_860.get(st) or {}
+        s861 = by_state_861.get(st) or {}
+        if not s860:
+            continue
+        slip = s860.get("slippage") or {}
+        state_table.append(
+            {
+                "state": st,
+                "nameZh": s860.get("nameZh") or st,
+                "nameEn": s860.get("nameEn") or st,
+                "grid": s860.get("grid") or "",
+                "plannedTotalGw": _finite(s860.get("plannedTotalGw")),
+                "firmTotalGw": _finite(s860.get("firmTotalGw")),
+                "firmSharePct": _finite(s860.get("firmSharePct")),
+                "preConstPct": _finite(s860.get("preConstPct")),
+                "delayedPct": _finite(slip.get("delayedPct")),
+                "netSlipMonths": _finite(slip.get("netSlipMonths")),
+                "comLoadYoyPct": _finite(s861.get("comLoadYoyPct")),
+                "comPriceYoyPct": _finite(s861.get("comPriceYoyPct")),
+                "indPriceYoyPct": _finite(s861.get("indPriceYoyPct")),
+            }
+        )
+
+    # Core Balancing Authority (grid operator) table
+    ba_order = ["ERCO", "SOCO", "PJM", "MISO"]
+    ba_table: List[Dict[str, Any]] = []
+    for ba in ba_order:
+        b = by_ba_860.get(ba) or {}
+        if not b:
+            continue
+        slip = b.get("slippage") or {}
+        ba_table.append(
+            {
+                "ba": ba,
+                "label": b.get("label") or ba,
+                "regionZh": b.get("regionZh") or ba,
+                "regionEn": b.get("regionEn") or ba,
+                "plannedTotalGw": _finite(b.get("plannedTotalGw")),
+                "firmTotalGw": _finite(b.get("firmTotalGw")),
+                "gasTotalGw": _finite(b.get("gasTotalGw")),
+                "preConstPct": _finite(b.get("preConstPct")),
+                "delayedPct": _finite(slip.get("delayedPct")),
+                "netSlipMonths": _finite(slip.get("netSlipMonths")),
+                "newlyCanceledGw": _finite(slip.get("newlyCanceledGw")),
+                "lStillStuckPct": _finite(slip.get("lStillStuckPct")),
+            }
+        )
+
+    # Dynamic plain-Chinese & English buy-side directional takeaways (100% regime- & data-driven, zero falsification clauses)
+    def _f(v: Any, d: int = 1, sfx: str = "") -> str:
+        n = _finite(v)
+        return f"{n:.{d}f}{sfx}" if n is not None else "—"
+
+    def _fs(v: Any, d: int = 1, sfx: str = "") -> str:
+        n = _finite(v)
+        return f"{'+' if n >= 0 else ''}{n:.{d}f}{sfx}" if n is not None else "—"
+
+    # Dynamically pick top-2 commercial power inflation states & highest pre-construction backlog state
+    px_ranked = sorted(
+        [s for s in state_table if s.get("comPriceYoyPct") is not None],
+        key=lambda x: x["comPriceYoyPct"],
+        reverse=True,
+    )
+    top_px_pair = px_ranked[:2]
+    top_pre = max(
+        (s for s in state_table if s.get("preConstPct") is not None),
+        key=lambda x: x["preConstPct"],
+        default=None,
+    )
+
+    if len(top_px_pair) == 2:
+        s1, s2 = top_px_pair
+        px_pair_zh = (
+            f"{s1['nameZh']}与{s2['nameZh']}规划稳定基荷仅 {_f(s1.get('firmTotalGw'), 2, ' GW')} / {_f(s2.get('firmTotalGw'), 2, ' GW')}，"
+            f"商业电价 12 个月同比已达 {_fs(s1.get('comPriceYoyPct'), 1, '%')} / {_fs(s2.get('comPriceYoyPct'), 1, '%')}"
+        )
+        px_pair_en = (
+            f"{s1['state']} ({_f(s1.get('firmTotalGw'), 2, ' GW')} firm) and {s2['state']} ({_f(s2.get('firmTotalGw'), 2, ' GW')} firm) "
+            f"logged {_fs(s1.get('comPriceYoyPct'), 1, '%')} / {_fs(s2.get('comPriceYoyPct'), 1, '%')} YoY commercial power price changes"
+        )
+    elif len(top_px_pair) == 1:
+        s1 = top_px_pair[0]
+        px_pair_zh = (
+            f"{s1['nameZh']}规划稳定基荷 {_f(s1.get('firmTotalGw'), 2, ' GW')}，"
+            f"商业电价 12 个月同比 {_fs(s1.get('comPriceYoyPct'), 1, '%')}"
+        )
+        px_pair_en = (
+            f"{s1['state']} ({_f(s1.get('firmTotalGw'), 2, ' GW')} firm) logged {_fs(s1.get('comPriceYoyPct'), 1, '%')} YoY commercial power change"
+        )
+    else:
+        px_pair_zh = f"核心五州商业电价 12 个月同比 {_fs(top5_com_px, 1, '%')}"
+        px_pair_en = f"Top-5 AI states logged {_fs(top5_com_px, 1, '%')} YoY commercial power inflation"
+
+    pre_clause_zh = (
+        f"，叠加{top_pre['nameZh']}未开工占比高达 {_f(top_pre.get('preConstPct'), 1, '%')}"
+        if top_pre is not None
+        else ""
+    )
+    pre_clause_en = (
+        f", alongside {_f(top_pre.get('preConstPct'), 1, '%')} pre-construction backlog in {top_pre['state']}"
+        if top_pre is not None
+        else ""
+    )
+
+    drift_val = _finite(epoch_drift_net_delta_gw)
+    if drift_val is not None and drift_val < -0.05:
+        drift_ref_zh = f"，直接呼应本卡前两页远期并网排期净下修 {_fs(drift_val, 3, ' GW')}"
+        drift_ref_en = f", directly echoing the {_fs(drift_val, 3, ' GW')} forward grid schedule revision in Tab 2"
+    elif drift_val is not None and drift_val > 0.05:
+        drift_ref_zh = f"，需对照本卡前两页远期排期上修 {_fs(drift_val, 3, ' GW')} 的兑现节奏"
+        drift_ref_en = f", a constraint to weigh against Tab 2's {_fs(drift_val, 3, ' GW')} upward schedule revision"
+    else:
+        drift_ref_zh = ""
+        drift_ref_en = ""
+
+    # Branch 1 & 2 strictly aligned with regime (tight / mixed / easing) so badge and body never contradict
+    if regime["code"] == "easing":
+        rent_bias_zh, rent_bias_en, rent_tone = "存量溢价趋缓", "Easing Existing Scarcity", "watch"
+        rent_body_zh = (
+            f"核心五州近 {win_m} 个月项目延期率降至 {_f(top5_delay, 1, '%')}（净变化 {_fs(top5_slip.get('netSlipMonths'), 1, ' 个月')}），"
+            f"全美规划气电在建占比升至 {_f(us_gas_con, 1, '%')}，新增供电落地提速，已通电算力云的稀缺租金溢价将边际收窄。"
+        )
+        rent_body_en = (
+            f"Top-5 AI DC state project slippage eased to {_f(top5_delay, 1, '%')} over the past {win_m}M "
+            f"(net {_fs(top5_slip.get('netSlipMonths'), 1, 'm')}) while U.S. gas in-construction share rose to {_f(us_gas_con, 1, '%')}—"
+            f"accelerating new power delivery and moderating scarcity rents for incumbent GPU clouds."
+        )
+        capex_bias_zh, capex_bias_en, capex_tone = "兑现提速", "Faster Deployment", "confirmed"
+        capex_body_zh = (
+            f"核心五州商业电价同比回落至 {_fs(top5_com_px, 1, '%')}（{px_pair_zh}），"
+            f"审批与并网瓶颈缓解，后续机柜上架与资本开支兑现的物理阻力明显减轻{drift_ref_zh}。"
+        )
+        capex_body_en = (
+            f"Commercial power inflation across Top-5 AI states cooled to {_fs(top5_com_px, 1, '%')} ({px_pair_en}), "
+            f"easing physical bottlenecks for forward rack energization and capex conversion{drift_ref_en}."
+        )
+    elif regime["code"] == "tight":
+        rent_bias_zh, rent_bias_en, rent_tone = "存量偏多", "Bullish Powered Capacity", "confirmed"
+        rent_body_zh = (
+            f"核心五州近 {win_m} 个月有 {_f(top5_delay, 1, '%')} 规划装机延期（净推迟 {_fs(top5_slip.get('netSlipMonths'), 1, ' 个月')}），"
+            f"全美规划气电仍有 {_f(us_gas_pre, 1, '%')} 未开工，新增供电落地慢于园区计划，延长已通电算力云的稀缺窗口，短期支撑租金与有卡率。"
+        )
+        rent_body_en = (
+            f"{_f(top5_delay, 1, '%')} of planned capacity across the Top-5 AI DC states slipped over the past {win_m}M "
+            f"(net {_fs(top5_slip.get('netSlipMonths'), 1, 'm')}), with {_f(us_gas_pre, 1, '%')} of U.S. planned gas still pre-construction—"
+            f"extending scarcity support for already-powered GPU clouds."
+        )
+        capex_bias_zh, capex_bias_en, capex_tone = "远期偏慢", "Slower Forward Ramp", "warn"
+        capex_body_zh = (
+            f"{px_pair_zh}{pre_clause_zh}，"
+            f"远期机柜上架与并网兑现面临顺延风险{drift_ref_zh}。"
+        )
+        capex_body_en = (
+            f"{px_pair_en}{pre_clause_en}, "
+            f"pointing to slower forward rack energization and grid delivery{drift_ref_en}."
+        )
+    else:
+        rent_bias_zh, rent_bias_en, rent_tone = "结构偏多", "Selective Scarcity Support", "watch"
+        rent_body_zh = (
+            f"核心五州近 {win_m} 个月项目延期率 {_f(top5_delay, 1, '%')}（净推迟 {_fs(top5_slip.get('netSlipMonths'), 1, ' 个月')}），"
+            f"全美规划气电未开工占比 {_f(us_gas_pre, 1, '%')}，供电约束呈区域分化，核心热点区已通电算力仍享结构性租金支撑。"
+        )
+        rent_body_en = (
+            f"Top-5 AI state slippage stands at {_f(top5_delay, 1, '%')} over {win_m}M (net {_fs(top5_slip.get('netSlipMonths'), 1, 'm')}) "
+            f"with {_f(us_gas_pre, 1, '%')} of U.S. planned gas pre-construction, leaving selective scarcity support in constrained hubs."
+        )
+        capex_bias_zh, capex_bias_en, capex_tone = "区域分化", "Uneven Deployment Pace", "watch"
+        capex_body_zh = (
+            f"{px_pair_zh}{pre_clause_zh}，"
+            f"老牌紧缺区上架受限而新建大电网州相对宽裕，资本开支落地节奏将按区域明显分化{drift_ref_zh}。"
+        )
+        capex_body_en = (
+            f"{px_pair_en}{pre_clause_en}; "
+            f"deployment pace diverges sharply between tight legacy hubs and larger expansion grids{drift_ref_en}."
+        )
+
+    # Branch 3 strictly aligned with 2Y natural gas pipeline expansion
+    gas_2y = _finite(us_860.get("gas2yGrowthPct"))
+    if gas_2y is not None and gas_2y >= 30.0:
+        equip_bias_zh, equip_bias_en, equip_tone = "偏多", "Constructive", "confirmed"
+        equip_body_zh = (
+            f"全美规划天然气发电两年增至 {_f(us_860.get('gasTotalGw'), 1, ' GW')}（{_fs(gas_2y, 1, '%')}），"
+            f"核心五州气电同期增 {_fs(top5_860.get('gas2yGrowthPct'), 1, '%')}，前期审批池持续扩容，支撑燃气轮机与变电设备的中长期订单能见度。"
+        )
+        equip_body_en = (
+            f"U.S. planned natural gas capacity surged {_fs(gas_2y, 1, '%')} over 2 years to {_f(us_860.get('gasTotalGw'), 1, ' GW')} "
+            f"(Top-5 AI states {_fs(top5_860.get('gas2yGrowthPct'), 1, '%')}), expanding multi-year backlog visibility for turbines and grid gear."
+        )
+    elif gas_2y is not None and gas_2y >= 0.0:
+        equip_bias_zh, equip_bias_en, equip_tone = "温和偏多", "Modestly Constructive", "watch"
+        equip_body_zh = (
+            f"全美规划天然气发电两年变动 {_fs(gas_2y, 1, '%')} 至 {_f(us_860.get('gasTotalGw'), 1, ' GW')}，"
+            f"增速趋于温和，电力设备需求转为消化存量在手订单与区域补网为主。"
+        )
+        equip_body_en = (
+            f"U.S. planned natural gas capacity rose {_fs(gas_2y, 1, '%')} over 2 years to {_f(us_860.get('gasTotalGw'), 1, ' GW')}, "
+            f"shifting power equipment demand from rapid backlog expansion toward steady execution."
+        )
+    else:
+        equip_bias_zh, equip_bias_en, equip_tone = "转弱警示", "Cooling Backlog", "warn"
+        equip_body_zh = (
+            f"全美规划天然气发电两年回落 {_fs(gas_2y, 1, '%')} 至 {_f(us_860.get('gasTotalGw'), 1, ' GW')}，"
+            f"前期电源申报池收缩，需警惕燃气轮机与变电设备新增订单增速见顶回落。"
+        )
+        equip_body_en = (
+            f"U.S. planned natural gas capacity contracted {_fs(gas_2y, 1, '%')} over 2 years to {_f(us_860.get('gasTotalGw'), 1, ' GW')}, "
+            f"signaling cooling upstream backlog additions for turbines and substation equipment."
+        )
+
+    takeaways = [
+        {
+            "key": "rent",
+            "titleZh": "对算力租金",
+            "titleEn": "Compute Rent Impact",
+            "biasZh": rent_bias_zh,
+            "biasEn": rent_bias_en,
+            "tone": rent_tone,
+            "bodyZh": rent_body_zh,
+            "bodyEn": rent_body_en,
+        },
+        {
+            "key": "capex",
+            "titleZh": "对芯片交付与开支节奏",
+            "titleEn": "Deployment & Capex Pace",
+            "biasZh": capex_bias_zh,
+            "biasEn": capex_bias_en,
+            "tone": capex_tone,
+            "bodyZh": capex_body_zh,
+            "bodyEn": capex_body_en,
+        },
+        {
+            "key": "equipment",
+            "titleZh": "对电力设备",
+            "titleEn": "Power Equipment Demand",
+            "biasZh": equip_bias_zh,
+            "biasEn": equip_bias_en,
+            "tone": equip_tone,
+            "bodyZh": equip_body_zh,
+            "bodyEn": equip_body_en,
+        },
+    ]
+
+    return {
+        "available": True,
+        "asOfMonth860m": eia_raw.get("asOfMonth860m"),
+        "prior1yMonth860m": eia_raw.get("prior1yMonth860m"),
+        "prior2yMonth860m": eia_raw.get("prior2yMonth860m"),
+        "slippageWindowMonths": win_m,
+        "asOfMonth861m": eia_raw.get("asOfMonth861m"),
+        "trailingWindow861m": e861.get("trailingWindow"),
+        "sources": eia_raw.get("sources") or {},
+        "regime": regime,
+        "scopes": scopes_out,
+        "stateTable": state_table,
+        "baTable": ba_table,
+        "takeaways": takeaways,
+        "usLStillStuckPct": _finite(us_slip.get("lStillStuckPct")),
+    }
+
+
 # ── D3 · Line A4 Equipment Bullwhip Split ─────────────────────────────────────
 
 
@@ -993,6 +1357,35 @@ def build_depreciation_cliff(
             })
         return rows_out
 
+    # Precompute static per-company metadata (TTM CAPEX/D&A, anchor ratios)
+    ttm_qs = hist_qs[-4:]
+    comp_meta: Dict[str, Dict[str, Any]] = {}
+    for tk in BIG5_TICKERS:
+        ttm_c = sum(_finite((by_tq.get((tk, q)) or {}).get("capexUsdB")) or 0.0 for q in ttm_qs)
+        ttm_d = sum(_finite((by_tq.get((tk, q)) or {}).get("depreciationUsdB")) or 0.0 for q in ttm_qs)
+        anc_rec = by_tq.get((tk, anchor_q)) or {}
+        anc_rev = _finite(anc_rec.get("revenueUsdB"))
+        da_to_rev = (
+            round(comp_anchor_da[tk] / anc_rev * 100.0, 1)
+            if (anc_rev is not None and anc_rev > 0)
+            else None
+        )
+        comp_meta[tk] = {
+            "ticker": tk,
+            "company": COMPANY_DISPLAY.get(tk, tk),
+            "disclosedUsefulLifeY": gaap_lives[tk],
+            "anchorQuarter": anchor_q,
+            "anchorCapexUsdB": round(comp_anchor_capex[tk], 2),
+            "anchorDaUsdB": round(comp_anchor_da[tk], 2),
+            "cohortGaapAnchorUsdB": round(comp_cohort_gaap_T[tk], 2),
+            "legacyDaAnchorUsdB": round(comp_legacy_T[tk], 2),
+            "fallbackAnchor": comp_fallback_anchor[tk],
+            "ttmCapexUsdB": round(ttm_c, 2),
+            "ttmDaUsdB": round(ttm_d, 2),
+            "capexToDaX": round(ttm_c / ttm_d, 2) if ttm_d > 0 else None,
+            "daToRevPct": da_to_rev,
+        }
+
     def _build_group(group_tickers: Sequence[str], guidance_q_usd_b: float) -> Dict[str, Any]:
         # Observed quarterly history for the group
         observed: List[Dict[str, Any]] = []
@@ -1007,7 +1400,6 @@ def build_depreciation_cliff(
                 "capexToDaX": round(g_cap / g_da, 2) if (g_da is not None and g_da > 0) else None,
             })
 
-        ttm_qs = hist_qs[-4:]
         ttm_capex = sum(
             _finite((by_tq.get((tk, q)) or {}).get("capexUsdB")) or 0.0
             for tk in group_tickers
@@ -1075,6 +1467,20 @@ def build_depreciation_cliff(
                     tk: _project_company_life(tk, per_tk_fut[tk], life_y)
                     for tk in group_tickers
                 }
+                life_by_company: List[Dict[str, Any]] = []
+                for tk in group_tickers:
+                    co_fy27 = round(
+                        sum(r["daUsdB"] for r in per_tk_proj[tk] if r["quarter"].startswith(fy1_prefix)), 1
+                    )
+                    co_fy28 = round(
+                        sum(r["daUsdB"] for r in per_tk_proj[tk] if r["quarter"].startswith(fy2_prefix)), 1
+                    )
+                    life_by_company.append({
+                        **comp_meta[tk],
+                        "fy27UsdB": co_fy27,
+                        "fy28UsdB": co_fy28,
+                        "fy28DaUsdB": co_fy28,
+                    })
                 q_rows: List[Dict[str, Any]] = []
                 fy1_sum = 0.0
                 fy2_sum = 0.0
@@ -1104,6 +1510,7 @@ def build_depreciation_cliff(
                     "q28q4AnnualizedUsdB": q28q4_ann,
                     "fy28VsTtmMultiple": round(fy2_sum / ttm_da, 2) if ttm_da > 0 else None,
                     "quarters": q_rows,
+                    "byCompany": life_by_company,
                 }
             paths_out[path_key] = {
                 "labelZh": lbl_zh,
@@ -1126,40 +1533,24 @@ def build_depreciation_cliff(
             "paths": paths_out,
         }
 
-    # Per-company breakdown (using flat_latest per company to show standalone sensitivity)
+    big5_group = _build_group(BIG5_TICKERS, big5_guidance_quarterly_usd_b)
+    big4_group = _build_group(BIG4_TICKERS, big4_guidance_quarterly_usd_b)
+
+    # Top-level byCompany rows (Big-5) with per-(path, life) matrix + guidance_plateau default
     by_company_out: List[Dict[str, Any]] = []
-    ttm_qs = hist_qs[-4:]
     for tk in BIG5_TICKERS:
-        ttm_c = sum(_finite((by_tq.get((tk, q)) or {}).get("capexUsdB")) or 0.0 for q in ttm_qs)
-        ttm_d = sum(_finite((by_tq.get((tk, q)) or {}).get("depreciationUsdB")) or 0.0 for q in ttm_qs)
-        anc_rec = by_tq.get((tk, anchor_q)) or {}
-        anc_rev = _finite(anc_rec.get("revenueUsdB"))
-        da_to_rev = (
-            round(comp_anchor_da[tk] / anc_rev * 100.0, 1)
-            if (anc_rev is not None and anc_rev > 0)
-            else None
-        )
-        fy28_by_life: Dict[str, float] = {}
-        for life_y in (3, 4, 5, 6):
-            proj = _project_company_life(tk, [comp_anchor_capex[tk]] * horizon_n, life_y)
-            fy28_by_life[str(life_y)] = round(
-                sum(r["daUsdB"] for r in proj if r["quarter"].startswith(fy2_prefix)), 1
-            )
+        fy28_by_path_life: Dict[str, Dict[str, float]] = {}
+        for pk, pnode in (big5_group.get("paths") or {}).items():
+            fy28_by_path_life[pk] = {}
+            for ly, lnode in (pnode.get("byLifeYears") or {}).items():
+                co_entry = next((c for c in (lnode.get("byCompany") or []) if c.get("ticker") == tk), None)
+                if co_entry and co_entry.get("fy28UsdB") is not None:
+                    fy28_by_path_life[pk][ly] = co_entry["fy28UsdB"]
+        fy28_by_life = dict(fy28_by_path_life.get("guidance_plateau") or {})
         by_company_out.append({
-            "ticker": tk,
-            "company": COMPANY_DISPLAY.get(tk, tk),
-            "disclosedUsefulLifeY": gaap_lives[tk],
-            "anchorQuarter": anchor_q,
-            "anchorCapexUsdB": round(comp_anchor_capex[tk], 2),
-            "anchorDaUsdB": round(comp_anchor_da[tk], 2),
-            "cohortGaapAnchorUsdB": round(comp_cohort_gaap_T[tk], 2),
-            "legacyDaAnchorUsdB": round(comp_legacy_T[tk], 2),
-            "fallbackAnchor": comp_fallback_anchor[tk],
-            "ttmCapexUsdB": round(ttm_c, 2),
-            "ttmDaUsdB": round(ttm_d, 2),
-            "capexToDaX": round(ttm_c / ttm_d, 2) if ttm_d > 0 else None,
-            "daToRevPct": da_to_rev,
+            **comp_meta[tk],
             "fy28DaByLifeUsdB": fy28_by_life,
+            "fy28DaByPathAndLifeUsdB": fy28_by_path_life,
         })
 
     return {
@@ -1183,8 +1574,8 @@ def build_depreciation_cliff(
         "defaultPath": "guidance_plateau",
         "defaultLifeYears": 5,
         "groups": {
-            "big5": _build_group(BIG5_TICKERS, big5_guidance_quarterly_usd_b),
-            "big4ExOrcl": _build_group(BIG4_TICKERS, big4_guidance_quarterly_usd_b),
+            "big5": big5_group,
+            "big4ExOrcl": big4_group,
         },
         "byCompany": by_company_out,
     }
@@ -1643,11 +2034,11 @@ def build_gpu_term_structure_check(
             sp_txt = f"{spot_90d_chg:+.1f}%" if spot_90d_chg is not None else "N/A"
             reading_zh = (
                 f"1Y合约 ${fwd_1y_usd:.2f}（90D {fwd_90d_chg:+.1f}%）与现货 ${spot_usd:.2f}（90D {sp_txt}）同步走强，"
-                f"远期市场正在定价跨季算力稀缺，对长期现金流承压形成多头反证。"
+                f"远期市场正在定价跨季算力稀缺，为长期需求提供多头支撑信号。"
             )
             reading_en = (
                 f"1Y forward ${fwd_1y_usd:.2f} (90D {fwd_90d_chg:+.1f}%) tracks spot ${spot_usd:.2f} (90D {sp_txt}) higher, "
-                f"pricing multi-quarter scarcity into forward commitments as a bullish counter-check."
+                f"pricing multi-quarter scarcity into forward commitments as a bullish demand signal."
             )
         else:
             status = "backwardation_deepening"
@@ -1813,11 +2204,11 @@ def build_dual_horizon_compass(
             s3_score = 0
         short_signals.append({
             "id": "S3_AVAIL_TIGHT",
-            "labelZh": "前沿卡实时有卡率",
-            "labelEn": "Frontier GPU Availability",
+            "labelZh": "4主力卡实时有卡率",
+            "labelEn": "4-GPU Availability (H100-B300)",
             "score": s3_score,
-            "reading": f"前沿有卡率中位 {med_avail:.1f}%",
-            "readingEn": f"Frontier avail median {med_avail:.1f}%",
+            "reading": f"4主力卡有卡率中位 (H100–B300) {med_avail:.1f}%",
+            "readingEn": f"4-GPU avail median (H100-B300) {med_avail:.1f}%",
             "anchor": "section-b3",
         })
     else:
@@ -1905,18 +2296,18 @@ def build_dual_horizon_compass(
 
         long_signals.append({
             "id": "L1_STARTS_GRID",
-            "labelZh": "土建动量与并网排期",
-            "labelEn": "Starts 2nd Deriv & Grid",
+            "labelZh": "土建增速放缓与并网排期",
+            "labelEn": "Construction Momentum & Grid",
             "score": l1_score,
-            "reading": f"美办公/IDC土建 月环比 {off_decel or 0}连降 · 电力{pwr_decel or 0}连降{slip_note_zh}",
-            "readingEn": f"US office/IDC MoM {off_decel or 0}m decel · power {pwr_decel or 0}m decel{slip_note_en}",
+            "reading": f"美办公/IDC土建 月环比增速连缓 {off_decel or 0}月 · 电力连缓 {pwr_decel or 0}月{slip_note_zh}",
+            "readingEn": f"US office/IDC MoM growth slowed {off_decel or 0}m · power slowed {pwr_decel or 0}m{slip_note_en}",
             "anchor": "section-a3",
         })
     else:
         long_signals.append({
             "id": "L1_STARTS_GRID",
-            "labelZh": "土建二阶导与并网排期",
-            "labelEn": "Starts 2nd Deriv & Grid",
+            "labelZh": "土建增速放缓与并网排期",
+            "labelEn": "Construction Momentum & Grid",
             "score": None,
             "reading": "暂无土建与并网数据",
             "readingEn": "Construction & grid data unavailable",
@@ -2098,8 +2489,8 @@ def build_dual_horizon_compass(
         tone = "positive"
     elif (s_state == "TIGHT_EXPANDING" or (s_state == "MIXED_NEUTRAL" and short_score >= 1)) and l_state == "STRAINED":
         regime = "DISSONANT_AIR_POCKET_WATCH"
-        r_zh = "短紧长虚 · 久期错配预警"
-        r_en = "Dissonant · Air-Pocket Watch"
+        r_zh = "短紧长压 · 谨防空窗"
+        r_en = "Tight Near-Term · Strained Long-Term"
         tone = "danger"
     elif s_state == "SOFTENING" and l_state == "EXPANSIVE":
         regime = "DISSONANT_BOTTOMING_RECOVERY"
@@ -2123,8 +2514,8 @@ def build_dual_horizon_compass(
             f"Near-term 0-2Q spot/execution is tight ({short_score:+d}/{len(short_valid)}) and 3-8Q capital cycle conditions remain supportive ({long_score:+d}/{len(long_valid)}).",
         ),
         "DISSONANT_AIR_POCKET_WATCH": (
-            f"短期 0–2Q 现货与交付仍偏紧（{short_score:+d}/{len(short_valid)}），但 3–8Q 现金流、折旧悬崖、信用与土建二阶导全面承压（{long_score:+d}/{len(long_valid)}）。",
-            f"Near-term 0-2Q spot/execution remains tight ({short_score:+d}/{len(short_valid)}), while 3-8Q cash burn, D&A cliff, credit, and starts momentum flash red ({long_score:+d}/{len(long_valid)}).",
+            f"短期 0–2Q 现货与交付仍偏紧（{short_score:+d}/{len(short_valid)}），但 3–8Q 现金流、折旧悬崖、信用与土建增速放缓全面承压（{long_score:+d}/{len(long_valid)}）。",
+            f"Near-term 0-2Q spot/execution remains tight ({short_score:+d}/{len(short_valid)}), while 3-8Q cash burn, D&A cliff, credit, and slowing construction starts flash red ({long_score:+d}/{len(long_valid)}).",
         ),
         "DISSONANT_BOTTOMING_RECOVERY": (
             f"短期 0–2Q 现货仍在消化走弱（{short_score:+d}/{len(short_valid)}），但 3–8Q 远期开工、现金流与融资环境已率先改善（{long_score:+d}/{len(long_valid)}）。",

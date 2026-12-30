@@ -26,6 +26,7 @@ from engine.canonical_metrics import (
     RENTAL_KINDS,
     capex_fiscal_quarters,
     capex_quarterly_and_guidance,
+    count_canonical_price_revisions,
     latest_guidance_directions,
     neocloud_family_series,
     parse_iso_day,
@@ -72,22 +73,20 @@ def _series_by_key(
 def _change_pct_window(
     points: List[tuple[date, float]], days: int, *, tolerance: int = 10, min_points: int = 2
 ) -> Optional[float]:
-    """最新值相对约 N 天前值的百分比变化；窗口内样本不足返回 None。"""
+    """最新值相对最接近 N 天前值的百分比变化（与 canonical_metrics 统一最近日口径）；窗口内样本不足返回 None。"""
     if len(points) < min_points:
         return None
     latest_day, latest_value = points[-1]
     target_low = latest_day - timedelta(days=days + tolerance)
     target_high = latest_day - timedelta(days=max(1, days - tolerance))
-    base = None
-    for day, value in reversed(points):
-        if target_low <= day <= target_high:
-            base = (day, value)
-            break
-        if day < target_low:
-            break
-    if base is None or base[1] <= 0:
+    candidates: List[Tuple[int, date, float]] = []
+    for day, value in points[:-1]:
+        if target_low <= day <= target_high and value > 0:
+            candidates.append((abs((latest_day - day).days - days), day, value))
+    if not candidates:
         return None
-    return round((latest_value / base[1] - 1) * 100, 2)
+    _, _base_day, base_val = min(candidates, key=lambda item: item[0])
+    return round((latest_value / base_val - 1) * 100, 2)
 
 
 def _neocloud_series(rows: List[Dict[str, Any]]) -> Dict[str, List[tuple[date, float]]]:
@@ -542,50 +541,12 @@ def _load_cost_index(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _count_recent_price_revisions(active_price_data: Dict[str, Any], window_days: int = 90) -> Dict[str, int]:
-    """Count trailing-window bare-slug price hikes AND cuts (excludes :batch/:tee/:free variants)."""
-    if not isinstance(active_price_data, dict):
-        return {"cuts": 0, "hikes": 0, "netBreadth": 0}
-    history = active_price_data.get("models") or active_price_data.get("history") or {}
-    as_of_raw = active_price_data.get("asOf")
-    anchor = parse_iso_day(as_of_raw) if as_of_raw else None
-    cutoff = (anchor or datetime.now(timezone.utc).date()) - timedelta(days=window_days)
-    cut_models = set()
-    hike_models = set()
-    for model_id, entry in history.items():
-        # Bare slugs only: prevent :batch/:tee/:exacto/:nitro/:free double-counting
-        if ":" in str(model_id):
-            continue
-        if not isinstance(entry, dict):
-            continue
-        points = entry.get("points") or []
-        parsed = []
-        for point in points:
-            try:
-                day = datetime.strptime(str(point[0])[:10], "%Y-%m-%d").date()
-            except (ValueError, TypeError, IndexError):
-                continue
-            if len(point) >= 3 and isinstance(point[1], (int, float)) and isinstance(point[2], (int, float)):
-                parsed.append((day, float(point[1]), float(point[2])))
-        parsed.sort(key=lambda item: item[0])
-        # Track the latest price change whose effective date falls within the trailing window
-        last_dir = None
-        for i in range(1, len(parsed)):
-            d_cur, _in_cur, out_cur = parsed[i]
-            _d_prev, _in_prev, out_prev = parsed[i - 1]
-            if d_cur < cutoff:
-                continue
-            if out_cur < out_prev - 1e-9:
-                last_dir = "cut"
-            elif out_cur > out_prev + 1e-9:
-                last_dir = "hike"
-        if last_dir == "cut":
-            cut_models.add(model_id)
-        elif last_dir == "hike":
-            hike_models.add(model_id)
+    """Delegate to canonical_metrics.count_canonical_price_revisions (7D-median smoothed, >=3%, bare slugs only)."""
+    res = count_canonical_price_revisions(active_price_data, window_days=window_days)
     return {
-        "cuts": len(cut_models),
-        "hikes": len(hike_models),
-        "netBreadth": len(hike_models) - len(cut_models),
+        "cuts": int(res["cutsCount"]),
+        "hikes": int(res["hikesCount"]),
+        "netBreadth": int(res["netBreadth"]),
     }
 
 
@@ -1084,9 +1045,9 @@ def generate_executive_summary(clocks: List[Dict[str, Any]], facts: Optional[Dic
     depth_badge = f"订单簿 {depth_days} 日" if isinstance(depth_days, int) else "订单簿见时钟"
     disconfirms = [str(x) for x in (supply.get("disconfirms") or []) if x]
     risk_notice = (
-        "供给时钟的反证条件：" + "；".join(disconfirms) + "。任一条成立，当前方向就不能外推。"
+        "供给时钟转向观察点：" + "；".join(disconfirms) + "。若任一项出现，当前方向需重新评估。"
         if disconfirms
-        else "时钟文件没有给出反证条件，本页不代写。"
+        else "时钟文件未提供转向观察点，本页不代写。"
     )
 
     takeaways = [

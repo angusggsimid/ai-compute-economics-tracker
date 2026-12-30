@@ -121,9 +121,10 @@ def test_supply_price_confirms_intensifying_with_two_families():
 
 def test_count_recent_price_cuts_only_counts_output_declines():
     today = date.today().isoformat()
+    earlier = (date.today() - timedelta(days=30)).isoformat()
     history = {
-        "model/a": {"points": [[today, 1.0, 10.0], [today, 1.0, 8.0]]},   # output 降 -> cut
-        "model/b": {"points": [[today, 1.0, 8.0], [today, 1.0, 9.0]]},   # 升 -> 不算
+        "model/a": {"points": [[earlier, 1.0, 10.0], [today, 1.0, 8.0]]},   # output 降 -20% (>=3%, >=7D) -> cut
+        "model/b": {"points": [[earlier, 1.0, 8.0], [today, 1.0, 9.0]]},    # 升 -> 不算
         "model/c": {"points": [["bad-date", 1.0, 1.0]]},
     }
 

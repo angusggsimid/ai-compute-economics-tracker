@@ -6,8 +6,8 @@
 <title>AI Compute Economics Monitor · 二级市场算力宏观与产业链周期监测器</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="alternate" type="application/rss+xml" title="AI Compute Economics Monitor · 周期异动与周报" href="feed.xml">
-<link rel="stylesheet" href="assets/styles.css?v=8b0a4af0">
-<link rel="stylesheet" href="assets/story.css?v=8783a788">
+<link rel="stylesheet" href="assets/styles.css?v=20011f7a">
+<link rel="stylesheet" href="assets/story.css?v=6698d449">
 </head>
 <body class="mode-story">
 <header class="topbar">
@@ -35,7 +35,7 @@
       <a href="#sandbox">交叉沙盘</a>
     </nav>
     <div class="topbar-controls">
-      <div class="seg-group mode-switcher" id="view-mode-toggle" role="group" aria-label="阅读模式" data-tip="切换「故事简报」（5幕视觉主线 + 算力-应用跷跷板）与「完整研报」（18张全量底层卡片与 SEC 溯源）">
+      <div class="seg-group mode-switcher" id="view-mode-toggle" role="group" aria-label="阅读模式" data-tip="切换「故事简报」（5幕视觉主线 + 算力-应用跷跷板）与「完整研报」（全量底层分析卡片与 SEC 溯源）">
         <button type="button" data-view-mode="story" class="active">故事简报</button>
         <button type="button" data-view-mode="full">完整研报</button>
       </div>
@@ -43,7 +43,7 @@
         <button type="button" data-lang="zh" class="active">中</button>
         <button type="button" data-lang="en">EN</button>
       </div>
-      <div class="seg-group full-only-ctrl" id="window-presets" role="group" aria-label="时间窗口" data-tip="作用于 A1/B1/B2/B3/C4a 与跨主线沙盘的日/月频趋势图；季报柱图与 C1 固定窗口由卡片内独立切换">
+      <div class="seg-group full-only-ctrl" id="window-presets" role="group" aria-label="时间窗口" data-tip="作用于 A1 / B1 / B2 基差 / B6 信用利差 / C3 / C4a 均价与跨主线沙盘的趋势图；B3 有卡率与缺货溢价、C1 固定窗口及季报柱图使用各自原生窗口">
         <button type="button" data-days="90">90天</button>
         <button type="button" data-days="180">180天</button>
         <button type="button" data-days="365" class="active">1年</button>
@@ -54,7 +54,7 @@
         <span>事件</span>
       </label>
       <button type="button" id="share-view-btn" class="btn-outline topbar-share-btn" aria-label="分享视图" data-tip="复制带当前模式、卡型、窗口与沙盘参数的直达链接">分享</button>
-      <div class="fresh-wrap" id="fresh-wrap"><div class="fresh-stack"><details class="fresh-details"><summary class="fresh-badge warn">● 数据截至 2026-12-27 (14/17) ▾</summary><div class="fresh-list"><div class="fresh-row" style="font-size:11px;color:var(--ink-3)">更新：2026-12-27 05:35 UTC · 14/17 源就绪 · <span class="price-asof">价格截至 2026-12-26 · 1 天前</span> · 各源按日/周/月/季频独立更新（信用日频可新于主市场基准）</div><div class="fresh-drawer-cta"><button type="button" class="btn-outline fresh-cov-btn" data-open-coverage="indicators">打开数据覆盖矩阵、盲区与采集健康抽屉 →</button></div><div class="fresh-row"><span class="fresh-dot warn"></span><b>credit_financing</b> failed_using_last_good（6 个上游失败）<span class="fresh-impact"></span></div><div class="fresh-row"><span class="fresh-dot warn"></span><b>fred_cost_anchors</b> failed_using_last_good（3 个上游失败）<span class="fresh-impact">CPI 平减与电价锚</span></div><div class="fresh-row"><span class="fresh-dot warn"></span><b>reference_indices</b> partial（1 个上游失败）<span class="fresh-impact">三源对照图 / 合约带 / OTPI</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>ecosystem_proxies</b> fresh<span class="fresh-impact"></span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>epoch_supply</b> fresh<span class="fresh-impact">芯片出货（Capacity 长锚，积累中）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>gpu_availability_multisource</b> fresh<span class="fresh-impact">Line B3 两支柱正交可用率（Shadeform + United Compute + RunPod 状态）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>gpu_orderbook</b> fresh<span class="fresh-impact">供给深度图（积累中）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>grabgpu_market</b> fresh<span class="fresh-impact">独立标签页：2026-11-20 起报价-在库价差（不混入可用率）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>neocloud_debt</b> fresh<span class="fresh-impact"></span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>neocloud_gap_backfill</b> current_for_frequency<span class="fresh-impact"></span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>neocloud_provider_prices</b> fresh<span class="fresh-impact">GPU 价格图 / 代际溢价 / 固定面板指数</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>openrouter_active_prices</b> fresh<span class="fresh-impact">需求区：Input·Output 组合牌价、单模型调价史</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>openrouter_usage</b> fresh<span class="fresh-impact">需求区：Token 总量 / 组合更替 / 价格层级</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>sec_capex</b> fresh<span class="fresh-impact">CAPEX 季度柱图 / 指引条 / CAPEX 溯源表</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>sec_supply_chain</b> fresh<span class="fresh-impact">Line A4 产业链库存 DIO & 电力/WFE/封测设备牛鞭前瞻（SEC EDGAR 14 家）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>taiwan_supply_chain</b> fresh<span class="fresh-impact"></span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>throughput_benchmarks</b> fresh<span class="fresh-impact">吞吐基准（单位经济）</span></div></div></details></div></div>
+      <div class="fresh-wrap" id="fresh-wrap"><div class="fresh-stack"><details class="fresh-details"><summary class="fresh-badge warn">● 数据截至 2026-12-27 (14/17) ▾</summary><div class="fresh-list"><div class="fresh-row" style="font-size:11px;color:var(--ink-3)">更新：2026-12-27 05:35 UTC · 14/17 源就绪 · <span class="price-asof stale-asof">价格截至 2026-12-26 · 4 天前</span> · 各源按日/周/月/季频独立更新（信用日频可新于主市场基准）</div><div class="fresh-drawer-cta"><button type="button" class="btn-outline fresh-cov-btn" data-open-coverage="indicators">打开数据覆盖矩阵、盲区与采集健康抽屉 →</button></div><div class="fresh-row"><span class="fresh-dot warn"></span><b>credit_financing</b> failed_using_last_good（6 个上游失败）<span class="fresh-impact">Line B6 边际信用利差（CCC/HY/IG）与美国办公/电力月度土建支出</span></div><div class="fresh-row"><span class="fresh-dot warn"></span><b>fred_cost_anchors</b> failed_using_last_good（3 个上游失败）<span class="fresh-impact">CPI 平减与电价锚</span></div><div class="fresh-row"><span class="fresh-dot warn"></span><b>reference_indices</b> partial（1 个上游失败）<span class="fresh-impact">三源对照图 / 合约带 / OTPI</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>ecosystem_proxies</b> fresh<span class="fresh-impact">Line C4b 开发者 AI SDK（npm/PyPI）下载动量遥测</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>epoch_supply</b> fresh<span class="fresh-impact">芯片出货（Capacity 长锚，积累中）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>gpu_availability_multisource</b> fresh<span class="fresh-impact">Line B3 两支柱正交可用率（Shadeform + United Compute + RunPod 状态）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>gpu_orderbook</b> fresh<span class="fresh-impact">供给深度图（积累中）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>grabgpu_market</b> fresh<span class="fresh-impact">独立标签页：2026-11-20 起报价-在库价差（不混入可用率）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>neocloud_debt</b> fresh<span class="fresh-impact">Line B6 上市 Neocloud 杠杆与资本开支债务体检（SEC EDGAR）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>neocloud_gap_backfill</b> current_for_frequency<span class="fresh-impact">Line B1 专业算力云历史缺口日自愈补齐</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>neocloud_provider_prices</b> fresh<span class="fresh-impact">GPU 价格图 / 代际溢价 / 固定面板指数</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>openrouter_active_prices</b> fresh<span class="fresh-impact">需求区：Input·Output 组合牌价、单模型调价史</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>openrouter_usage</b> fresh<span class="fresh-impact">需求区：Token 总量 / 组合更替 / 价格层级</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>sec_capex</b> fresh<span class="fresh-impact">CAPEX 季度柱图 / 指引条 / CAPEX 溯源表</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>sec_supply_chain</b> fresh<span class="fresh-impact">Line A4 产业链库存 DIO & 电力/WFE/封测设备牛鞭前瞻（SEC EDGAR 14 家）</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>taiwan_supply_chain</b> fresh<span class="fresh-impact">Line A1 台系 AI 供应链 15 股四环节月营收与季毛利</span></div><div class="fresh-row"><span class="fresh-dot ok"></span><b>throughput_benchmarks</b> fresh<span class="fresh-impact">吞吐基准（单位经济）</span></div></div></details></div></div>
     </div>
   </div>
 </header>
@@ -107,8 +107,8 @@
           <thead>
             <tr class="colgroup-row">
               <th></th>
-              <th colspan="4" class="num">月度营收口径（锁定完整月 · 环比优先看减速）</th>
-              <th colspan="2" class="num cg-sep">季报盈利口径（截至 26Q3）</th>
+              <th colspan="4" class="num">月度营收追踪（锁定完整月 · 环比优先看减速）</th>
+              <th colspan="2" class="num cg-sep" id="a1-gm-colhead">季报盈利口径（最新完整季）</th>
             </tr>
             <tr>
               <th>环节</th>
@@ -116,7 +116,7 @@
               <th class="num"><abbr class="term" data-tip="当月营收较上月环比中位数，直接反映最新单月边际变化，受春节天数与月底跨期认列影响需结合近3月环比看">单月环比</abbr></th>
               <th class="num"><abbr class="term" data-tip="近3个月单月同比增速的均值，用于平滑单月基数与节假日波动">近3月同比</abbr></th>
               <th class="num hide-sm"><abbr class="term" data-tip="当月同比增速，受去年同期基数效应影响较大；判断增速是否减缓请优先看近3月环比与单月环比">单月同比*</abbr></th>
-              <th class="num hide-sm cg-sep">Q3 毛利率 (季环比)</th>
+              <th class="num hide-sm cg-sep" id="a1-gm-th">最新完整季毛利率 (季环比)</th>
               <th class="num">毛利稳健家数</th>
             </tr>
           </thead>
@@ -125,7 +125,7 @@
       </div>
       <div class="note-muted" id="a1-seasonal-note"></div>
       <details class="trace-details">
-        <summary>展开 15 股成分明细 + <code>2317 鸿海</code> 非成分参考（含 11 月早报标签与单月环比）</summary>
+        <summary id="a1-stocks-summary">展开 15 股成分明细 + <code>2317 鸿海</code> 非成分参考（月度营收追踪与单月环比）</summary>
         <div class="table-wrap compact-table">
           <table id="a1-stocks-table">
             <thead>
@@ -136,7 +136,7 @@
                 <th class="num">近3月同比</th>
                 <th class="num">单月同比</th>
                 <th class="num hide-sm"><abbr class="term" data-tip="当月营收较上月的原始环比变化，易受春节天数和月底整机柜跨月认列影响，仅供参考">单月环比</abbr></th>
-                <th class="num">Q3 毛利 (季环比)</th>
+                <th class="num" id="a1-stocks-gm-th">最新完整季毛利 (季环比)</th>
                 <th>早报 / 状态</th>
               </tr>
             </thead>
@@ -152,7 +152,7 @@
         <div class="card-head wrap-head">
           <div>
             <h3>A2 · Epoch AI 季度芯片出货</h3>
-            <p class="card-sub">按 <abbr class="term" data-tip="折算为等效 NVIDIA H100 算力卡数量（百万张）">等效 H100 数量</abbr> 或 <abbr class="term" data-tip="芯片满载热设计功耗（TDP，吉瓦 GW），反映新增电力需求">物理功耗 TDP</abbr> 统计，柱图截至 26Q3（斜纹为非英伟达待补）。</p>
+            <p class="card-sub">按 <abbr class="term" data-tip="折算为等效 NVIDIA H100 算力卡数量（百万张）">等效 H100 数量</abbr> 或 <abbr class="term" data-tip="芯片满载热设计功耗（TDP，吉瓦 GW），反映新增电力需求">物理功耗 TDP</abbr> 统计，按最新完整季展示（斜纹为非英伟达待补）。</p>
           </div>
           <div class="seg-group" id="a2-unit-toggle">
             <button type="button" data-unit="h100e" class="active">等效 H100 数量</button>
@@ -168,7 +168,7 @@
         <div class="card-head wrap-head">
           <div>
             <h3>A3 · Epoch AI 101 座前沿 AI 园区供电</h3>
-            <p class="card-sub">追踪已投产 IT 电力、未来 18 个月待建管线、并网排期漂移与物理建设摩擦。</p>
+            <p class="card-sub">追踪已投产 IT 电力、18 个月待建管线、排期土建变化及美国电网审批与电价约束。</p>
           </div>
           <div class="seg-group" id="a3-mode-toggle">
             <button type="button" data-mode="cumulative" class="active">累计投产 vs 18个月待建</button>
@@ -178,8 +178,8 @@
         <div class="ctrl-bar v5-subtab-bar">
           <div class="seg-group" id="a3-view-tabs" role="tablist" aria-label="A3 视图切换">
             <button type="button" data-a3-view="pipeline" class="active">园区供电管线</button>
-            <button type="button" data-a3-view="drift">并网漂移与土建动量</button>
-            <button type="button" data-a3-view="friction">物理建设摩擦</button>
+            <button type="button" data-a3-view="drift">并网排期变化与土建</button>
+            <button type="button" data-a3-view="permitting">电网审批与供电瓶颈</button>
           </div>
         </div>
         <div id="a3-pipeline-panel">
@@ -188,30 +188,27 @@
           <div id="a3-owners-strip" class="owners-strip"></div>
         </div>
         <div id="a3-drift-panel" class="v5-panel" hidden></div>
-        <div id="a3-friction-panel" class="v5-panel" hidden></div>
+        <div id="a3-permitting-panel" class="v5-panel" hidden></div>
       </article>
     </div>
 
-    <!-- Tier 3 Pair: A4 SEC Inventory & Equipment + A5 Silicon-Power Mismatch -->
+    <!-- Tier 3 Pair: A4 SEC Inventory & Equipment Orders + A5 Silicon-Power Mismatch -->
     <div class="grid-2">
       <article class="card" id="section-a4">
         <div class="card-head wrap-head">
           <div>
-            <h3>A4 · SEC 财报库存体检与设备前瞻</h3>
-            <p class="card-sub">左页：芯片/服务器 <abbr class="term" data-tip="存货周转天数（DIO）= 期末存货 ÷ 营业成本 × 实际季度天数，越高代表库存停留越久">存货周转天数 (DIO)</abbr> 与毛利体检（博通含软件剔出折线）；右页：电力散热设备 vs <abbr class="term" data-tip="晶圆制造设备（WFE：应用材料 AMAT / 泛林 LRCX / 科磊 KLAC）">晶圆制造设备</abbr> 营收。</p>
+            <h3>A4 · SEC 财报库存体检与扩产订单</h3>
+            <p class="card-sub">基于美股 SEC 10-Q/10-K 资产负债表，追踪 A1 台系月营收无法观测的两类信号：库存周转与毛利背离、跨年设备在手订单与扩产节奏。</p>
           </div>
           <div class="seg-group" id="a4-tab-toggle">
             <button type="button" data-tab="inventory" class="active">库存与毛利体检</button>
-            <button type="button" data-tab="equipment">电力 vs 半导体设备</button>
-            <button type="button" data-tab="bullwhip">扩产设备滞后</button>
-            <button type="button" data-tab="memory">存储现货 vs 合约</button>
+            <button type="button" data-tab="equipment">设备订单与扩产节奏</button>
           </div>
         </div>
         <div id="a4-rpo-chips" class="chips-row"></div>
+        <div id="a4-subview-bar" class="a4-subview-bar"></div>
         <div id="a4-chart" class="chart mid-compact"></div>
         <div id="a4-body"></div>
-        <div id="a4-bullwhip-panel" class="v5-panel" hidden></div>
-        <div id="a4-memory-panel" class="v5-panel" hidden></div>
       </article>
 
       <article class="card" id="section-a5">
@@ -230,6 +227,26 @@
         <div class="note-muted" id="a5-scope-note"></div>
       </article>
     </div>
+
+    <!-- Tier 4 Full-Width: A6 Standalone Multi-Region Memory Spot vs. Contract Price Desk -->
+    <article class="card" id="section-a6">
+      <div class="card-head wrap-head">
+        <div>
+          <h3>A6 · 全球多区域存储现货 vs 长协价格台</h3>
+          <p class="card-sub">100% 自动化定量报价（零主观判断）：实时聚合全球/台湾（TrendForce &amp; DRAMeXchange）、中国（CFM 闪存市场）、韩国（央行美元出口实收指数，含 HBM 长协代理）与美欧零售现货（DiskPrices），覆盖 HBM / DRAM / NAND / SSD / HDD。</p>
+        </div>
+        <div class="seg-group" id="a6-chart-toggle" role="tablist" aria-label="A6 存储趋势图切换">
+          <button type="button" data-a6-chart="bok" class="active">韩国出口实收指数（月频）</button>
+          <button type="button" data-a6-chart="cfm">中国 CFM 现货指数（31周）</button>
+        </div>
+      </div>
+      <div id="a6-memory-kpis" class="a6-kpi-grid"></div>
+      <div id="a6-memory-chart" class="chart mid-compact"></div>
+      <div id="a6-memory-filters" class="a6-filter-bar"></div>
+      <div id="a6-memory-table"></div>
+      <div id="a6-memory-press" class="a6-press-strip"></div>
+      <div id="a6-memory-foot" class="note-muted"></div>
+    </article>
   </section>
 
   <!-- LAYER 2B: LINE B — HYPERSCALER CAPEX ROI & NEOCLOUD PRICING / UTILIZATION -->
@@ -268,7 +285,7 @@
               <input type="checkbox" id="b1-show-history">
               <span>2023–25 历史锚</span>
             </label>
-            <button type="button" id="download-receipt-btn" class="btn-outline" data-tip="下载 17 列可复现的周度算力指数审计 CSV">导出审计 CSV</button>
+            <button type="button" id="download-receipt-btn" class="btn-outline" data-tip="下载 17 列可复现的周度算力指数快照 CSV（周度口径，与上方日频实时中位略有差异）">导出周度快照 CSV</button>
           </div>
         </div>
 
@@ -291,42 +308,44 @@
           </div>
           <div class="ctrl-row">
             <div class="seg-group" id="b2-view-tabs">
-              <button type="button" data-view="basis" class="active">跨层基准对比</button>
-              <button type="button" data-view="term">H100 1年合约期限</button>
+              <button type="button" data-view="basis" class="active">跨层基差对比</button>
+              <button type="button" data-view="term">期限结构 (现货 vs 1年约)</button>
             </div>
           </div>
         </div>
         <div class="ctrl-bar" id="b2-basis-ctrls">
           <div class="seg-group" id="b2-gpu-tabs">
-            <button type="button" data-gpu="H100" class="active">H100</button>
+            <button type="button" data-gpu="B200" class="active">B200</button>
             <button type="button" data-gpu="H200">H200</button>
-            <button type="button" data-gpu="B200">B200</button>
+            <button type="button" data-gpu="H100">H100</button>
           </div>
           <div class="seg-group" id="b2-unit-tabs">
-            <button type="button" data-unit="base100" class="active">起点=100</button>
-            <button type="button" data-unit="usd">$/小时</button>
+            <button type="button" data-unit="usd" class="active">$/小时</button>
+            <button type="button" data-unit="base100">起点=100</button>
             <button type="button" data-unit="shadow">实成交基差%</button>
           </div>
+          <span style="font-size:10.5px;color:var(--ink-3)">Ornn 实成交暂覆盖 H100/H200/B200</span>
         </div>
         <div id="b2-pills" class="chips-row"></div>
         <div id="b2-chart" class="chart compact"></div>
         <div class="note-muted" id="b2-note"></div>
-        <div id="b2-term-structure-slot" class="v5-inline-strip"></div>
+        <div id="b2-term-structure-slot" class="v5-inline-strip" hidden></div>
       </article>
 
       <article class="card" id="section-b3">
         <div class="card-head wrap-head">
           <div>
             <h3>B3 · 多源实时有卡率与挂单深度</h3>
-            <p class="card-sub">双源交叉验证（Shadeform + United Compute），与 GrabGPU 缺货率、GPUPerHour 挂单数严格分拆。</p>
+            <p class="card-sub">双源交叉验证（Shadeform + United Compute），与 GrabGPU 缺货溢价率、GPUPerHour 挂单深度严格分拆。</p>
           </div>
           <div class="seg-group" id="b3-view-tabs">
             <button type="button" data-view="avail" class="active">双源交叉有卡率</button>
-            <button type="button" data-view="gap">GrabGPU 缺货率</button>
+            <button type="button" data-view="gap">缺货溢价率 (GrabGPU)</button>
             <button type="button" data-view="orderbook">挂单深度</button>
           </div>
         </div>
         <div id="b3-pills" class="chips-row"></div>
+        <div id="b3-subcontrols" class="ctrl-bar" hidden></div>
         <div id="b3-body"></div>
         <div id="b3-chart" class="chart compact"></div>
         <div class="note-muted" id="b3-note"></div>
@@ -403,7 +422,6 @@
         </table>
       </div>
       <div class="note-muted" id="b5-lease-note"></div>
-      <div id="b5-role-flips-slot" class="v5-section-slot"></div>
 
       <details class="trace-details">
         <summary>展开季度官方表态与服务器折旧年限追踪（<span id="official-events-count">0</span> 条）</summary>
@@ -423,12 +441,12 @@
       </details>
     </article>
 
-    <!-- Tier 4: B6 Marginal Credit Stress, US Construction & Levered Neocloud Debt -->
+    <!-- Tier 4: B6 Marginal Credit Stress & Levered Neocloud Debt -->
     <article class="card card-primary" id="section-b6">
       <div class="card-head wrap-head">
         <div>
-          <h3>B6 · 边际信用利差、美国土建与高杠杆算力云债务体检 <span class="ev-badge ev-measured">实测</span></h3>
-          <p class="card-sub">盯紧高杠杆边际买家融资温度计（FRED ICE BofA 信用利差）与美股季报算力云负债（严禁与四大云厂现金资本开支混合加总）。</p>
+          <h3>B6 · 边际信用利差与高杠杆算力云债务体检 <span class="ev-badge ev-measured">实测</span></h3>
+          <p class="card-sub">盯紧高杠杆边际买家融资温度计（FRED ICE BofA 信用利差）与美股季报算力云负债（严禁与四大云厂现金资本开支混合加总；美国土建支出统一归入 A3）。</p>
         </div>
         <div id="b6-regime-slot" class="ctrl-row"></div>
       </div>
@@ -442,11 +460,7 @@
         </div>
         <div>
           <div class="b6-right-head">
-            <div class="sub-label" id="b6-right-label">边际高杠杆算力云 SEC 债务与现金流覆盖</div>
-            <div class="seg-group" id="b6-right-tabs">
-              <button type="button" data-tab="debt" class="active">算力云 SEC 债务</button>
-              <button type="button" data-tab="construction">美土建年化支出</button>
-            </div>
+            <div class="sub-label" id="b6-right-label">边际高杠杆算力云 SEC 债务与现金流覆盖（严禁与四大云厂汇总）</div>
           </div>
           <div id="b6-debt-pane">
             <div class="table-wrap compact-table">
@@ -465,11 +479,6 @@
               </table>
             </div>
             <div class="note-muted" id="b6-debt-note"></div>
-          </div>
-          <div id="b6-construction-pane" hidden>
-            <div id="b6-construction-chips" class="chips-row"></div>
-            <div id="b6-construction-chart" class="chart compact"></div>
-            <div class="note-muted" id="b6-construction-note"></div>
           </div>
         </div>
       </div>
@@ -504,9 +513,9 @@
         </div>
         <div class="ctrl-bar">
           <div class="seg-group" id="c1-window-tabs">
-            <button type="button" data-win="6M*" class="active">近半年*</button>
+            <button type="button" data-win="90D" class="active">近90天</button>
             <button type="button" data-win="105D">近105天</button>
-            <button type="button" data-win="90D">近90天</button>
+            <button type="button" data-win="6M*">近半年*</button>
           </div>
           <div class="seg-group" id="c1-scale-tabs" hidden>
             <button type="button" data-scale="log" class="active">对数 Log</button>
@@ -562,7 +571,7 @@
                 <th>热榜模型 (流量占比)</th>
                 <th class="num hide-sm">API 价 (入/缓存/出)</th>
                 <th class="num">自建毛利</th>
-                <th class="num">租卡毛利</th>
+                <th class="num" id="c2-rental-th">租卡毛利 (@60%)</th>
                 <th class="num">保本利用率</th>
                 <th class="hide-sm">实测基准</th>
               </tr>
@@ -580,36 +589,32 @@
       <article class="card" id="section-c3">
         <div class="card-head wrap-head">
           <div>
-            <h3>C3 · OpenRouter 52 周估算支出走廊与量价哑铃</h3>
-            <p class="card-sub">Top-9 具名模型 100% 匹配价格；分别按「4:1 常规对话上限」与「15:1 高缓存 Agent 下限」估算周度消费。</p>
+            <h3>C3 · Token 需求增长、消费结构与降价拆解</h3>
+            <p class="card-sub">聚焦三个买方核心问题：降价后总消费是在变大还是变小、真金白银被谁拿走、以及均价下跌来自官降还是模型换代。</p>
           </div>
           <div class="seg-group" id="c3-view-tabs">
-            <button type="button" data-view="corridor" class="active">估算周消费 ($M)</button>
-            <button type="button" data-view="barbell">量 vs 消费哑铃</button>
-            <button type="button" data-view="volume">52周总消耗量</button>
+            <button type="button" data-view="corridor" class="active">消费与用量增长</button>
+            <button type="button" data-view="barbell">谁拿走了真金白银</button>
+            <button type="button" data-view="waterfall">降价原因拆解</button>
           </div>
         </div>
+        <div id="c3-headline-takeaway" class="c3-takeaway-bar"></div>
         <div id="c3-pills" class="chips-row"></div>
-        <div class="ctrl-bar" id="c3-barbell-ctrls" hidden>
-          <div class="seg-group" id="c3-barbell-sub">
-            <button type="button" data-sub="bars" class="active">档位 &amp; 区域哑铃</button>
-            <button type="button" data-sub="stack">52周档位堆叠</button>
-          </div>
-        </div>
+        <div class="ctrl-bar" id="c3-sub-ctrls" hidden></div>
         <div id="c3-barbell-box" hidden></div>
         <div id="c3-chart" class="chart compact"></div>
+        <div id="c3-v5-waterfall-slot" hidden></div>
         <div class="note-muted" id="c3-note"></div>
-        <div id="c3-v5-waterfall-slot" class="v5-section-slot"></div>
       </article>
 
       <article class="card" id="section-c4">
         <div class="card-head wrap-head">
           <div>
-            <h3>C4a · 活跃基础模型调价动态 &amp; 加权均价</h3>
-            <p class="card-sub">已剔除批处理/隐私加密等变体重复计数，追踪真实基础模型 API 的涨降价广度与单模型历史阶梯。</p>
+            <h3>C4a · 活跃基础模型 90 天净调价 &amp; 加权均价</h3>
+            <p class="card-sub">按 90 天期初 → 期末净变动统计（开源多云商模型取 7 日中位过滤单日路由跳动，剔除 :batch/:tee 变体与 ~latest 浮动别名）。</p>
           </div>
           <div class="seg-group" id="c4a-view-tabs">
-            <button type="button" data-view="revisions" class="active">90天调价动态</button>
+            <button type="button" data-view="revisions" class="active">90天净调价</button>
             <button type="button" data-view="basket">加权均价 &amp; 单模型</button>
           </div>
         </div>
@@ -619,10 +624,10 @@
             <table id="c4a-rev-table">
               <thead>
                 <tr>
-                  <th>基础模型</th>
-                  <th class="num">输出价变动 ($/百万)</th>
-                  <th class="num">变幅</th>
-                  <th>变动日</th>
+                  <th>基础模型（热榜优先）</th>
+                  <th class="num">90天输出价变动 ($/百万)</th>
+                  <th class="num">净变幅</th>
+                  <th>对比期</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -636,46 +641,45 @@
           <div id="model-basket-chart" class="chart compact"></div>
           <div class="note-muted" id="model-basket-note"></div>
         </div>
-        <div id="c4-vc-tide-slot" class="v5-section-slot"></div>
+        <details class="trace-details">
+          <summary>展开 52 周 OpenRouter 覆盖率与本地价格台账审计（<span id="c4b-audit-count">0</span> 个活跃模型）</summary>
+          <div class="table-wrap compact-table">
+            <table id="c4b-audit-table">
+              <thead>
+                <tr>
+                  <th>模型</th>
+                  <th class="num">台账占比</th>
+                  <th class="num">输入 ($/百万)</th>
+                  <th class="num">缓存读 ($/百万)</th>
+                  <th class="num">输出 ($/百万)</th>
+                  <th class="num hide-sm">历史点数</th>
+                  <th class="hide-sm">观测区间</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
       </article>
     </div>
 
-    <!-- Tier 3 Full-Width: C4b Quarterly App-Layer ROI Ledger & Macro CAPEX Bridge -->
+    <!-- Tier 3 Full-Width: C4b Enterprise AI SDK Incorporation & Ecosystem Share Desk -->
     <article class="card card-secondary" id="section-c4b">
       <div class="card-head wrap-head">
         <div>
-          <h3>C4b · 下游应用层官方变现台账与 CAPEX 桥接</h3>
-          <p class="card-sub">仅收录 SEC 财报与官方新闻稿一手披露，与主线 B 四大云厂年度资本开支并列对照（未上市/未单拆的 AI 应用收入存在公开测量盲区）。</p>
+          <h3>C4b · 企业 AI 集成渗透 · 高频 AI SDK 生态追踪</h3>
+          <p class="card-sub">100% 自动化周频遥测（npm + PyPI 官方下载量）：对比模型直连 SDK（OpenAI / Anthropic / Google）与企业 Agent / MCP 编排层，观测企业代码栈的真实集成速度与生态份额演变（非收入指标）。</p>
         </div>
         <div class="seg-group" id="c4b-filter-tabs">
-          <button type="button" data-cat="all" class="active">全部</button>
-          <button type="button" data-cat="cloud_ai">云厂 AI</button>
-          <button type="button" data-cat="saas_ai">企业 SaaS</button>
-          <button type="button" data-cat="lab_arr">实验室官方</button>
-          <button type="button" data-cat="eco_proxy" data-tip="独立隔离的高频开发者 SDK 下载代理，严禁等同付费应用收入">生态代理 (非收入)</button>
+          <button type="button" data-cat="share" class="active">三强生态份额 (20周)</button>
+          <button type="button" data-cat="mcp_vs_direct">直连 vs MCP/Agent 增速</button>
+          <button type="button" data-cat="volume">周下载量走势 (百万/周)</button>
         </div>
       </div>
-      <div id="c4b-bridge" class="bridge-wrap"></div>
-      <div id="c4b-events-grid" class="events-grid"></div>
-      <details class="trace-details">
-        <summary>展开 52 周 OpenRouter 覆盖率与本地价格台账审计（<span id="c4b-audit-count">0</span> 个活跃模型）</summary>
-        <div class="table-wrap compact-table">
-          <table id="c4b-audit-table">
-            <thead>
-              <tr>
-                <th>模型</th>
-                <th class="num">周占比</th>
-                <th class="num">输入 ($/百万)</th>
-                <th class="num">缓存读 ($/百万)</th>
-                <th class="num">输出 ($/百万)</th>
-                <th class="num hide-sm">历史点数</th>
-                <th class="hide-sm">观测区间</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </details>
+      <div id="c4b-bridge" class="c4b-kpi-grid"></div>
+      <div id="c4b-subbar" class="c4b-subbar"></div>
+      <div id="c4b-sdk-chart" class="chart mid-compact"></div>
+      <div id="c4b-events-grid" class="c4b-sdk-table-wrap"></div>
     </article>
   </section>
 
@@ -683,43 +687,52 @@
   <section id="sandbox" class="section">
     <div class="section-head compact-head">
       <div>
-        <div class="section-kicker">CROSS-LINE SANDBOX · 共同重叠起点 = 100</div>
-        <h2>跨主线归一化对比沙盘</h2>
-      </div>
-      <div class="ctrl-row">
-        <div class="seg-group" id="sandbox-presets" role="group" aria-label="一键剧本">
-          <button type="button" data-preset="scissors" class="active">算力 vs Token</button>
-          <button type="button" data-preset="supply_rent">供给 → 租金</button>
-          <button type="button" data-preset="gpu_gen">5卡代际分化</button>
-        </div>
-        <div class="seg-group" id="sandbox-scale-tabs" role="group" aria-label="纵轴坐标">
-          <button type="button" data-scale="linear" class="active">线性</button>
-          <button type="button" data-scale="log">对数 Log</button>
-        </div>
+        <div class="section-kicker">CROSS-LINE DIAGNOSTICS &amp; SANDBOX · 跨层背离与交叉验证</div>
+        <h2>跨主线交叉验证与对比沙盘</h2>
       </div>
     </div>
 
     <!-- Cycle Fracture Diagnostics (4 Cross-Layer Divergence Cards) -->
     <div id="sandbox-fractures-slot"></div>
 
-    <article class="card full-seesaw-card" id="full-seesaw-card">
+    <details class="seesaw-collapse-card" id="full-seesaw-collapse">
+      <summary class="seesaw-collapse-summary" id="full-seesaw-summary">展开交互式算力-应用价值跷跷板推演器（同故事简报 Scene 05）</summary>
+      <article class="card full-seesaw-card" id="full-seesaw-card">
+        <div class="card-head wrap-head">
+          <div>
+            <h3>算力-应用价值跷跷板推演器（交互压力测试）</h3>
+            <p class="card-sub">拖动卡型租金与机房利用率滑块，实时联动测算算力云 36 个月回本红线与头部开源模型租卡毛利翻正拐点。</p>
+          </div>
+        </div>
+        <div id="full-seesaw-slot"></div>
+      </article>
+    </details>
+
+    <article class="card card-primary" id="sandbox-chart-card">
       <div class="card-head wrap-head">
         <div>
-          <h3>算力-应用价值跷跷板推演器（交互压力测试）</h3>
-          <p class="card-sub">拖动 B200 租金与机房利用率滑块，实时联动测算算力云 36 个月回本红线与头部开源模型租卡毛利翻正拐点。</p>
+          <h3>跨主线归一化对比沙盘（共同重叠起点 = 100）</h3>
+          <p class="card-sub">将不同量纲的供给、租金与 Token 指标统一归为共同重叠起点 = 100；点右侧预设剧本或下方序列标签即可切换对比。</p>
+        </div>
+        <div class="ctrl-row">
+          <div class="seg-group" id="sandbox-presets" role="group" aria-label="一键剧本">
+            <button type="button" data-preset="scissors" class="active">算力 vs Token</button>
+            <button type="button" data-preset="supply_rent">供给 → 租金</button>
+            <button type="button" data-preset="gpu_gen">5卡代际分化</button>
+          </div>
+          <div class="seg-group" id="sandbox-scale-tabs" role="group" aria-label="纵轴坐标">
+            <button type="button" data-scale="linear" class="active">线性</button>
+            <button type="button" data-scale="log">对数 Log</button>
+          </div>
         </div>
       </div>
-      <div id="full-seesaw-slot"></div>
-    </article>
-
-    <article class="card card-primary">
       <div id="sandbox-takeaway" class="sandbox-takeaway"></div>
       <div class="sandbox-controls" id="sandbox-chips"></div>
       <div id="sandbox-chart" class="chart"></div>
       <div class="note-muted" id="sandbox-note"></div>
     </article>
 
-    <!-- v5 Cross-Line Structural Panels: S1 5-Pair Scarcity Matrix & S4 8-Item Falsification Scorecard -->
+    <!-- v5 Cross-Line Structural Panels: S1 5-Pair Scarcity Matrix & S4 Core Earnings Tracking Scorecard -->
     <article class="card card-primary v5-editorial-panel" id="sandbox-scarcity-matrix"></article>
     <article class="card card-primary v5-editorial-panel" id="sandbox-earnings-scorecard"></article>
   </section>
@@ -743,6 +756,7 @@
           <a href="data/line_a.json" target="_blank" rel="noopener">line_a.json</a>
           <a href="data/line_b.json" target="_blank" rel="noopener">line_b.json</a>
           <a href="data/line_c.json" target="_blank" rel="noopener">line_c.json</a>
+          <a href="data/sandbox.json" target="_blank" rel="noopener">sandbox.json</a>
           <a href="data/coverage.json" target="_blank" rel="noopener">coverage.json</a>
           <a href="data/transitions.json" target="_blank" rel="noopener">transitions.json</a>
           <a href="data/landscape.json" target="_blank" rel="noopener">landscape.json</a>
@@ -776,10 +790,10 @@
 <div id="copy-toast" class="copy-toast" role="status" aria-live="polite" hidden></div>
 <div id="chart-tooltip" class="tooltip" role="tooltip" hidden></div>
 
-<script src="assets/data.js?v=2a436a15"></script>
-<script src="assets/i18n.js?v=1c546b18"></script>
-<script src="assets/charts.js?v=9b64e76e"></script>
-<script src="assets/story.js?v=7b71de41"></script>
-<script src="assets/app.js?v=82f6700d"></script>
+<script src="assets/data.js?v=0417b3a7"></script>
+<script src="assets/i18n.js?v=7897fc8d"></script>
+<script src="assets/charts.js?v=1dfb6c1d"></script>
+<script src="assets/story.js?v=fa022ff7"></script>
+<script src="assets/app.js?v=2316c1d6"></script>
 </body>
 </html>

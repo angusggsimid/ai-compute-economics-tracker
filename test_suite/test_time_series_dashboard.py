@@ -243,5 +243,6 @@ def test_cross_clock_sandbox_is_in_the_page():
 def test_event_markers_reach_primary_volume_and_price_charts():
     html = build_html(build_snapshot())
     # 事件线必须统一经由 charts.js 渲染器叠加到主线关键图（台湾营收、租金全景、跨层基差、Token 总量、沙盘）
-    assert "events: activeEvents()" in html
-    assert html.count("events: activeEvents()") >= 6
+    assert "events: activeEvents(" in html
+    matches = re.findall(r"events:\s*(?:activeEvents\([^)]*\)|chartEvents)", html)
+    assert len(matches) >= 6
