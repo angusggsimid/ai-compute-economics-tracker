@@ -1,6 +1,6 @@
 {
-  "fetchedAt": "2026-12-29T06:56:52Z",
-  "asOfDate": "2026-12-29",
+  "fetchedAt": "2026-12-30T05:59:53Z",
+  "asOfDate": "2026-12-30",
   "refreshStatus": "fresh",
   "publishable": true,
   "gpuFamilies": [
@@ -42,12 +42,12 @@
     "scopeDisclaimer": "聚合器单卡/单节点在库率（非千卡集群可用率）；United Compute 优先使用 datacenter 过滤口径。"
   },
   "latest": {
-    "date": "2026-12-29",
-    "fetchedAt": "2026-12-29T06:56:52Z",
+    "date": "2026-12-30",
+    "fetchedAt": "2026-12-30T05:59:53Z",
     "refreshStatus": "fresh",
     "consensus": {
       "H100": {
-        "consensusAvailPct": 30.2,
+        "consensusAvailPct": 32.23,
         "targetWeights": {
           "shadeform": 0.5,
           "unitedCompute": 0.5
@@ -63,12 +63,12 @@
         "degraded": false,
         "thinSample": false,
         "thinSampleNote": null,
-        "shadeformAvailPct": 11.11,
-        "unitedComputeAvailPct": 49.3,
+        "shadeformAvailPct": 22.22,
+        "unitedComputeAvailPct": 42.25,
         "runpodStockStatus": "High"
       },
       "H200": {
-        "consensusAvailPct": 38.97,
+        "consensusAvailPct": 40.44,
         "targetWeights": {
           "shadeform": 0.5,
           "unitedCompute": 0.5
@@ -85,11 +85,11 @@
         "thinSample": false,
         "thinSampleNote": null,
         "shadeformAvailPct": 25.0,
-        "unitedComputeAvailPct": 52.94,
+        "unitedComputeAvailPct": 55.88,
         "runpodStockStatus": "High"
       },
       "B200": {
-        "consensusAvailPct": 39.47,
+        "consensusAvailPct": 53.57,
         "targetWeights": {
           "shadeform": 0.25,
           "unitedCompute": 0.75
@@ -106,11 +106,11 @@
         "thinSample": true,
         "thinSampleNote": "Shadeform n=3 样本偏薄（权重降至 25%）",
         "shadeformAvailPct": 0.0,
-        "unitedComputeAvailPct": 52.63,
+        "unitedComputeAvailPct": 71.43,
         "runpodStockStatus": "High"
       },
       "B300": {
-        "consensusAvailPct": 52.5,
+        "consensusAvailPct": 64.06,
         "targetWeights": {
           "shadeform": 0.25,
           "unitedCompute": 0.75
@@ -127,11 +127,11 @@
         "thinSample": true,
         "thinSampleNote": "Shadeform n=2 样本偏薄（权重降至 25%）",
         "shadeformAvailPct": 50.0,
-        "unitedComputeAvailPct": 53.33,
+        "unitedComputeAvailPct": 68.75,
         "runpodStockStatus": "Low"
       },
       "A100": {
-        "consensusAvailPct": 60.3,
+        "consensusAvailPct": 67.23,
         "targetWeights": {
           "shadeform": 0.5,
           "unitedCompute": 0.5
@@ -147,17 +147,17 @@
         "degraded": false,
         "thinSample": false,
         "thinSampleNote": null,
-        "shadeformAvailPct": 62.5,
-        "unitedComputeAvailPct": 58.11,
-        "runpodStockStatus": "Medium"
+        "shadeformAvailPct": 75.0,
+        "unitedComputeAvailPct": 59.46,
+        "runpodStockStatus": "High"
       }
     },
     "shadeform": {
       "H100": {
-        "availableProviders": 1,
+        "availableProviders": 2,
         "totalProviders": 9,
-        "availPct": 11.11,
-        "availableInstanceTypes": 4,
+        "availPct": 22.22,
+        "availableInstanceTypes": 2,
         "totalInstanceTypes": 30,
         "thinSample": false,
         "providers": [
@@ -194,13 +194,13 @@
           {
             "cloud": "lambdalabs",
             "available": true,
-            "availableTypes": 4,
+            "availableTypes": 1,
             "totalTypes": 5
           },
           {
             "cloud": "massedcompute",
-            "available": false,
-            "availableTypes": 0,
+            "available": true,
+            "availableTypes": 1,
             "totalTypes": 8
           },
           {
@@ -302,10 +302,10 @@
         ]
       },
       "A100": {
-        "availableProviders": 5,
+        "availableProviders": 6,
         "totalProviders": 8,
-        "availPct": 62.5,
-        "availableInstanceTypes": 16,
+        "availPct": 75.0,
+        "availableInstanceTypes": 18,
         "totalInstanceTypes": 43,
         "thinSample": false,
         "providers": [
@@ -329,14 +329,14 @@
           },
           {
             "cloud": "hyperstack",
-            "available": false,
-            "availableTypes": 0,
+            "available": true,
+            "availableTypes": 1,
             "totalTypes": 5
           },
           {
             "cloud": "lambdalabs",
             "available": true,
-            "availableTypes": 3,
+            "availableTypes": 4,
             "totalTypes": 6
           },
           {
@@ -368,16 +368,16 @@
           "h100-pcie-80gb",
           "h100-nvl-94gb"
         ],
-        "offersInStock": 35,
+        "offersInStock": 30,
         "offersTotal": 71,
-        "offersOutOfStock": 11,
-        "offersUnknownStock": 25,
-        "availPct": 49.3,
-        "providersInStock": 21,
+        "offersOutOfStock": 17,
+        "offersUnknownStock": 24,
+        "availPct": 42.25,
+        "providersInStock": 20,
         "providersTotal": 36,
-        "catalogOffersInStock": 47,
+        "catalogOffersInStock": 44,
         "catalogOffersTotal": 95,
-        "catalogAvailPct": 49.47
+        "catalogAvailPct": 46.32
       },
       "H200": {
         "scope": "datacenter",
@@ -385,32 +385,32 @@
           "h200-sxm-141gb",
           "h200-nvl-141gb"
         ],
-        "offersInStock": 18,
+        "offersInStock": 19,
         "offersTotal": 34,
-        "offersOutOfStock": 8,
+        "offersOutOfStock": 7,
         "offersUnknownStock": 8,
-        "availPct": 52.94,
-        "providersInStock": 16,
+        "availPct": 55.88,
+        "providersInStock": 17,
         "providersTotal": 25,
-        "catalogOffersInStock": 30,
+        "catalogOffersInStock": 29,
         "catalogOffersTotal": 51,
-        "catalogAvailPct": 58.82
+        "catalogAvailPct": 56.86
       },
       "B200": {
         "scope": "datacenter",
         "gpuIds": [
           "b200-sxm-180gb"
         ],
-        "offersInStock": 10,
-        "offersTotal": 19,
-        "offersOutOfStock": 6,
-        "offersUnknownStock": 3,
-        "availPct": 52.63,
-        "providersInStock": 10,
-        "providersTotal": 18,
-        "catalogOffersInStock": 12,
-        "catalogOffersTotal": 27,
-        "catalogAvailPct": 44.44
+        "offersInStock": 15,
+        "offersTotal": 21,
+        "offersOutOfStock": 4,
+        "offersUnknownStock": 2,
+        "availPct": 71.43,
+        "providersInStock": 15,
+        "providersTotal": 20,
+        "catalogOffersInStock": 17,
+        "catalogOffersTotal": 29,
+        "catalogAvailPct": 58.62
       },
       "B300": {
         "scope": "datacenter",
@@ -418,16 +418,16 @@
           "b300-sxm-288gb",
           "b300-sxm6-pc-288gb"
         ],
-        "offersInStock": 8,
-        "offersTotal": 15,
-        "offersOutOfStock": 6,
+        "offersInStock": 11,
+        "offersTotal": 16,
+        "offersOutOfStock": 4,
         "offersUnknownStock": 1,
-        "availPct": 53.33,
-        "providersInStock": 8,
-        "providersTotal": 14,
-        "catalogOffersInStock": 11,
-        "catalogOffersTotal": 25,
-        "catalogAvailPct": 44.0
+        "availPct": 68.75,
+        "providersInStock": 11,
+        "providersTotal": 15,
+        "catalogOffersInStock": 13,
+        "catalogOffersTotal": 26,
+        "catalogAvailPct": 50.0
       },
       "A100": {
         "scope": "datacenter",
@@ -437,16 +437,16 @@
           "a100-sxm-40gb",
           "a100-pcie-40gb"
         ],
-        "offersInStock": 43,
+        "offersInStock": 44,
         "offersTotal": 74,
         "offersOutOfStock": 12,
-        "offersUnknownStock": 19,
-        "availPct": 58.11,
-        "providersInStock": 24,
+        "offersUnknownStock": 18,
+        "availPct": 59.46,
+        "providersInStock": 25,
         "providersTotal": 30,
-        "catalogOffersInStock": 63,
+        "catalogOffersInStock": 62,
         "catalogOffersTotal": 105,
-        "catalogAvailPct": 60.0
+        "catalogAvailPct": 59.05
       }
     },
     "runpod": {
@@ -468,8 +468,8 @@
           {
             "id": "NVIDIA H100 PCIe",
             "displayName": "H100 PCIe",
-            "stockStatus": null,
-            "uninterruptablePrice": null
+            "stockStatus": "Low",
+            "uninterruptablePrice": 1.99
           }
         ]
       },
@@ -513,7 +513,7 @@
         ]
       },
       "A100": {
-        "stockStatus": "Medium",
+        "stockStatus": "High",
         "skus": [
           {
             "id": "NVIDIA A100 80GB PCIe",
@@ -530,7 +530,7 @@
           {
             "id": "NVIDIA A100-SXM4-80GB",
             "displayName": "A100 SXM",
-            "stockStatus": "Medium",
+            "stockStatus": "High",
             "uninterruptablePrice": 1.39
           }
         ]
@@ -11791,26 +11791,522 @@
           ]
         }
       }
+    },
+    {
+      "date": "2026-12-30",
+      "fetchedAt": "2026-12-30T05:59:53Z",
+      "refreshStatus": "fresh",
+      "consensus": {
+        "H100": {
+          "consensusAvailPct": 32.23,
+          "targetWeights": {
+            "shadeform": 0.5,
+            "unitedCompute": 0.5
+          },
+          "effectiveWeights": {
+            "shadeform": 0.5,
+            "unitedCompute": 0.5
+          },
+          "activePillars": [
+            "shadeform",
+            "unitedCompute"
+          ],
+          "degraded": false,
+          "thinSample": false,
+          "thinSampleNote": null,
+          "shadeformAvailPct": 22.22,
+          "unitedComputeAvailPct": 42.25,
+          "runpodStockStatus": "High"
+        },
+        "H200": {
+          "consensusAvailPct": 40.44,
+          "targetWeights": {
+            "shadeform": 0.5,
+            "unitedCompute": 0.5
+          },
+          "effectiveWeights": {
+            "shadeform": 0.5,
+            "unitedCompute": 0.5
+          },
+          "activePillars": [
+            "shadeform",
+            "unitedCompute"
+          ],
+          "degraded": false,
+          "thinSample": false,
+          "thinSampleNote": null,
+          "shadeformAvailPct": 25.0,
+          "unitedComputeAvailPct": 55.88,
+          "runpodStockStatus": "High"
+        },
+        "B200": {
+          "consensusAvailPct": 53.57,
+          "targetWeights": {
+            "shadeform": 0.25,
+            "unitedCompute": 0.75
+          },
+          "effectiveWeights": {
+            "shadeform": 0.25,
+            "unitedCompute": 0.75
+          },
+          "activePillars": [
+            "shadeform",
+            "unitedCompute"
+          ],
+          "degraded": false,
+          "thinSample": true,
+          "thinSampleNote": "Shadeform n=3 样本偏薄（权重降至 25%）",
+          "shadeformAvailPct": 0.0,
+          "unitedComputeAvailPct": 71.43,
+          "runpodStockStatus": "High"
+        },
+        "B300": {
+          "consensusAvailPct": 64.06,
+          "targetWeights": {
+            "shadeform": 0.25,
+            "unitedCompute": 0.75
+          },
+          "effectiveWeights": {
+            "shadeform": 0.25,
+            "unitedCompute": 0.75
+          },
+          "activePillars": [
+            "shadeform",
+            "unitedCompute"
+          ],
+          "degraded": false,
+          "thinSample": true,
+          "thinSampleNote": "Shadeform n=2 样本偏薄（权重降至 25%）",
+          "shadeformAvailPct": 50.0,
+          "unitedComputeAvailPct": 68.75,
+          "runpodStockStatus": "Low"
+        },
+        "A100": {
+          "consensusAvailPct": 67.23,
+          "targetWeights": {
+            "shadeform": 0.5,
+            "unitedCompute": 0.5
+          },
+          "effectiveWeights": {
+            "shadeform": 0.5,
+            "unitedCompute": 0.5
+          },
+          "activePillars": [
+            "shadeform",
+            "unitedCompute"
+          ],
+          "degraded": false,
+          "thinSample": false,
+          "thinSampleNote": null,
+          "shadeformAvailPct": 75.0,
+          "unitedComputeAvailPct": 59.46,
+          "runpodStockStatus": "High"
+        }
+      },
+      "shadeform": {
+        "H100": {
+          "availableProviders": 2,
+          "totalProviders": 9,
+          "availPct": 22.22,
+          "availableInstanceTypes": 2,
+          "totalInstanceTypes": 30,
+          "thinSample": false,
+          "providers": [
+            {
+              "cloud": "denvr",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 1
+            },
+            {
+              "cloud": "digitalocean",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 2
+            },
+            {
+              "cloud": "excesssupply",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 1
+            },
+            {
+              "cloud": "hyperstack",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 6
+            },
+            {
+              "cloud": "imwt",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 4
+            },
+            {
+              "cloud": "lambdalabs",
+              "available": true,
+              "availableTypes": 1,
+              "totalTypes": 5
+            },
+            {
+              "cloud": "massedcompute",
+              "available": true,
+              "availableTypes": 1,
+              "totalTypes": 8
+            },
+            {
+              "cloud": "scaleway",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 2
+            },
+            {
+              "cloud": "verda",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 1
+            }
+          ]
+        },
+        "H200": {
+          "availableProviders": 1,
+          "totalProviders": 4,
+          "availPct": 25.0,
+          "availableInstanceTypes": 2,
+          "totalInstanceTypes": 14,
+          "thinSample": false,
+          "providers": [
+            {
+              "cloud": "boostrun",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 1
+            },
+            {
+              "cloud": "digitalocean",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 2
+            },
+            {
+              "cloud": "excesssupply",
+              "available": true,
+              "availableTypes": 2,
+              "totalTypes": 8
+            },
+            {
+              "cloud": "verda",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 3
+            }
+          ]
+        },
+        "B200": {
+          "availableProviders": 0,
+          "totalProviders": 3,
+          "availPct": 0.0,
+          "availableInstanceTypes": 0,
+          "totalInstanceTypes": 9,
+          "thinSample": true,
+          "providers": [
+            {
+              "cloud": "excesssupply",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 1
+            },
+            {
+              "cloud": "lambdalabs",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 4
+            },
+            {
+              "cloud": "verda",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 4
+            }
+          ]
+        },
+        "B300": {
+          "availableProviders": 1,
+          "totalProviders": 2,
+          "availPct": 50.0,
+          "availableInstanceTypes": 1,
+          "totalInstanceTypes": 8,
+          "thinSample": true,
+          "providers": [
+            {
+              "cloud": "excesssupply",
+              "available": true,
+              "availableTypes": 1,
+              "totalTypes": 4
+            },
+            {
+              "cloud": "verda",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 4
+            }
+          ]
+        },
+        "A100": {
+          "availableProviders": 6,
+          "totalProviders": 8,
+          "availPct": 75.0,
+          "availableInstanceTypes": 18,
+          "totalInstanceTypes": 43,
+          "thinSample": false,
+          "providers": [
+            {
+              "cloud": "crusoe",
+              "available": true,
+              "availableTypes": 4,
+              "totalTypes": 9
+            },
+            {
+              "cloud": "denvr",
+              "available": true,
+              "availableTypes": 3,
+              "totalTypes": 4
+            },
+            {
+              "cloud": "excesssupply",
+              "available": true,
+              "availableTypes": 3,
+              "totalTypes": 4
+            },
+            {
+              "cloud": "hyperstack",
+              "available": true,
+              "availableTypes": 1,
+              "totalTypes": 5
+            },
+            {
+              "cloud": "lambdalabs",
+              "available": true,
+              "availableTypes": 4,
+              "totalTypes": 6
+            },
+            {
+              "cloud": "massedcompute",
+              "available": true,
+              "availableTypes": 3,
+              "totalTypes": 8
+            },
+            {
+              "cloud": "verda",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 6
+            },
+            {
+              "cloud": "vultr",
+              "available": false,
+              "availableTypes": 0,
+              "totalTypes": 1
+            }
+          ]
+        }
+      },
+      "unitedCompute": {
+        "H100": {
+          "scope": "datacenter",
+          "gpuIds": [
+            "h100-sxm-80gb",
+            "h100-pcie-80gb",
+            "h100-nvl-94gb"
+          ],
+          "offersInStock": 30,
+          "offersTotal": 71,
+          "offersOutOfStock": 17,
+          "offersUnknownStock": 24,
+          "availPct": 42.25,
+          "providersInStock": 20,
+          "providersTotal": 36,
+          "catalogOffersInStock": 44,
+          "catalogOffersTotal": 95,
+          "catalogAvailPct": 46.32
+        },
+        "H200": {
+          "scope": "datacenter",
+          "gpuIds": [
+            "h200-sxm-141gb",
+            "h200-nvl-141gb"
+          ],
+          "offersInStock": 19,
+          "offersTotal": 34,
+          "offersOutOfStock": 7,
+          "offersUnknownStock": 8,
+          "availPct": 55.88,
+          "providersInStock": 17,
+          "providersTotal": 25,
+          "catalogOffersInStock": 29,
+          "catalogOffersTotal": 51,
+          "catalogAvailPct": 56.86
+        },
+        "B200": {
+          "scope": "datacenter",
+          "gpuIds": [
+            "b200-sxm-180gb"
+          ],
+          "offersInStock": 15,
+          "offersTotal": 21,
+          "offersOutOfStock": 4,
+          "offersUnknownStock": 2,
+          "availPct": 71.43,
+          "providersInStock": 15,
+          "providersTotal": 20,
+          "catalogOffersInStock": 17,
+          "catalogOffersTotal": 29,
+          "catalogAvailPct": 58.62
+        },
+        "B300": {
+          "scope": "datacenter",
+          "gpuIds": [
+            "b300-sxm-288gb",
+            "b300-sxm6-pc-288gb"
+          ],
+          "offersInStock": 11,
+          "offersTotal": 16,
+          "offersOutOfStock": 4,
+          "offersUnknownStock": 1,
+          "availPct": 68.75,
+          "providersInStock": 11,
+          "providersTotal": 15,
+          "catalogOffersInStock": 13,
+          "catalogOffersTotal": 26,
+          "catalogAvailPct": 50.0
+        },
+        "A100": {
+          "scope": "datacenter",
+          "gpuIds": [
+            "a100-sxm-80gb",
+            "a100-pcie-80gb",
+            "a100-sxm-40gb",
+            "a100-pcie-40gb"
+          ],
+          "offersInStock": 44,
+          "offersTotal": 74,
+          "offersOutOfStock": 12,
+          "offersUnknownStock": 18,
+          "availPct": 59.46,
+          "providersInStock": 25,
+          "providersTotal": 30,
+          "catalogOffersInStock": 62,
+          "catalogOffersTotal": 105,
+          "catalogAvailPct": 59.05
+        }
+      },
+      "runpod": {
+        "H100": {
+          "stockStatus": "High",
+          "skus": [
+            {
+              "id": "NVIDIA H100 80GB HBM3",
+              "displayName": "H100 SXM",
+              "stockStatus": "High",
+              "uninterruptablePrice": 2.69
+            },
+            {
+              "id": "NVIDIA H100 NVL",
+              "displayName": "H100 NVL",
+              "stockStatus": "Low",
+              "uninterruptablePrice": 2.59
+            },
+            {
+              "id": "NVIDIA H100 PCIe",
+              "displayName": "H100 PCIe",
+              "stockStatus": "Low",
+              "uninterruptablePrice": 1.99
+            }
+          ]
+        },
+        "H200": {
+          "stockStatus": "High",
+          "skus": [
+            {
+              "id": "NVIDIA H200",
+              "displayName": "H200 SXM",
+              "stockStatus": "High",
+              "uninterruptablePrice": 3.59
+            },
+            {
+              "id": "NVIDIA H200 NVL",
+              "displayName": "H200 NVL",
+              "stockStatus": null,
+              "uninterruptablePrice": null
+            }
+          ]
+        },
+        "B200": {
+          "stockStatus": "High",
+          "skus": [
+            {
+              "id": "NVIDIA B200",
+              "displayName": "B200",
+              "stockStatus": "High",
+              "uninterruptablePrice": 5.98
+            }
+          ]
+        },
+        "B300": {
+          "stockStatus": "Low",
+          "skus": [
+            {
+              "id": "NVIDIA B300 SXM6 AC",
+              "displayName": "B300",
+              "stockStatus": "Low",
+              "uninterruptablePrice": 6.94
+            }
+          ]
+        },
+        "A100": {
+          "stockStatus": "High",
+          "skus": [
+            {
+              "id": "NVIDIA A100 80GB PCIe",
+              "displayName": "A100 PCIe",
+              "stockStatus": "Low",
+              "uninterruptablePrice": 1.19
+            },
+            {
+              "id": "NVIDIA A100-SXM4-40GB",
+              "displayName": "A100 SXM 40GB",
+              "stockStatus": "Low",
+              "uninterruptablePrice": 1.0
+            },
+            {
+              "id": "NVIDIA A100-SXM4-80GB",
+              "displayName": "A100 SXM",
+              "stockStatus": "High",
+              "uninterruptablePrice": 1.39
+            }
+          ]
+        }
+      }
     }
   ],
   "sources": {
     "shadeform": {
       "url": "https://api.shadeform.ai/v1/instances/types",
-      "fetchedAt": "2026-12-29T06:56:52Z",
-      "sha256": "sha256:1cde1f73f771ae8bc4968788a03bbd5061e9662592fb15910df4b25d629a64fd",
+      "fetchedAt": "2026-12-30T05:59:53Z",
+      "sha256": "sha256:96a0beea9ec5d4f1ad403b258712f19c08c7d03d781e887b01a62bd33d5053f6",
       "status": "fresh"
     },
     "unitedCompute": {
       "url": "https://unitedcompute.ai/api/v1/gpus",
       "offersUrlTemplate": "https://unitedcompute.ai/api/v1/offers?gpu=<id>&limit=200&in_stock=all",
-      "fetchedAt": "2026-12-29T06:56:52Z",
-      "sha256": "sha256:9871d171468bdf0a292e9299054b2066e4075d1cb22f7bcf7834bc3ee1857cc4",
+      "fetchedAt": "2026-12-30T05:59:53Z",
+      "sha256": "sha256:c4c9c7ad39bb034a7fac18ca3fa79e3e48f219bf97f6f77f92d2f647b830ba2a",
       "status": "fresh"
     },
     "runpod": {
       "url": "https://api.runpod.io/graphql",
-      "fetchedAt": "2026-12-29T06:56:52Z",
-      "sha256": "sha256:7ddea019e24277941f7bf2892e8d839d1b1ffcfc1e0bffae635391801621b99f",
+      "fetchedAt": "2026-12-30T05:59:53Z",
+      "sha256": "sha256:febd64a6205fb6f9c35f36faddd84b3a05b0671946591ca3abe41aa48c61c76a",
       "status": "fresh"
     }
   },
