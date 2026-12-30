@@ -1093,7 +1093,7 @@
     [/四大云厂\s*(\d+)\s*家单季转负（([^）]+)），仅\s*Microsoft\s*为正/g, '$1/4 hyperscalers single-Q FCF<0 ($2); only Microsoft positive'],
     [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*API\s*净涨价\s*([+-]?\d+)\s*款/g, 'Weekly vol $1 (4W $2) · API net $3 hikes'],
     [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*API\s*净降价\s*(\d+)\s*款/g, 'Weekly vol $1 (4W $2) · API net $3 cuts'],
-    [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*(API\s*net\s*\d+\s*cuts)/g, 'Weekly vol $1 (4W $2) · $3'],
+    [/周用量\s*([\d.]+T)（近4周\s*([+-]?\d+%)）·\s*(API\s*net\s*(?:\d+\s*(?:cuts|hikes)|flat))/g, 'Weekly vol $1 (4W $2) · $3'],
 
     // Batch 3A dynamic patterns across A1-A5, B1-B6, C2-C4a, Proof cards & Tooltips
     [/▲\s*转向：芯片耗电÷园区并网收敛；晶圆\/测试\s*(\d+)\s*家\s*Q3\s*毛利微降（共\s*(\d+\/\d+)\s*家稳健，原因待下季核实）/g,

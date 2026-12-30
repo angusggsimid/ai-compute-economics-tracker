@@ -764,7 +764,9 @@
         tag: 'C',
         target: 'section-c3',
         label: 'OpenRouter 需求加速',
-        num: `周用量 ${Number(c3Latest.totalTokensT).toFixed(1)}T（近4周 ${fmtSigned(c3.volume4wVsPrior4wPct, 0)}）· ${netRevTxt}`,
+        num: isEnLang()
+          ? `Weekly vol ${Number(c3Latest.totalTokensT).toFixed(1)}T (4W ${fmtSigned(c3.volume4wVsPrior4wPct, 0)}) · ${netRevTxt}`
+          : `周用量 ${Number(c3Latest.totalTokensT).toFixed(1)}T（近4周 ${fmtSigned(c3.volume4wVsPrior4wPct, 0)}）· ${netRevTxt}`,
         cls: 'pos',
       });
     }
