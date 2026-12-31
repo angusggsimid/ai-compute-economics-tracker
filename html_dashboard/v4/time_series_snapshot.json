@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-31T08:03:15Z",
+    "generatedAt": "2026-12-31T08:09:55Z",
     "minDate": "2025-12-29",
     "maxDate": "2026-12-31",
     "basisCommonStart": {
@@ -140,16 +140,16 @@
     "landscapeAsOf": "2026-12-30",
     "methodologyVersion": "2026-11-04.1",
     "executiveSummary": {
-      "generatedAt": "2026-12-31T08:03:15Z",
-      "macroStance": "现货偏紧，但资本开支指引不是单边上修",
-      "stanceLevel": "intensifying",
-      "coreNarrative": "供给价格长窗口确认偏紧（注：H200 挂牌与成交背离，未计入确认）。指引里同时有上移和下移，不能写成两套时钟同向上修。",
+      "generatedAt": "2026-12-31T08:09:55Z",
+      "macroStance": "供给价格处于短线预警，尚未长窗口确认",
+      "stanceLevel": "watch",
+      "coreNarrative": "30 日条件已触发，方向是 loosening（注：H100、H200 挂牌与成交背离，未计入确认）。90 日跨来源确认还没成立。",
       "takeaways": [
         {
           "clock": "Supply Price",
           "title": "现货价格",
-          "badge": "Confirmed · intensifying",
-          "text": "90 日面板：B200 -2.6% 至 +26.3%（3 源）；H100 -0.4% 至 +34.1%（3 源）；H200 -17.0% 至 +12.7%（2 源⚠背离）。这些是时钟用来确认的面板读数（成交、综合、正规 on-demand 挂牌），不是单一挂牌价。哪一代没进确认名单，就不能写成同涨。"
+          "badge": "Inflection Watch · loosening",
+          "text": "90 日面板：B200 -1.8% 至 +26.6%（3 源）；H100 -7.4% 至 +34.1%（3 源⚠背离）；H200 -20.4% 至 +12.7%（2 源⚠背离）。这些是时钟用来确认的面板读数（成交、综合、正规 on-demand 挂牌），不是单一挂牌价。哪一代没进确认名单，就不能写成同涨。"
         },
         {
           "clock": "Capacity",
@@ -190,15 +190,15 @@
       }
     },
     "thesis": {
-      "generatedAt": "2026-12-31T08:03:14Z",
+      "generatedAt": "2026-12-31T08:09:54Z",
       "clocks": {
         "supply": {
           "clock_id": "supply_price",
-          "stateBasis": "90D 跨层一致确认：B200、H100 家族涨幅 ≥15%（无成交/综合层反向背离，≥2 家族达标）；⚠ 跨层背离：H200 挂牌与成交方向相反，未计入确认",
+          "stateBasis": "30D 触发窗口：短线 Watch 条件全部满足（见下方）；⚠ 跨层背离：H100、H200 挂牌与成交方向相反，未计入确认",
           "title": "Supply Price",
           "natural_frequency": "daily",
-          "state": "Confirmed",
-          "direction": "intensifying",
+          "state": "Inflection Watch",
+          "direction": "loosening",
           "basis": "固定来源价格面板（SemiAnalysis 综合指数/Ornn 成交指数/Neocloud 正规 on-demand 每家一票中位，不含 community/spot），跨层一致才确认，背离单列。",
           "confirms": [
             "松动：≥2 前沿家族 30D 跌幅≥10% 且订单簿深度增长≥10%（Watch）；90D 跌幅≥15% 且成交层不背离（Confirmed）",
@@ -209,7 +209,7 @@
             "挂牌层与成交层方向背离",
             "价格与深度方向矛盾"
           ],
-          "next_proof_point": "订单簿深度已积累 109 有效日（60D 对半变化 +17.8%）；关注跨层背离是否收敛。",
+          "next_proof_point": "订单簿深度已积累 109 有效日（60D 对半变化 +17.7%）；关注跨层背离是否收敛。",
           "watch": {
             "loosening": {
               "triggered": true,
@@ -263,20 +263,21 @@
             "chartReadyPanels": 8,
             "looseningConfirmedFamilies": [],
             "intensifyingConfirmedFamilies": [
-              "B200",
-              "H100"
+              "B200"
             ],
             "divergentFamilies": [
+              "H100",
               "H200"
             ],
             "divergenceNotes": {
-              "H200": "H200 跨层背离（ornn:H200 -17.0% vs neocloud:H200 +12.7%）"
+              "H100": "H100 跨层背离（semi:H100 +12.8% vs ornn:H100 SXM -7.4% vs neocloud:H100 +34.1%）",
+              "H200": "H200 跨层背离（ornn:H200 -20.4% vs neocloud:H200 +12.7%）"
             },
             "frontierPanels": {
               "semi:B200": {
                 "days": 570,
-                "change30dPct": 13.5,
-                "change90dPct": 26.28
+                "change30dPct": 13.8,
+                "change90dPct": 26.62
               },
               "semi:H100": {
                 "days": 1177,
@@ -284,19 +285,19 @@
                 "change90dPct": 12.77
               },
               "ornn:B200": {
-                "days": 221,
-                "change30dPct": -17.39,
-                "change90dPct": -2.61
+                "days": 222,
+                "change30dPct": -16.0,
+                "change90dPct": -1.77
               },
               "ornn:H100 SXM": {
-                "days": 221,
-                "change30dPct": -16.25,
-                "change90dPct": -0.37
+                "days": 222,
+                "change30dPct": -11.5,
+                "change90dPct": -7.36
               },
               "ornn:H200": {
-                "days": 221,
-                "change30dPct": -33.57,
-                "change90dPct": -16.96
+                "days": 222,
+                "change30dPct": -28.21,
+                "change90dPct": -20.36
               },
               "neocloud:B200": {
                 "days": 168,
@@ -316,8 +317,8 @@
             },
             "depth": {
               "depthValidDates": 109,
-              "depthLatestTotalOffers": 378,
-              "depthGrowthPct": 17.79,
+              "depthLatestTotalOffers": 370,
+              "depthGrowthPct": 17.7,
               "depthWindowDays": 60
             },
             "h100Contract1yBands": [
@@ -357,7 +358,7 @@
         },
         "capacity": {
           "clock_id": "capacity",
-          "stateBasis": "订单簿已积累 109 个有效日（≥10 达标，60D 深度变化 +17.8%）；未触发 ±25% 拐点阈值；最新 offers 378",
+          "stateBasis": "订单簿已积累 109 个有效日（≥10 达标，60D 深度变化 +17.7%）；未触发 ±25% 拐点阈值；最新 offers 370",
           "title": "Capacity & Utilization",
           "natural_frequency": "daily",
           "state": "Trend",
@@ -371,7 +372,7 @@
             "单一来源驱动",
             "GPU 构成漂移"
           ],
-          "next_proof_point": "已满 109 有效日（当前 60D 对半变化 +17.8%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。",
+          "next_proof_point": "已满 109 有效日（当前 60D 对半变化 +17.7%）；需跨 60D 深度变化 ≥±25% 才触发 Inflection Watch。",
           "watch": {
             "loosening": {
               "triggered": false,
@@ -416,8 +417,8 @@
           },
           "metrics": {
             "depthValidDates": 109,
-            "latestTotalOffers": 378,
-            "depthGrowthPct": 17.79,
+            "latestTotalOffers": 370,
+            "depthGrowthPct": 17.7,
             "expandingFamilies": [
               "B300",
               "H200"
@@ -425,7 +426,7 @@
             "shrinkingFamilies": [
               "MI300X"
             ],
-            "latestGpuCapacity": 10208,
+            "latestGpuCapacity": 10195,
             "providerSnapshotRows": 66239,
             "providersCovered": 49
           },
@@ -607,13 +608,23 @@
         "items": [
           {
             "clock": "Supply Price",
+            "kind": "state_change",
+            "text": "Supply Price 状态变更：Confirmed(intensifying) → Inflection Watch(loosening)"
+          },
+          {
+            "clock": "Supply Price",
+            "kind": "divergence",
+            "text": "新增跨层背离：H100 挂牌与成交层方向相反"
+          },
+          {
+            "clock": "Supply Price",
             "kind": "panel_move",
-            "text": "价格动量显著变化：neocloud:H100 30D +11.2%→+25.1%；neocloud:H200 30D +3.5%→-0.4%；ornn:B200 30D -11.9%→-17.4%"
+            "text": "价格动量显著变化：neocloud:H100 30D +11.2%→+25.1%；neocloud:H200 30D +3.5%→-0.4%；ornn:B200 30D -11.9%→-16.0%"
           },
           {
             "clock": "Capacity",
             "kind": "depth_move",
-            "text": "在架订单簿 offers：351 → 378（+7.7%）"
+            "text": "在架订单簿 offers：351 → 370（+5.4%）"
           }
         ]
       }
@@ -648,8 +659,8 @@
             "labelZh": "B200 现货与成交",
             "labelEn": "B200 Spot & Realized",
             "score": 0,
-            "reading": "B200 头部云挂牌30天 0.0% vs 实成交30天 -17.4%",
-            "readingEn": "B200 Tier-1 list 30D 0.0% vs Ornn 30D -17.4%",
+            "reading": "B200 头部云挂牌30天 0.0% vs 实成交30天 -16.0%",
+            "readingEn": "B200 Tier-1 list 30D 0.0% vs Ornn 30D -16.0%",
             "anchor": "section-b2"
           },
           {
@@ -657,8 +668,8 @@
             "labelZh": "4主力卡实时有卡率",
             "labelEn": "4-GPU Availability (H100-B300)",
             "score": 1,
-            "reading": "4主力卡有卡率中位 (H100–B300) 47.3%",
-            "readingEn": "4-GPU avail median (H100-B300) 47.3%",
+            "reading": "4主力卡有卡率中位 (H100–B300) 44.5%",
+            "readingEn": "4-GPU avail median (H100-B300) 44.5%",
             "anchor": "section-b3"
           },
           {
@@ -8396,10 +8407,10 @@
         "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
         "tokens": 227.83403955183,
         "share": 21.37146242047832,
-        "inputPrice": 0.15,
-        "outputPrice": 0.6,
-        "inputCacheReadUsdPer1m": 0.003,
-        "historyPoints": 12,
+        "inputPrice": 0.3,
+        "outputPrice": 1.2,
+        "inputCacheReadUsdPer1m": 0.006,
+        "historyPoints": 13,
         "firstSeen": "2026-12-14",
         "lastSeen": "2026-12-31",
         "priceHistory": [
@@ -8462,6 +8473,11 @@
             "date": "2026-12-30",
             "input": 0.15,
             "output": 0.6
+          },
+          {
+            "date": "2026-12-31",
+            "input": 0.3,
+            "output": 1.2
           }
         ],
         "free": false
@@ -30377,8 +30393,8 @@
     "priceChangeCounts": [
       {
         "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
-        "recent4w": 12,
-        "total": 12
+        "recent4w": 13,
+        "total": 13
       },
       {
         "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
@@ -36697,6 +36713,11 @@
       },
       {
         "date": "2026-12-30",
+        "series": "Ornn 成交指数",
+        "value": 107.78
+      },
+      {
+        "date": "2026-12-30",
         "series": "SemiAnalysis 综合指数",
         "value": 120.06
       },
@@ -38436,6 +38457,11 @@
         "date": "2026-12-30",
         "series": "Neocloud 报价中位",
         "value": 120.71
+      },
+      {
+        "date": "2026-12-30",
+        "series": "Ornn 成交指数",
+        "value": 119.35
       }
     ],
     "basisB200": [
@@ -41061,13 +41087,18 @@
       },
       {
         "date": "2026-12-30",
+        "series": "Ornn 成交指数",
+        "value": 151.17
+      },
+      {
+        "date": "2026-12-30",
         "series": "SemiAnalysis 综合指数",
         "value": 152.29
       },
       {
         "date": "2026-12-31",
         "series": "SemiAnalysis 综合指数",
-        "value": 154.17
+        "value": 154.58
       }
     ],
     "contractBand": [
@@ -45698,7 +45729,7 @@
       {
         "date": "2026-12-31",
         "series": "gpuperhour",
-        "value": 337
+        "value": 329
       },
       {
         "date": "2026-12-31",
@@ -45712,7 +45743,7 @@
       }
     ],
     "taiwanSupplyChain": {
-      "fetchedAt": "2026-12-31T06:03:06Z",
+      "fetchedAt": "2026-12-31T08:08:18Z",
       "refreshStatus": "fresh",
       "lastDataDate": "2026-11-01",
       "latestCompositeMonth": "2026-11",
@@ -52077,7 +52108,7 @@
     "epochShipments": {
       "sourceUrl": "https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv",
       "attribution": "Data by Epoch AI (epoch.ai/data/ai-chip-sales), open database; attribution required.",
-      "fetchedAt": "2026-12-31T06:00:58Z",
+      "fetchedAt": "2026-12-31T08:07:30Z",
       "latestQuarter": {
         "quarter": "26Q3",
         "sortKey": "2026-Q3",
@@ -53042,7 +53073,7 @@
       ]
     },
     "epochDataCenters": {
-      "fetchedAt": "2026-12-31T06:00:58Z",
+      "fetchedAt": "2026-12-31T08:07:30Z",
       "asOfDate": "2026-12-31",
       "pipeline18mCutoffDate": "2028-07-01",
       "totalCampusCount": 102,
@@ -53734,7 +53765,7 @@
       ]
     },
     "secSupplyChain": {
-      "fetchedAt": "2026-12-31T06:00:45Z",
+      "fetchedAt": "2026-12-31T08:07:17Z",
       "lastDataDate": "2026-12-03",
       "attribution": "SEC EDGAR XBRL CompanyFacts API (10-Q / 10-K filings, official US-GAAP).",
       "summary": {
@@ -59662,7 +59693,7 @@
     "a6MemoryPriceDesk": {
       "available": true,
       "asOfDate": "2026-12-31",
-      "fetchedAt": "2026-12-31T08:02:53Z",
+      "fetchedAt": "2026-12-31T08:08:59Z",
       "sourceStatus": {
         "bok": "fresh",
         "trendforce": "fresh",
@@ -59701,7 +59732,7 @@
           "key": "us_channel",
           "labelZh": "美国零售中位：NVMe SSD / 企业 SAS HDD",
           "labelEn": "US Retail Median: NVMe SSD / Enterprise SAS",
-          "value": "$181 / $55.3",
+          "value": "$186 / $55.6",
           "subZh": "单位 $/TB（全新中位 · 2026-12-31）",
           "subEn": "USD / TB (New Median · 2026-12-31)",
           "tone": "flat"
@@ -60399,9 +60430,9 @@
             "ddr5_16gb_spot": 47.729,
             "ddr4_16gb_spot": 60.625,
             "ddr4_16gb_contract": 54.0,
-            "us_nvme_tb_med": 180.99,
-            "us_hdd35_tb_med": 64.53,
-            "us_sas_tb_med": 55.29,
+            "us_nvme_tb_med": 186.25,
+            "us_hdd35_tb_med": 55.31,
+            "us_sas_tb_med": 55.62,
             "us_ddr5_gb_med": 20.0
           }
         ]
@@ -60512,7 +60543,7 @@
           "changeTone": "up",
           "spreadTextZh": "现货较合约 +12.3%",
           "spreadTextEn": "Spot vs Con +12.3%",
-          "asOfDate": "12-31/11-30",
+          "asOfDate": "12-31/12-31",
           "sourceName": "TrendForce",
           "sourceNameEn": "TrendForce",
           "sourceUrl": "https://www.trendforce.com/price/dram/dram_contract"
@@ -60534,7 +60565,7 @@
           "changeTone": "up",
           "spreadTextZh": "现货较合约 +36.0%",
           "spreadTextEn": "Spot vs Con +36.0%",
-          "asOfDate": "12-31/11-30",
+          "asOfDate": "12-31/12-31",
           "sourceName": "TrendForce",
           "sourceNameEn": "TrendForce",
           "sourceUrl": "https://www.trendforce.com/price/dram/dram_contract"
@@ -60556,7 +60587,7 @@
           "changeTone": "up",
           "spreadTextZh": "—",
           "spreadTextEn": "—",
-          "asOfDate": "2026-11-30",
+          "asOfDate": "2026-12-31",
           "sourceName": "TrendForce",
           "sourceNameEn": "TrendForce",
           "sourceUrl": "https://www.trendforce.com/price/dram/dram_contract"
@@ -60989,10 +61020,10 @@
           "specEn": "US M.2 NVMe SSD (New Retail Median)",
           "basisZh": "小时频零售现货 (n=50)",
           "basisEn": "Hourly Retail Spot (n=50)",
-          "priceText": "180.99 $/TB",
-          "priceTextEn": "180.99 $/TB",
-          "changeText": "P10 160.00 / 最低 137.50",
-          "changeTextEn": "P10 160.00 / Min 137.50",
+          "priceText": "186.25 $/TB",
+          "priceTextEn": "186.25 $/TB",
+          "changeText": "P10 154.99 / 最低 137.21",
+          "changeTextEn": "P10 154.99 / Min 137.21",
           "changeTone": "flat",
           "spreadTextZh": "—",
           "spreadTextEn": "—",
@@ -61011,10 +61042,10 @@
           "specEn": "US 2.5\" SATA SSD (New Retail Median)",
           "basisZh": "小时频零售现货 (n=50)",
           "basisEn": "Hourly Retail Spot (n=50)",
-          "priceText": "423.04 $/TB",
-          "priceTextEn": "423.04 $/TB",
-          "changeText": "P10 107.99 / 最低 78.99",
-          "changeTextEn": "P10 107.99 / Min 78.99",
+          "priceText": "152.49 $/TB",
+          "priceTextEn": "152.49 $/TB",
+          "changeText": "P10 107.99 / 最低 84.11",
+          "changeTextEn": "P10 107.99 / Min 84.11",
           "changeTone": "flat",
           "spreadTextZh": "—",
           "spreadTextEn": "—",
@@ -61033,8 +61064,8 @@
           "specEn": "US Enterprise SAS HDD (New Median)",
           "basisZh": "小时频零售现货 (n=50)",
           "basisEn": "Hourly Retail Spot (n=50)",
-          "priceText": "55.29 $/TB",
-          "priceTextEn": "55.29 $/TB",
+          "priceText": "55.62 $/TB",
+          "priceTextEn": "55.62 $/TB",
           "changeText": "P10 37.44 / 最低 31.25",
           "changeTextEn": "P10 37.44 / Min 31.25",
           "changeTone": "flat",
@@ -61055,10 +61086,10 @@
           "specEn": "US 3.5\" HDD (New Median)",
           "basisZh": "小时频零售现货 (n=50)",
           "basisEn": "Hourly Retail Spot (n=50)",
-          "priceText": "64.53 $/TB",
-          "priceTextEn": "64.53 $/TB",
-          "changeText": "P10 40.83 / 最低 32.50",
-          "changeTextEn": "P10 40.83 / Min 32.50",
+          "priceText": "55.31 $/TB",
+          "priceTextEn": "55.31 $/TB",
+          "changeText": "P10 39.28 / 最低 32.71",
+          "changeTextEn": "P10 39.28 / Min 32.71",
           "changeTone": "flat",
           "spreadTextZh": "—",
           "spreadTextEn": "—",
@@ -61143,10 +61174,10 @@
           "specEn": "UK M.2 NVMe SSD (New Retail Median)",
           "basisZh": "小时频零售现货 (n=50)",
           "basisEn": "Hourly Retail Spot (n=50)",
-          "priceText": "175.62 £/TB",
-          "priceTextEn": "175.62 £/TB",
-          "changeText": "P10 137.75 / 最低 106.50",
-          "changeTextEn": "P10 137.75 / Min 106.50",
+          "priceText": "175.91 £/TB",
+          "priceTextEn": "175.91 £/TB",
+          "changeText": "P10 125.99 / 最低 106.50",
+          "changeTextEn": "P10 125.99 / Min 106.50",
           "changeTone": "flat",
           "spreadTextZh": "—",
           "spreadTextEn": "—",
@@ -61187,10 +61218,10 @@
           "specEn": "DE M.2 NVMe SSD (New Retail Median)",
           "basisZh": "小时频零售现货 (n=50)",
           "basisEn": "Hourly Retail Spot (n=50)",
-          "priceText": "202.44 €/TB",
-          "priceTextEn": "202.44 €/TB",
-          "changeText": "P10 160.32 / 最低 120.00",
-          "changeTextEn": "P10 160.32 / Min 120.00",
+          "priceText": "204.38 €/TB",
+          "priceTextEn": "204.38 €/TB",
+          "changeText": "P10 160.00 / 最低 120.00",
+          "changeTextEn": "P10 160.00 / Min 120.00",
           "changeTone": "flat",
           "spreadTextZh": "—",
           "spreadTextEn": "—",
@@ -61347,7 +61378,7 @@
     "fredPower": {
       "deprecated": true,
       "deprecatedReason": "Retail US residential/commercial electricity CPI is not a hyperscale AI PPA signal; replaced by Epoch 101 Frontier AI Data Centers + GEV/ETN/VRT equipment orders.",
-      "fetchedAt": "2026-12-31T08:02:17Z",
+      "fetchedAt": "2026-12-31T08:07:31Z",
       "seriesId": "APU000072610",
       "unit": "USD/kWh",
       "latestElectricity": {
@@ -78969,15 +79000,15 @@
             }
           ],
           "latestTier1UsdHr": 4.455,
-          "latestOrnnUsdHr": 2.68,
+          "latestOrnnUsdHr": 2.77,
           "latestSemiUsdHr": 3.71,
-          "latestShadowBasisPct": -39.84,
-          "latestShadowDate": "2026-12-29",
+          "latestShadowBasisPct": -37.82,
+          "latestShadowDate": "2026-12-30",
           "tier1Change90dPct": 24.1,
-          "ornnChange30dPct": -16.25,
-          "ornnChange90dPct": -0.4,
+          "ornnChange30dPct": -11.5,
+          "ornnChange90dPct": -7.4,
           "semiChange90dPct": 12.8,
-          "crossLayerDivergent": false,
+          "crossLayerDivergent": true,
           "series": [
             {
               "date": "2026-07-07",
@@ -80918,12 +80949,12 @@
             {
               "date": "2026-12-30",
               "tier1UsdHr": 4.455,
-              "ornnUsdHr": null,
+              "ornnUsdHr": 2.77,
               "semiUsdHr": 3.71,
               "tier1Base100": 127.98,
-              "ornnBase100": null,
+              "ornnBase100": 111.69,
               "semiBase100": 120.06,
-              "shadowBasisPct": null,
+              "shadowBasisPct": -37.82,
               "locfCount": 0
             },
             {
@@ -80981,13 +81012,13 @@
             }
           ],
           "latestTier1UsdHr": 5.4,
-          "latestOrnnUsdHr": 4.75,
+          "latestOrnnUsdHr": 4.81,
           "latestSemiUsdHr": null,
-          "latestShadowBasisPct": -12.04,
-          "latestShadowDate": "2026-12-29",
+          "latestShadowBasisPct": -10.93,
+          "latestShadowDate": "2026-12-30",
           "tier1Change90dPct": 30.7,
-          "ornnChange30dPct": -33.57,
-          "ornnChange90dPct": -17.0,
+          "ornnChange30dPct": -28.21,
+          "ornnChange90dPct": -20.4,
           "semiChange90dPct": null,
           "crossLayerDivergent": true,
           "series": [
@@ -82930,12 +82961,12 @@
             {
               "date": "2026-12-30",
               "tier1UsdHr": 5.4,
-              "ornnUsdHr": null,
+              "ornnUsdHr": 4.81,
               "semiUsdHr": null,
               "tier1Base100": 129.32,
-              "ornnBase100": null,
+              "ornnBase100": 119.95,
               "semiBase100": null,
-              "shadowBasisPct": null,
+              "shadowBasisPct": -10.93,
               "locfCount": 0
             }
           ]
@@ -82982,14 +83013,14 @@
             }
           ],
           "latestTier1UsdHr": 8.99,
-          "latestOrnnUsdHr": 7.84,
-          "latestSemiUsdHr": 7.4,
-          "latestShadowBasisPct": -12.79,
-          "latestShadowDate": "2026-12-29",
+          "latestOrnnUsdHr": 7.77,
+          "latestSemiUsdHr": 7.42,
+          "latestShadowBasisPct": -13.57,
+          "latestShadowDate": "2026-12-30",
           "tier1Change90dPct": 29.1,
-          "ornnChange30dPct": -17.39,
-          "ornnChange90dPct": -2.6,
-          "semiChange90dPct": 26.3,
+          "ornnChange30dPct": -16.0,
+          "ornnChange90dPct": -1.8,
+          "semiChange90dPct": 26.6,
           "crossLayerDivergent": false,
           "series": [
             {
@@ -84942,22 +84973,22 @@
             {
               "date": "2026-12-30",
               "tier1UsdHr": 8.99,
-              "ornnUsdHr": null,
+              "ornnUsdHr": 7.77,
               "semiUsdHr": 7.31,
               "tier1Base100": 125.19,
-              "ornnBase100": null,
+              "ornnBase100": 148.85,
               "semiBase100": 151.98,
-              "shadowBasisPct": null,
+              "shadowBasisPct": -13.57,
               "locfCount": 0
             },
             {
               "date": "2026-12-31",
               "tier1UsdHr": null,
               "ornnUsdHr": null,
-              "semiUsdHr": 7.4,
+              "semiUsdHr": 7.42,
               "tier1Base100": null,
               "ornnBase100": null,
-              "semiBase100": 153.85,
+              "semiBase100": 154.26,
               "shadowBasisPct": null,
               "locfCount": null
             }
@@ -85902,7 +85933,7 @@
     "b3Availability": {
       "availability": {
         "asOfDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T06:00:50Z",
+        "fetchedAt": "2026-12-31T08:07:22Z",
         "methodology": {
           "pillars": [
             "shadeform",
@@ -85938,8 +85969,8 @@
         "cards": [
           {
             "gpu": "H100",
-            "consensusPct": 45.46,
-            "delta7dPp": 8.6,
+            "consensusPct": 38.49,
+            "delta7dPp": 1.7,
             "prior7dDate": "2026-12-24",
             "weights": {
               "shadeform": 0.5,
@@ -85948,14 +85979,14 @@
             "thinSample": false,
             "thinSampleNote": null,
             "shadeform": {
-              "availabilityPct": 44.44,
-              "inStock": 4,
+              "availabilityPct": 33.33,
+              "inStock": 3,
               "total": 9,
               "thinSample": false
             },
             "unitedCompute": {
-              "availabilityPct": 46.48,
-              "inStockOffers": 33,
+              "availabilityPct": 43.66,
+              "inStockOffers": 31,
               "totalOffers": 71,
               "inStockProviders": 22,
               "totalProviders": 36,
@@ -85966,8 +85997,8 @@
           },
           {
             "gpu": "H200",
-            "consensusPct": 47.8,
-            "delta7dPp": 7.4,
+            "consensusPct": 40.44,
+            "delta7dPp": 0.0,
             "prior7dDate": "2026-12-24",
             "weights": {
               "shadeform": 0.5,
@@ -85982,10 +86013,10 @@
               "thinSample": false
             },
             "unitedCompute": {
-              "availabilityPct": 70.59,
-              "inStockOffers": 24,
+              "availabilityPct": 55.88,
+              "inStockOffers": 19,
               "totalOffers": 34,
-              "inStockProviders": 18,
+              "inStockProviders": 17,
               "totalProviders": 25,
               "scope": "datacenter",
               "datacenterOnly": true
@@ -86022,8 +86053,8 @@
           },
           {
             "gpu": "B300",
-            "consensusPct": 46.88,
-            "delta7dPp": -15.6,
+            "consensusPct": 48.53,
+            "delta7dPp": -14.0,
             "prior7dDate": "2026-12-24",
             "weights": {
               "shadeform": 0.25,
@@ -86038,11 +86069,11 @@
               "thinSample": true
             },
             "unitedCompute": {
-              "availabilityPct": 62.5,
-              "inStockOffers": 10,
-              "totalOffers": 16,
-              "inStockProviders": 10,
-              "totalProviders": 15,
+              "availabilityPct": 64.71,
+              "inStockOffers": 11,
+              "totalOffers": 17,
+              "inStockProviders": 11,
+              "totalProviders": 16,
               "scope": "datacenter",
               "datacenterOnly": true
             },
@@ -86050,8 +86081,8 @@
           },
           {
             "gpu": "A100",
-            "consensusPct": 66.56,
-            "delta7dPp": 12.4,
+            "consensusPct": 52.02,
+            "delta7dPp": -2.1,
             "prior7dDate": "2026-12-24",
             "weights": {
               "shadeform": 0.5,
@@ -86060,14 +86091,14 @@
             "thinSample": false,
             "thinSampleNote": null,
             "shadeform": {
-              "availabilityPct": 75.0,
-              "inStock": 6,
+              "availabilityPct": 50.0,
+              "inStock": 4,
               "total": 8,
               "thinSample": false
             },
             "unitedCompute": {
-              "availabilityPct": 58.11,
-              "inStockOffers": 43,
+              "availabilityPct": 54.05,
+              "inStockOffers": 40,
               "totalOffers": 74,
               "inStockProviders": 20,
               "totalProviders": 30,
@@ -97830,11 +97861,11 @@
           },
           {
             "date": "2026-12-31",
-            "fetchedAt": "2026-12-31T06:00:50Z",
+            "fetchedAt": "2026-12-31T08:07:22Z",
             "refreshStatus": "fresh",
             "consensus": {
               "H100": {
-                "consensusAvailPct": 45.46,
+                "consensusAvailPct": 38.49,
                 "targetWeights": {
                   "shadeform": 0.5,
                   "unitedCompute": 0.5
@@ -97850,12 +97881,12 @@
                 "degraded": false,
                 "thinSample": false,
                 "thinSampleNote": null,
-                "shadeformAvailPct": 44.44,
-                "unitedComputeAvailPct": 46.48,
+                "shadeformAvailPct": 33.33,
+                "unitedComputeAvailPct": 43.66,
                 "runpodStockStatus": "High"
               },
               "H200": {
-                "consensusAvailPct": 47.8,
+                "consensusAvailPct": 40.44,
                 "targetWeights": {
                   "shadeform": 0.5,
                   "unitedCompute": 0.5
@@ -97872,7 +97903,7 @@
                 "thinSample": false,
                 "thinSampleNote": null,
                 "shadeformAvailPct": 25.0,
-                "unitedComputeAvailPct": 70.59,
+                "unitedComputeAvailPct": 55.88,
                 "runpodStockStatus": "High"
               },
               "B200": {
@@ -97897,7 +97928,7 @@
                 "runpodStockStatus": "High"
               },
               "B300": {
-                "consensusAvailPct": 46.88,
+                "consensusAvailPct": 48.53,
                 "targetWeights": {
                   "shadeform": 0.25,
                   "unitedCompute": 0.75
@@ -97914,11 +97945,11 @@
                 "thinSample": true,
                 "thinSampleNote": "Shadeform n=2 样本偏薄（权重降至 25%）",
                 "shadeformAvailPct": 0.0,
-                "unitedComputeAvailPct": 62.5,
+                "unitedComputeAvailPct": 64.71,
                 "runpodStockStatus": "Low"
               },
               "A100": {
-                "consensusAvailPct": 66.56,
+                "consensusAvailPct": 52.02,
                 "targetWeights": {
                   "shadeform": 0.5,
                   "unitedCompute": 0.5
@@ -97934,17 +97965,17 @@
                 "degraded": false,
                 "thinSample": false,
                 "thinSampleNote": null,
-                "shadeformAvailPct": 75.0,
-                "unitedComputeAvailPct": 58.11,
+                "shadeformAvailPct": 50.0,
+                "unitedComputeAvailPct": 54.05,
                 "runpodStockStatus": "Medium"
               }
             },
             "shadeform": {
               "H100": {
-                "availableProviders": 4,
+                "availableProviders": 3,
                 "totalProviders": 9,
-                "availPct": 44.44,
-                "availableInstanceTypes": 5,
+                "availPct": 33.33,
+                "availableInstanceTypes": 3,
                 "totalInstanceTypes": 30,
                 "thinSample": false,
                 "providers": [
@@ -97987,13 +98018,13 @@
                   {
                     "cloud": "massedcompute",
                     "available": true,
-                    "availableTypes": 2,
+                    "availableTypes": 1,
                     "totalTypes": 8
                   },
                   {
                     "cloud": "scaleway",
-                    "available": true,
-                    "availableTypes": 1,
+                    "available": false,
+                    "availableTypes": 0,
                     "totalTypes": 2
                   },
                   {
@@ -98008,7 +98039,7 @@
                 "availableProviders": 1,
                 "totalProviders": 4,
                 "availPct": 25.0,
-                "availableInstanceTypes": 2,
+                "availableInstanceTypes": 3,
                 "totalInstanceTypes": 15,
                 "thinSample": false,
                 "providers": [
@@ -98027,7 +98058,7 @@
                   {
                     "cloud": "excesssupply",
                     "available": true,
-                    "availableTypes": 2,
+                    "availableTypes": 3,
                     "totalTypes": 9
                   },
                   {
@@ -98089,9 +98120,9 @@
                 ]
               },
               "A100": {
-                "availableProviders": 6,
+                "availableProviders": 4,
                 "totalProviders": 8,
-                "availPct": 75.0,
+                "availPct": 50.0,
                 "availableInstanceTypes": 15,
                 "totalInstanceTypes": 43,
                 "thinSample": false,
@@ -98116,20 +98147,20 @@
                   },
                   {
                     "cloud": "hyperstack",
-                    "available": true,
-                    "availableTypes": 1,
+                    "available": false,
+                    "availableTypes": 0,
                     "totalTypes": 5
                   },
                   {
                     "cloud": "lambdalabs",
                     "available": true,
-                    "availableTypes": 3,
+                    "availableTypes": 4,
                     "totalTypes": 6
                   },
                   {
                     "cloud": "massedcompute",
                     "available": true,
-                    "availableTypes": 4,
+                    "availableTypes": 5,
                     "totalTypes": 8
                   },
                   {
@@ -98140,8 +98171,8 @@
                   },
                   {
                     "cloud": "vultr",
-                    "available": true,
-                    "availableTypes": 1,
+                    "available": false,
+                    "availableTypes": 0,
                     "totalTypes": 1
                   }
                 ]
@@ -98155,16 +98186,16 @@
                   "h100-pcie-80gb",
                   "h100-nvl-94gb"
                 ],
-                "offersInStock": 33,
+                "offersInStock": 31,
                 "offersTotal": 71,
-                "offersOutOfStock": 14,
+                "offersOutOfStock": 16,
                 "offersUnknownStock": 24,
-                "availPct": 46.48,
+                "availPct": 43.66,
                 "providersInStock": 22,
                 "providersTotal": 36,
-                "catalogOffersInStock": 48,
+                "catalogOffersInStock": 43,
                 "catalogOffersTotal": 95,
-                "catalogAvailPct": 50.53
+                "catalogAvailPct": 45.26
               },
               "H200": {
                 "scope": "datacenter",
@@ -98172,16 +98203,16 @@
                   "h200-sxm-141gb",
                   "h200-nvl-141gb"
                 ],
-                "offersInStock": 24,
+                "offersInStock": 19,
                 "offersTotal": 34,
-                "offersOutOfStock": 6,
+                "offersOutOfStock": 11,
                 "offersUnknownStock": 4,
-                "availPct": 70.59,
-                "providersInStock": 18,
+                "availPct": 55.88,
+                "providersInStock": 17,
                 "providersTotal": 25,
-                "catalogOffersInStock": 34,
+                "catalogOffersInStock": 29,
                 "catalogOffersTotal": 51,
-                "catalogAvailPct": 66.67
+                "catalogAvailPct": 56.86
               },
               "B200": {
                 "scope": "datacenter",
@@ -98205,16 +98236,16 @@
                   "b300-sxm-288gb",
                   "b300-sxm6-pc-288gb"
                 ],
-                "offersInStock": 10,
-                "offersTotal": 16,
-                "offersOutOfStock": 5,
-                "offersUnknownStock": 1,
-                "availPct": 62.5,
-                "providersInStock": 10,
-                "providersTotal": 15,
+                "offersInStock": 11,
+                "offersTotal": 17,
+                "offersOutOfStock": 4,
+                "offersUnknownStock": 2,
+                "availPct": 64.71,
+                "providersInStock": 11,
+                "providersTotal": 16,
                 "catalogOffersInStock": 13,
-                "catalogOffersTotal": 26,
-                "catalogAvailPct": 50.0
+                "catalogOffersTotal": 27,
+                "catalogAvailPct": 48.15
               },
               "A100": {
                 "scope": "datacenter",
@@ -98224,16 +98255,16 @@
                   "a100-sxm-40gb",
                   "a100-pcie-40gb"
                 ],
-                "offersInStock": 43,
+                "offersInStock": 40,
                 "offersTotal": 74,
-                "offersOutOfStock": 11,
+                "offersOutOfStock": 14,
                 "offersUnknownStock": 20,
-                "availPct": 58.11,
+                "availPct": 54.05,
                 "providersInStock": 20,
                 "providersTotal": 30,
-                "catalogOffersInStock": 57,
+                "catalogOffersInStock": 59,
                 "catalogOffersTotal": 105,
-                "catalogAvailPct": 54.29
+                "catalogAvailPct": 56.19
               }
             },
             "runpod": {
@@ -98255,8 +98286,8 @@
                   {
                     "id": "NVIDIA H100 PCIe",
                     "displayName": "H100 PCIe",
-                    "stockStatus": "Low",
-                    "uninterruptablePrice": 1.99
+                    "stockStatus": null,
+                    "uninterruptablePrice": null
                   }
                 ]
               },
@@ -98311,8 +98342,8 @@
                   {
                     "id": "NVIDIA A100-SXM4-40GB",
                     "displayName": "A100 SXM 40GB",
-                    "stockStatus": null,
-                    "uninterruptablePrice": null
+                    "stockStatus": "Low",
+                    "uninterruptablePrice": 1.0
                   },
                   {
                     "id": "NVIDIA A100-SXM4-80GB",
@@ -99394,22 +99425,22 @@
         "filteredLowSampleRowsBySource": {
           "gpuperhour": 291,
           "runpod": 980,
-          "vast": 712
+          "vast": 713
         },
         "latestByGpu": {
           "A100": {
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "A100",
-            "offerCount": 75,
-            "gpuCountTotal": 250,
+            "offerCount": 81,
+            "gpuCountTotal": 284,
             "truncated": false
           },
           "B200": {
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "B200",
-            "offerCount": 37,
+            "offerCount": 36,
             "gpuCountTotal": 7211,
             "truncated": false
           },
@@ -99417,16 +99448,16 @@
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "H100",
-            "offerCount": 80,
-            "gpuCountTotal": 2220,
+            "offerCount": 72,
+            "gpuCountTotal": 2199,
             "truncated": false
           },
           "H200": {
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "H200",
-            "offerCount": 48,
-            "gpuCountTotal": 150,
+            "offerCount": 39,
+            "gpuCountTotal": 133,
             "truncated": false
           },
           "B300": {
@@ -103035,15 +103066,15 @@
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "A100",
-            "offerCount": 75,
-            "gpuCountTotal": 250,
+            "offerCount": 81,
+            "gpuCountTotal": 284,
             "truncated": false
           },
           {
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "B200",
-            "offerCount": 37,
+            "offerCount": 36,
             "gpuCountTotal": 7211,
             "truncated": false
           },
@@ -103059,16 +103090,16 @@
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "H100",
-            "offerCount": 80,
-            "gpuCountTotal": 2220,
+            "offerCount": 72,
+            "gpuCountTotal": 2199,
             "truncated": false
           },
           {
             "date": "2026-12-31",
             "source": "gpuperhour",
             "gpu": "H200",
-            "offerCount": 48,
-            "gpuCountTotal": 150,
+            "offerCount": 39,
+            "gpuCountTotal": 133,
             "truncated": false
           }
         ],
@@ -103724,7 +103755,7 @@
           {
             "date": "2026-12-31",
             "series": "gpuperhour",
-            "value": 268,
+            "value": 256,
             "truncated": false
           }
         ]
@@ -119254,8 +119285,9 @@
       "state": "OVERHEATED_TIGHT_WATCH_ROI",
       "stateZh": "高烧紧缺·关注ROI",
       "tone": "intensifying",
-      "summary": "4主力卡有卡率中位 (H100–B300) 为 47.3%（偏紧），但四大云厂过去 12 个月资本开支已占经营现金流 90.9%、扣租赁后的真实自由现金流率压缩至 +2.65%，且开支指引开始分化（2 家上调 / 1 家下调）（注：H200 挂牌与实成交方向背离）。",
+      "summary": "4主力卡有卡率中位 (H100–B300) 为 44.5%（偏紧），但四大云厂过去 12 个月资本开支已占经营现金流 90.9%、扣租赁后的真实自由现金流率压缩至 +2.65%，且开支指引开始分化（2 家上调 / 1 家下调）（注：H100/H200 挂牌与实成交方向背离）。",
       "divergentFamilies": [
+        "H100",
         "H200"
       ],
       "kpis": [
@@ -119263,13 +119295,13 @@
           "id": "t1_b200",
           "label": "头部算力云 B200 / H100 时租",
           "value": "$8.99 / $4.46",
-          "sub": "B200 实成交较挂牌 -12.8%"
+          "sub": "B200 实成交较挂牌 -13.6%"
         },
         {
           "id": "avail_payback",
           "label": "4主力卡有卡率中位 (H100–B300) · B200 回本",
-          "value": "47.3% · 17 个月",
-          "sub": "B300 有卡率 47% · 警戒线 36 个月"
+          "value": "44.5% · 17 个月",
+          "sub": "B300 有卡率 49% · 警戒线 36 个月"
         },
         {
           "id": "big4_cap_ocf",
@@ -119291,15 +119323,16 @@
           "targetAnchor": "section-b1",
           "status": "watch",
           "headline": "B200 $8.99/h",
-          "sub": "Shadow Basis B200 -12.8% · H100 -39.8%",
+          "sub": "Shadow Basis B200 -13.6% · H100 -37.8%",
           "metrics": {
             "h100Median": 4.455,
             "b200Median": 8.99,
             "b300Median": 10.495,
             "frontierTier1Change90dMedianPct": 22.6,
-            "shadowBasisB200Pct": -12.79,
-            "shadowBasisH100Pct": -39.84,
+            "shadowBasisB200Pct": -13.57,
+            "shadowBasisH100Pct": -37.82,
             "divergentFamilies": [
+              "H100",
               "H200"
             ]
           }
@@ -119309,10 +119342,10 @@
           "title": "满载回本 & 两支柱稀缺度",
           "targetAnchor": "section-b3",
           "status": "tight",
-          "headline": "可用率 47.3%",
+          "headline": "可用率 44.5%",
           "sub": "回本@70%：H100 24M · B200 17M · B300 17M",
           "metrics": {
-            "frontierAvailMedianPct": 47.3,
+            "frontierAvailMedianPct": 44.5,
             "h100Payback70Months": 23.5,
             "b200Payback70Months": 17.0,
             "b300Payback70Months": 16.8,
@@ -128082,16 +128115,16 @@
           "matchedModelCount": 5,
           "familyCount": 3,
           "profitableFamilyCount": 2,
-          "medianOwnedGm60Pct": 83.6,
-          "medianRentalGm60Pct": 54.2,
-          "shareWeightedOwnedGm60Pct": 80.2,
-          "shareWeightedRentalGm60Pct": 44.8,
-          "medianRentalGm70Pct": 60.8,
-          "medianAppBreakevenRent60UsdHr": 22.93,
-          "shareWeightedAppBreakevenRent60UsdHr": 19.01,
-          "impliedRentRepricingPct": 81.2,
+          "medianOwnedGm60Pct": 86.2,
+          "medianRentalGm60Pct": 61.7,
+          "shareWeightedOwnedGm60Pct": 85.9,
+          "shareWeightedRentalGm60Pct": 60.7,
+          "medianRentalGm70Pct": 67.2,
+          "medianAppBreakevenRent60UsdHr": 27.4,
+          "shareWeightedAppBreakevenRent60UsdHr": 26.72,
+          "impliedRentRepricingPct": 154.7,
           "cloudPaybackAtLive70Months": 16.8,
-          "cloudPaybackAtAppBreakeven70Months": 8.9,
+          "cloudPaybackAtAppBreakeven70Months": 6.2,
           "unviableAtAppBreakeven": false,
           "revEfficiencyVsB300Pct": 100.0,
           "status": "CANNIBALIZER",
@@ -128103,84 +128136,84 @@
           "hwKey": "b200",
           "label": "HGX B200",
           "liveTier1RentUsdHr": 8.99,
-          "liveOrnnUsdHr": 7.84,
+          "liveOrnnUsdHr": 7.77,
           "ownedCostUsdHr": 3.31,
           "capexUsd": 70000.0,
           "fixedOpexUsdHr": 0.65,
           "matchedModelCount": 5,
           "familyCount": 3,
           "profitableFamilyCount": 1,
-          "medianOwnedGm60Pct": 67.1,
-          "medianRentalGm60Pct": 10.7,
-          "shareWeightedOwnedGm60Pct": 62.1,
-          "shareWeightedRentalGm60Pct": -2.8,
-          "medianRentalGm70Pct": 23.5,
-          "medianAppBreakevenRent60UsdHr": 10.07,
-          "shareWeightedAppBreakevenRent60UsdHr": 8.75,
-          "impliedRentRepricingPct": -2.7,
+          "medianOwnedGm60Pct": 73.3,
+          "medianRentalGm60Pct": 27.4,
+          "shareWeightedOwnedGm60Pct": 73.6,
+          "shareWeightedRentalGm60Pct": 28.3,
+          "medianRentalGm70Pct": 37.8,
+          "medianAppBreakevenRent60UsdHr": 12.38,
+          "shareWeightedAppBreakevenRent60UsdHr": 12.54,
+          "impliedRentRepricingPct": 39.5,
           "cloudPaybackAtLive70Months": 17.0,
-          "cloudPaybackAtAppBreakeven70Months": 17.5,
+          "cloudPaybackAtAppBreakeven70Months": 11.8,
           "unviableAtAppBreakeven": false,
           "revEfficiencyVsB300Pct": 45.2,
-          "status": "SQUEEZED_TRANSITION",
-          "statusLabelZh": "逼近盈亏 · 租卡微亏",
-          "statusLabelEn": "Near Breakeven · Rental Negative"
+          "status": "CANNIBALIZER",
+          "statusLabelZh": "盈利主力 · 蚕食旧卡",
+          "statusLabelEn": "Profitable Cannibalizer"
         },
         {
           "gpu": "H200",
           "hwKey": "h200",
           "label": "HGX H200",
           "liveTier1RentUsdHr": 5.4,
-          "liveOrnnUsdHr": 4.75,
+          "liveOrnnUsdHr": 4.81,
           "ownedCostUsdHr": 2.65,
           "capexUsd": 52000.0,
           "fixedOpexUsdHr": 0.5,
           "matchedModelCount": 4,
           "familyCount": 2,
           "profitableFamilyCount": 0,
-          "medianOwnedGm60Pct": -17.4,
-          "medianRentalGm60Pct": -139.2,
-          "shareWeightedOwnedGm60Pct": -28.6,
-          "shareWeightedRentalGm60Pct": -162.2,
-          "medianRentalGm70Pct": -104.8,
-          "medianAppBreakevenRent60UsdHr": 2.28,
-          "shareWeightedAppBreakevenRent60UsdHr": 2.06,
-          "impliedRentRepricingPct": -61.9,
+          "medianOwnedGm60Pct": 14.8,
+          "medianRentalGm60Pct": -73.7,
+          "shareWeightedOwnedGm60Pct": 17.5,
+          "shareWeightedRentalGm60Pct": -68.0,
+          "medianRentalGm70Pct": -48.9,
+          "medianAppBreakevenRent60UsdHr": 3.31,
+          "shareWeightedAppBreakevenRent60UsdHr": 3.21,
+          "impliedRentRepricingPct": -40.6,
           "cloudPaybackAtLive70Months": 21.7,
-          "cloudPaybackAtAppBreakeven70Months": 75.6,
+          "cloudPaybackAtAppBreakeven70Months": 40.8,
           "unviableAtAppBreakeven": false,
           "revEfficiencyVsB300Pct": 9.1,
-          "status": "STRANDED_FRONTIER_INFERENCE",
-          "statusLabelZh": "前沿推理搁浅",
-          "statusLabelEn": "Stranded Frontier Inference"
+          "status": "SQUEEZED_TRANSITION",
+          "statusLabelZh": "主力承压 · 被新代蚕食",
+          "statusLabelEn": "Squeezed Transition"
         },
         {
           "gpu": "H100",
           "hwKey": "h100",
           "label": "HGX H100",
           "liveTier1RentUsdHr": 4.46,
-          "liveOrnnUsdHr": 2.68,
+          "liveOrnnUsdHr": 2.77,
           "ownedCostUsdHr": 2.35,
           "capexUsd": 45000.0,
           "fixedOpexUsdHr": 0.5,
           "matchedModelCount": 4,
           "familyCount": 2,
           "profitableFamilyCount": 0,
-          "medianOwnedGm60Pct": -299.1,
-          "medianRentalGm60Pct": -656.5,
-          "shareWeightedOwnedGm60Pct": -349.4,
-          "shareWeightedRentalGm60Pct": -751.8,
-          "medianRentalGm70Pct": -549.4,
-          "medianAppBreakevenRent60UsdHr": 0.6,
-          "shareWeightedAppBreakevenRent60UsdHr": 0.52,
-          "impliedRentRepricingPct": -88.3,
+          "medianOwnedGm60Pct": -183.9,
+          "medianRentalGm60Pct": -438.1,
+          "shareWeightedOwnedGm60Pct": -183.7,
+          "shareWeightedRentalGm60Pct": -437.8,
+          "medianRentalGm70Pct": -362.0,
+          "medianAppBreakevenRent60UsdHr": 0.86,
+          "shareWeightedAppBreakevenRent60UsdHr": 0.83,
+          "impliedRentRepricingPct": -81.4,
           "cloudPaybackAtLive70Months": 23.5,
-          "cloudPaybackAtAppBreakeven70Months": null,
-          "unviableAtAppBreakeven": true,
+          "cloudPaybackAtAppBreakeven70Months": 761.0,
+          "unviableAtAppBreakeven": false,
           "revEfficiencyVsB300Pct": 2.6,
           "status": "STRANDED_FRONTIER_INFERENCE",
-          "statusLabelZh": "前沿推理搁浅 · 击穿运维",
-          "statusLabelEn": "Stranded · Below Opex"
+          "statusLabelZh": "前沿推理搁浅",
+          "statusLabelEn": "Stranded Frontier Inference"
         }
       ]
     },
@@ -137202,7 +137235,7 @@
     },
     "c2Profitability": {
       "openrouterLatestWeek": "2026-12-21",
-      "fetchedAt": "2026-12-31T06:02:34Z",
+      "fetchedAt": "2026-12-31T08:07:40Z",
       "stale": false,
       "attribution": "Data by SemiAnalysis InferenceX (https://inferencex.semianalysis.com); Pareto rows selected by max(tput_per_gpu) subject to median_intvty >= 30.",
       "formula": "Rev100_hr = [in_tg*(1-hit)*p_in + in_tg*hit*p_cache + out_tg*p_out] * 3600 / 1e6; GM(u) = 1 - GPU_Cost_hr / (u * Rev100_hr)",
@@ -137254,30 +137287,30 @@
       "top9MatchedCount": 5,
       "usedFallbackAnchors": false,
       "headlineBasis": "share_weighted",
-      "medianB300OwnedGm60Pct": 83.6,
-      "medianB300RentalGm60Pct": 54.2,
-      "medianB200OwnedGm60Pct": 67.1,
-      "medianB200RentalGm60Pct": 10.7,
-      "medianH200OwnedGm60Pct": -17.4,
-      "medianH200RentalGm60Pct": -139.2,
-      "medianH100OwnedGm60Pct": -299.1,
-      "medianH100RentalGm60Pct": -656.5,
-      "shareWeightedB300OwnedGm60Pct": 80.2,
-      "shareWeightedB300RentalGm60Pct": 44.8,
-      "shareWeightedB200OwnedGm60Pct": 62.1,
-      "shareWeightedB200RentalGm60Pct": -2.8,
-      "shareWeightedH200OwnedGm60Pct": -28.6,
-      "shareWeightedH200RentalGm60Pct": -162.2,
-      "shareWeightedH100OwnedGm60Pct": -349.4,
-      "shareWeightedH100RentalGm60Pct": -751.8,
+      "medianB300OwnedGm60Pct": 86.2,
+      "medianB300RentalGm60Pct": 61.7,
+      "medianB200OwnedGm60Pct": 73.3,
+      "medianB200RentalGm60Pct": 27.4,
+      "medianH200OwnedGm60Pct": 14.8,
+      "medianH200RentalGm60Pct": -73.7,
+      "medianH100OwnedGm60Pct": -183.9,
+      "medianH100RentalGm60Pct": -438.1,
+      "shareWeightedB300OwnedGm60Pct": 85.9,
+      "shareWeightedB300RentalGm60Pct": 60.7,
+      "shareWeightedB200OwnedGm60Pct": 73.6,
+      "shareWeightedB200RentalGm60Pct": 28.3,
+      "shareWeightedH200OwnedGm60Pct": 17.5,
+      "shareWeightedH200RentalGm60Pct": -68.0,
+      "shareWeightedH100OwnedGm60Pct": -183.7,
+      "shareWeightedH100RentalGm60Pct": -437.8,
       "familyDedupedB300OwnedGm60Pct": 77.2,
       "familyDedupedB300RentalGm60Pct": 36.6,
       "familyDedupedB200OwnedGm60Pct": 41.7,
       "familyDedupedB200RentalGm60Pct": -58.4,
-      "familyDedupedH200OwnedGm60Pct": -137.0,
-      "familyDedupedH200RentalGm60Pct": -382.9,
-      "familyDedupedH100OwnedGm60Pct": -719.0,
-      "familyDedupedH100RentalGm60Pct": -1452.7,
+      "familyDedupedH200OwnedGm60Pct": -104.9,
+      "familyDedupedH200RentalGm60Pct": -317.4,
+      "familyDedupedH100OwnedGm60Pct": -603.9,
+      "familyDedupedH100RentalGm60Pct": -1234.3,
       "familySummary": {
         "b300": {
           "skuCount": 5,
@@ -137316,9 +137349,9 @@
           "sharedInferencexKey": "dsv41flash",
           "fallback": false,
           "pricing": {
-            "inputUsdPer1m": 0.15,
-            "outputUsdPer1m": 0.6,
-            "inputCacheReadUsdPer1m": 0.003
+            "inputUsdPer1m": 0.3,
+            "outputUsdPer1m": 1.2,
+            "inputCacheReadUsdPer1m": 0.006
           },
           "hardware": {
             "b300": {
@@ -137337,9 +137370,57 @@
               "outTputPerTotalGpu": 6639.42,
               "cacheHitRate": 0.9699,
               "cacheHitSource": "theoretical_cache_hit_rate",
-              "rev100UsdHr": 38.22,
+              "rev100UsdHr": 76.44,
               "owned": {
                 "gpuCostUsdHr": 3.77,
+                "gm60Pct": 91.8,
+                "gm30Pct": 83.6,
+                "breakevenUtilPct": 4.9,
+                "unprofitableAt100": false,
+                "fixedPoolFullGmPct": 86.5,
+                "fixedPoolRdReclassGmPct": 92.6,
+                "cogsRdIllusionGapPp": 6.1,
+                "effective24hUtil": 0.3667,
+                "offpeakIdleFraction": 0.5667,
+                "rdAbsorbAlpha": 0.8,
+                "agentic_24x7": {
+                  "fixedPoolFullGmPct": 91.8,
+                  "fixedPoolRdReclassGmPct": 94.0,
+                  "cogsRdIllusionGapPp": 2.2,
+                  "effective24hUtil": 0.6,
+                  "offpeakIdleFraction": 0.3333,
+                  "rdAbsorbAlpha": 0.8,
+                  "preset": "agentic_24x7",
+                  "idleGapClosedPp": 3.9
+                }
+              },
+              "rental": {
+                "gpuCostUsdHr": 10.49,
+                "gm60Pct": 77.1,
+                "gm30Pct": 54.2,
+                "breakevenUtilPct": 13.7,
+                "unprofitableAt100": false
+              }
+            },
+            "b200": {
+              "hardware": "b200",
+              "label": "HGX B200",
+              "isEstimatedCost": false,
+              "costBadge": null,
+              "benchmarkType": "agentic_traces",
+              "framework": "vllm",
+              "precision": "fp4",
+              "disagg": false,
+              "medianIntvty": 171.2329,
+              "benchmarkDate": "2026-12-17",
+              "runUrl": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/49813404307/attempts/3",
+              "inTputPerTotalGpu": 407512.54,
+              "outTputPerTotalGpu": 2926.87,
+              "cacheHitRate": 0.9719,
+              "cacheHitSource": "theoretical_cache_hit_rate",
+              "rev100UsdHr": 33.57,
+              "owned": {
+                "gpuCostUsdHr": 3.31,
                 "gm60Pct": 83.6,
                 "gm30Pct": 67.1,
                 "breakevenUtilPct": 9.9,
@@ -137362,58 +137443,10 @@
                 }
               },
               "rental": {
-                "gpuCostUsdHr": 10.49,
-                "gm60Pct": 54.2,
-                "gm30Pct": 8.5,
-                "breakevenUtilPct": 27.5,
-                "unprofitableAt100": false
-              }
-            },
-            "b200": {
-              "hardware": "b200",
-              "label": "HGX B200",
-              "isEstimatedCost": false,
-              "costBadge": null,
-              "benchmarkType": "agentic_traces",
-              "framework": "vllm",
-              "precision": "fp4",
-              "disagg": false,
-              "medianIntvty": 171.2329,
-              "benchmarkDate": "2026-12-17",
-              "runUrl": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/49813404307/attempts/3",
-              "inTputPerTotalGpu": 407512.54,
-              "outTputPerTotalGpu": 2926.87,
-              "cacheHitRate": 0.9719,
-              "cacheHitSource": "theoretical_cache_hit_rate",
-              "rev100UsdHr": 16.78,
-              "owned": {
-                "gpuCostUsdHr": 3.31,
-                "gm60Pct": 67.1,
-                "gm30Pct": 34.3,
-                "breakevenUtilPct": 19.7,
-                "unprofitableAt100": false,
-                "fixedPoolFullGmPct": 46.2,
-                "fixedPoolRdReclassGmPct": 70.6,
-                "cogsRdIllusionGapPp": 24.4,
-                "effective24hUtil": 0.3667,
-                "offpeakIdleFraction": 0.5667,
-                "rdAbsorbAlpha": 0.8,
-                "agentic_24x7": {
-                  "fixedPoolFullGmPct": 67.1,
-                  "fixedPoolRdReclassGmPct": 75.9,
-                  "cogsRdIllusionGapPp": 8.8,
-                  "effective24hUtil": 0.6,
-                  "offpeakIdleFraction": 0.3333,
-                  "rdAbsorbAlpha": 0.8,
-                  "preset": "agentic_24x7",
-                  "idleGapClosedPp": 15.6
-                }
-              },
-              "rental": {
                 "gpuCostUsdHr": 8.99,
-                "gm60Pct": 10.7,
-                "gm30Pct": -78.6,
-                "breakevenUtilPct": 53.6,
+                "gm60Pct": 55.4,
+                "gm30Pct": 10.7,
+                "breakevenUtilPct": 26.8,
                 "unprofitableAt100": false
               }
             },
@@ -137433,36 +137466,36 @@
               "outTputPerTotalGpu": 599.57,
               "cacheHitRate": 0.9709,
               "cacheHitSource": "theoretical_cache_hit_rate",
-              "rev100UsdHr": 3.44,
+              "rev100UsdHr": 6.87,
               "owned": {
                 "gpuCostUsdHr": 2.65,
-                "gm60Pct": -28.5,
-                "gm30Pct": -157.0,
-                "breakevenUtilPct": 77.1,
+                "gm60Pct": 35.7,
+                "gm30Pct": -28.5,
+                "breakevenUtilPct": 38.6,
                 "unprofitableAt100": false,
-                "fixedPoolFullGmPct": -110.1,
-                "fixedPoolRdReclassGmPct": -14.9,
-                "cogsRdIllusionGapPp": 95.2,
+                "fixedPoolFullGmPct": -5.2,
+                "fixedPoolRdReclassGmPct": 42.5,
+                "cogsRdIllusionGapPp": 47.7,
                 "effective24hUtil": 0.3667,
                 "offpeakIdleFraction": 0.5667,
                 "rdAbsorbAlpha": 0.8,
                 "agentic_24x7": {
-                  "fixedPoolFullGmPct": -28.4,
-                  "fixedPoolRdReclassGmPct": 5.8,
-                  "cogsRdIllusionGapPp": 34.2,
+                  "fixedPoolFullGmPct": 35.7,
+                  "fixedPoolRdReclassGmPct": 52.9,
+                  "cogsRdIllusionGapPp": 17.1,
                   "effective24hUtil": 0.6,
                   "offpeakIdleFraction": 0.3333,
                   "rdAbsorbAlpha": 0.8,
                   "preset": "agentic_24x7",
-                  "idleGapClosedPp": 61.0
+                  "idleGapClosedPp": 30.6
                 }
               },
               "rental": {
                 "gpuCostUsdHr": 5.4,
-                "gm60Pct": -161.9,
-                "gm30Pct": -423.8,
-                "breakevenUtilPct": 157.1,
-                "unprofitableAt100": true
+                "gm60Pct": -30.9,
+                "gm30Pct": -161.9,
+                "breakevenUtilPct": 78.6,
+                "unprofitableAt100": false
               }
             },
             "h100": {
@@ -137481,35 +137514,35 @@
               "outTputPerTotalGpu": 147.16,
               "cacheHitRate": 0.978,
               "cacheHitSource": "theoretical_cache_hit_rate",
-              "rev100UsdHr": 0.85,
+              "rev100UsdHr": 1.7,
               "owned": {
                 "gpuCostUsdHr": 2.35,
-                "gm60Pct": -360.8,
-                "gm30Pct": -821.5,
-                "breakevenUtilPct": 276.5,
+                "gm60Pct": -130.4,
+                "gm30Pct": -360.8,
+                "breakevenUtilPct": 138.2,
                 "unprofitableAt100": true,
-                "fixedPoolFullGmPct": -654.0,
-                "fixedPoolRdReclassGmPct": -312.2,
-                "cogsRdIllusionGapPp": 341.8,
+                "fixedPoolFullGmPct": -277.0,
+                "fixedPoolRdReclassGmPct": -106.1,
+                "cogsRdIllusionGapPp": 170.9,
                 "effective24hUtil": 0.3667,
                 "offpeakIdleFraction": 0.5667,
                 "rdAbsorbAlpha": 0.8,
                 "agentic_24x7": {
-                  "fixedPoolFullGmPct": -360.8,
-                  "fixedPoolRdReclassGmPct": -237.9,
-                  "cogsRdIllusionGapPp": 122.9,
+                  "fixedPoolFullGmPct": -130.4,
+                  "fixedPoolRdReclassGmPct": -69.0,
+                  "cogsRdIllusionGapPp": 61.4,
                   "effective24hUtil": 0.6,
                   "offpeakIdleFraction": 0.3333,
                   "rdAbsorbAlpha": 0.8,
                   "preset": "agentic_24x7",
-                  "idleGapClosedPp": 218.9
+                  "idleGapClosedPp": 109.5
                 }
               },
               "rental": {
                 "gpuCostUsdHr": 4.46,
-                "gm60Pct": -773.5,
-                "gm30Pct": -1647.0,
-                "breakevenUtilPct": 524.1,
+                "gm60Pct": -336.7,
+                "gm30Pct": -773.5,
+                "breakevenUtilPct": 262.0,
                 "unprofitableAt100": true
               }
             },
@@ -137529,28 +137562,28 @@
               "outTputPerTotalGpu": 9937.35,
               "cacheHitRate": 0.9705,
               "cacheHitSource": "theoretical_cache_hit_rate",
-              "rev100UsdHr": 57.0,
+              "rev100UsdHr": 114.01,
               "owned": {
                 "gpuCostUsdHr": 5.15,
-                "gm60Pct": 84.9,
-                "gm30Pct": 69.9,
-                "breakevenUtilPct": 9.0,
+                "gm60Pct": 92.5,
+                "gm30Pct": 84.9,
+                "breakevenUtilPct": 4.5,
                 "unprofitableAt100": false,
-                "fixedPoolFullGmPct": 75.4,
-                "fixedPoolRdReclassGmPct": 86.5,
-                "cogsRdIllusionGapPp": 11.2,
+                "fixedPoolFullGmPct": 87.7,
+                "fixedPoolRdReclassGmPct": 93.3,
+                "cogsRdIllusionGapPp": 5.6,
                 "effective24hUtil": 0.3667,
                 "offpeakIdleFraction": 0.5667,
                 "rdAbsorbAlpha": 0.8,
                 "agentic_24x7": {
-                  "fixedPoolFullGmPct": 84.9,
-                  "fixedPoolRdReclassGmPct": 89.0,
-                  "cogsRdIllusionGapPp": 4.0,
+                  "fixedPoolFullGmPct": 92.5,
+                  "fixedPoolRdReclassGmPct": 94.5,
+                  "cogsRdIllusionGapPp": 2.0,
                   "effective24hUtil": 0.6,
                   "offpeakIdleFraction": 0.3333,
                   "rdAbsorbAlpha": 0.8,
                   "preset": "agentic_24x7",
-                  "idleGapClosedPp": 7.2
+                  "idleGapClosedPp": 3.6
                 }
               },
               "rental": null
@@ -139956,7 +139989,7 @@
           "endBlendedUsdPer1m": 0.2818,
           "totalDeltaUsd": -1.3862,
           "totalDeltaPct": -83.1,
-          "residualError": 2.220446049250313e-16,
+          "residualError": 1.1102230246251565e-15,
           "truncationWeeksCount": 11,
           "freeSharePpChange": -13.26,
           "openWeightSharePpChange": 63.94,
@@ -140009,7 +140042,7 @@
           "endBlendedUsdPer1m": 0.2818,
           "totalDeltaUsd": 0.12,
           "totalDeltaPct": 74.2,
-          "residualError": 2.220446049250313e-16,
+          "residualError": 3.0531133177191805e-16,
           "truncationWeeksCount": 2,
           "freeSharePpChange": -7.02,
           "openWeightSharePpChange": 21.76,
@@ -140062,7 +140095,7 @@
           "endBlendedUsdPer1m": 0.2818,
           "totalDeltaUsd": -0.4772,
           "totalDeltaPct": -62.9,
-          "residualError": 5.551115123125783e-17,
+          "residualError": 1.1102230246251565e-16,
           "truncationWeeksCount": 0,
           "freeSharePpChange": 0.0,
           "openWeightSharePpChange": 9.28,
@@ -140117,7 +140150,7 @@
           "endBlendedUsdPer1m": 0.2818,
           "totalDeltaUsd": -1.3862,
           "totalDeltaPct": -83.1,
-          "residualError": 2.220446049250313e-16,
+          "residualError": 1.1102230246251565e-15,
           "truncationWeeksCount": 11,
           "freeSharePpChange": -13.26,
           "openWeightSharePpChange": 63.94,
@@ -140170,7 +140203,7 @@
           "endBlendedUsdPer1m": 0.2818,
           "totalDeltaUsd": -0.4772,
           "totalDeltaPct": -62.9,
-          "residualError": 5.551115123125783e-17,
+          "residualError": 1.1102230246251565e-16,
           "truncationWeeksCount": 0,
           "freeSharePpChange": 0.0,
           "openWeightSharePpChange": 9.28,
@@ -140225,7 +140258,7 @@
           "endBlendedUsdPer1m": 4.8583,
           "totalDeltaUsd": -0.8678,
           "totalDeltaPct": -15.2,
-          "residualError": 1.3322676295501878e-15,
+          "residualError": 1.2212453270876722e-15,
           "truncationWeeksCount": 11,
           "freeSharePpChange": 0.0,
           "openWeightSharePpChange": 30.98,
@@ -140278,7 +140311,7 @@
           "endBlendedUsdPer1m": 4.8583,
           "totalDeltaUsd": -0.2658,
           "totalDeltaPct": -5.2,
-          "residualError": 5.551115123125783e-16,
+          "residualError": 7.771561172376096e-16,
           "truncationWeeksCount": 0,
           "freeSharePpChange": 0.0,
           "openWeightSharePpChange": 4.83,
@@ -140334,7 +140367,7 @@
           "endBlendedUsdPer1m": 1.9842,
           "totalDeltaUsd": -0.2373,
           "totalDeltaPct": -10.7,
-          "residualError": 8.881784197001252e-16,
+          "residualError": 1.3322676295501878e-15,
           "truncationWeeksCount": 10,
           "freeSharePpChange": 0.0,
           "openWeightSharePpChange": 0.0,
@@ -140387,7 +140420,7 @@
           "endBlendedUsdPer1m": 1.9842,
           "totalDeltaUsd": -1.6009,
           "totalDeltaPct": -44.7,
-          "residualError": 6.661338147750939e-16,
+          "residualError": 4.440892098500626e-16,
           "truncationWeeksCount": 0,
           "freeSharePpChange": 0.0,
           "openWeightSharePpChange": 0.0,
@@ -140765,12 +140798,12 @@
             "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
             "direction": "cut",
             "baseDate": "2026-12-14",
-            "changeDate": "2026-12-30",
+            "changeDate": "2026-12-31",
             "oldInput": 0.034,
             "newInput": 0.02,
             "oldOutput": 0.6,
-            "newOutput": 0.1,
-            "outputChangePct": -83.3,
+            "newOutput": 0.21,
+            "outputChangePct": -65.0,
             "inTopActive": true,
             "isOpenWeight": true,
             "pricingType": "open_routed"
@@ -140896,21 +140929,6 @@
             "pricingType": "open_routed"
           },
           {
-            "modelId": "google/gemma-4-26b-a4b-it",
-            "name": "Google: Gemma 4 26B A4B ",
-            "direction": "cut",
-            "baseDate": "2026-09-29",
-            "changeDate": "2026-12-31",
-            "oldInput": 0.0765,
-            "newInput": 0.06,
-            "oldOutput": 0.255,
-            "newOutput": 0.18,
-            "outputChangePct": -29.4,
-            "inTopActive": false,
-            "isOpenWeight": true,
-            "pricingType": "open_routed"
-          },
-          {
             "modelId": "qwen/qwen3-30b-a3b-instruct-2507",
             "name": "Qwen: Qwen3 30B A3B Instruct 2507",
             "direction": "hike",
@@ -140921,6 +140939,21 @@
             "oldOutput": 0.2465,
             "newOutput": 0.31,
             "outputChangePct": 25.7,
+            "inTopActive": false,
+            "isOpenWeight": true,
+            "pricingType": "open_routed"
+          },
+          {
+            "modelId": "google/gemma-4-26b-a4b-it",
+            "name": "Google: Gemma 4 26B A4B ",
+            "direction": "cut",
+            "baseDate": "2026-09-29",
+            "changeDate": "2026-12-31",
+            "oldInput": 0.0765,
+            "newInput": 0.06,
+            "oldOutput": 0.255,
+            "newOutput": 0.2061,
+            "outputChangePct": -19.2,
             "inTopActive": false,
             "isOpenWeight": true,
             "pricingType": "open_routed"
@@ -142606,7 +142639,7 @@
       "state": "TOKEN_DEFLATION_SQUEEZE",
       "stateZh": "效率通缩·结构替代",
       "tone": "watch",
-      "summary": "近 90 天 B200 算力成交价跌 -3.3%，对比美国三大闭源模型成交价（-12.5%，比值 1.10 倍）；主力 B200 按需租卡流量加权毛利仍在 -2.8%（仅 1/3 个独立模型家族盈利，对应 3/5 款），仅新代 B300 流量加权翻正至 +44.8%，存量卡仍倒逼大厂自建或换代 B300；近 90 天基础模型 API 调价 48 涨 / 48 降，价格出现筑底迹象。",
+      "summary": "近 90 天 B200 算力成交价跌 -3.3%，对比美国三大闭源模型成交价（-12.5%，比值 1.10 倍）；头部开源模型按需租卡流量加权已翻正（B200 +28.3%（仅 1/3 个独立模型家族盈利，对应 3/5 款））；近 90 天基础模型 API 调价 48 涨 / 48 降，价格出现筑底迹象。",
       "deflationDriver": "EFFICIENCY_MIX_DEFLATION",
       "deflationDriverCode": "efficiency_deflation_mix_shift",
       "deflationDriverSummary": "近52W挂牌均价跌 83.1%，其中闭源同款目录官降仅占 3.6%，结构迁移与低价换代占 73.4%，属效率通缩而非恶性目录价格战。",
@@ -142622,8 +142655,8 @@
         {
           "id": "inf_gm",
           "label": "热榜模型推理毛利 (自建 B300)",
-          "value": "+80.2%",
-          "sub": "租卡外跑 B300 +44.8% · 覆盖 5/9 热榜"
+          "value": "+85.9%",
+          "sub": "租卡外跑 B300 +60.7% · 覆盖 5/9 热榜"
         },
         {
           "id": "or_spend",
@@ -142662,16 +142695,16 @@
           "id": "P2",
           "title": "开源头部推理盈利 (60% 流量加权)",
           "targetAnchor": "section-c2",
-          "status": "warning",
-          "headline": "B300自建 +80.2%",
-          "sub": "B200外租 -2.8% (1/3家族) · B300外租 +44.8% (2/3家族)",
+          "status": "healthy",
+          "headline": "B300自建 +85.9%",
+          "sub": "B200外租 +28.3% (1/3家族) · B300外租 +60.7% (2/3家族)",
           "metrics": {
-            "shareWeightedB300OwnedGm60Pct": 80.2,
-            "shareWeightedB300RentalGm60Pct": 44.8,
-            "shareWeightedB200RentalGm60Pct": -2.8,
-            "medianB300OwnedGm60Pct": 83.6,
-            "medianB300RentalGm60Pct": 54.2,
-            "medianB200RentalGm60Pct": 10.7,
+            "shareWeightedB300OwnedGm60Pct": 85.9,
+            "shareWeightedB300RentalGm60Pct": 60.7,
+            "shareWeightedB200RentalGm60Pct": 28.3,
+            "medianB300OwnedGm60Pct": 86.2,
+            "medianB300RentalGm60Pct": 61.7,
+            "medianB200RentalGm60Pct": 27.4,
             "familySummary": {
               "b300": {
                 "skuCount": 5,
@@ -142733,8 +142766,8 @@
     "coverage": {
       "schemaVersion": 5,
       "registryVersion": "2026-12-30.5",
-      "generatedAt": "2026-12-31T08:03:15Z",
-      "lastRefreshAt": "2026-12-31T06:06:39Z",
+      "generatedAt": "2026-12-31T08:09:55Z",
+      "lastRefreshAt": "2026-12-31T08:08:59Z",
       "publishable": true,
       "summary": {
         "totalIndicators": 24,
@@ -142744,7 +142777,7 @@
         "manualCount": 0,
         "rejectedCount": 11,
         "totalCollectors": 19,
-        "healthyCollectors": 16
+        "healthyCollectors": 19
       },
       "indicators": [
         {
@@ -143331,13 +143364,13 @@
       "collectors": [
         {
           "source": "credit_financing",
-          "status": "failed_using_last_good",
-          "healthy": false,
+          "status": "fresh",
+          "healthy": true,
           "blocking": false,
           "publishable": true,
-          "lastDataDate": "2026-12-17",
+          "lastDataDate": "2026-12-29",
           "staleDays": null,
-          "warningCount": 6,
+          "warningCount": 0,
           "output": "tracker_data/backfills/credit_financing.json"
         },
         {
@@ -143375,13 +143408,13 @@
         },
         {
           "source": "fred_cost_anchors",
-          "status": "failed_using_last_good",
-          "healthy": false,
+          "status": "fresh",
+          "healthy": true,
           "blocking": false,
           "publishable": true,
           "lastDataDate": "2026-11-01",
           "staleDays": null,
-          "warningCount": 3,
+          "warningCount": 0,
           "output": "tracker_data/backfills/fred_cost_anchors.json"
         },
         {
@@ -143419,13 +143452,13 @@
         },
         {
           "source": "memory_prices",
-          "status": "partial_using_last_good",
-          "healthy": false,
+          "status": "fresh",
+          "healthy": true,
           "blocking": false,
           "publishable": true,
           "lastDataDate": "2026-12-31",
           "staleDays": null,
-          "warningCount": 1,
+          "warningCount": 0,
           "output": "tracker_data/backfills/memory_prices.json"
         },
         {
@@ -143658,11 +143691,11 @@
           "clockTitle": "B · 算力租金",
           "clockTitleEn": "B · Compute Rent",
           "fromState": "拐点观察（趋缓）",
-          "toState": "趋势确认（强化） · 分化:H200",
+          "toState": "拐点观察（趋缓） · 分化:H100/H200",
           "fromStateEn": "Inflection Watch (loosening)",
-          "toStateEn": "Confirmed (intensifying) · Div:H200",
-          "direction": "intensifying",
-          "summary": "90D 跨层一致确认：B200、H100 家族涨幅 ≥15%（无成交/综合层反向背离，≥2 家族达标）；⚠ 跨层背离：H200 挂牌与成交方向相反，未计入确认",
+          "toStateEn": "Inflection Watch (loosening) · Div:H100/H200",
+          "direction": "loosening",
+          "summary": "30D 触发窗口：短线 Watch 条件全部满足（见下方）；⚠ 跨层背离：H100、H200 挂牌与成交方向相反，未计入确认",
           "anchor": "section-b1"
         },
         {
@@ -145569,10 +145602,10 @@
           "downstreamLabelEn": "Realized Cloud Rent (OCPI vs List)",
           "upstreamReading": "回本 17.0 个月（红线 36 个月）",
           "upstreamReadingEn": "Payback 17.0m (36m redline)",
-          "downstreamReading": "实成交 $7.84/h vs 挂牌 $8.99/h",
-          "downstreamReadingEn": "Ornn $7.84/h vs List $8.99/h",
-          "spreadReading": "实成交折溢价 -12.8%",
-          "spreadReadingEn": "Realized basis -12.8%",
+          "downstreamReading": "实成交 $7.77/h vs 挂牌 $8.99/h",
+          "downstreamReadingEn": "Ornn $7.77/h vs List $8.99/h",
+          "spreadReading": "实成交折溢价 -13.6%",
+          "spreadReadingEn": "Realized basis -13.6%",
           "status": "divergent_compression",
           "statusLabel": "跨层贴水分化",
           "statusLabelEn": "Cross-Layer Basis Compression",
@@ -145591,13 +145624,13 @@
           "downstreamLabelEn": "Realized Token & Rental Inference GM",
           "upstreamReading": "B200 实成交 -3.3%",
           "upstreamReadingEn": "B200 OCPI -3.3%",
-          "downstreamReading": "美系三厂 Token -12.5% · B300租卡 +44.8% / B200 -2.8%",
-          "downstreamReadingEn": "US3 OTPI -12.5% · B300 rent +44.8% / B200 -2.8%",
+          "downstreamReading": "美系三厂 Token -12.5% · B300租卡 +60.7% / B200 +28.3%",
+          "downstreamReadingEn": "US3 OTPI -12.5% · B300 rent +60.7% / B200 +28.3%",
           "spreadReading": "剪刀差 1.10倍",
           "spreadReadingEn": "Scissors 1.10x",
-          "status": "generational_buffer",
-          "statusLabel": "换代缓冲 (B300正/B200负)",
-          "statusLabelEn": "Generational Buffer (B300+/B200-)",
+          "status": "transitional",
+          "statusLabel": "过渡分化",
+          "statusLabelEn": "Transitional Split",
           "tone": "watch",
           "evidenceBadge": "proxy",
           "trend4q": [],
@@ -145798,7 +145831,7 @@
         "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart"
       ],
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "sha256": "sha256:df10910f392b11444360b8d3cbfec1553040c1551ba4da7ee9777db6c890ba08",
+      "sha256": "sha256:895af64701965828d4292de8a310d6afaf5fa7eeaaf245c73b69ae9610c60967",
       "definition": "Sum of source-provided named model rows and Others for each OpenRouter chart week."
     },
     "openrouterComposition": {
@@ -145807,7 +145840,7 @@
         "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart"
       ],
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "sha256": "sha256:df10910f392b11444360b8d3cbfec1553040c1551ba4da7ee9777db6c890ba08",
+      "sha256": "sha256:895af64701965828d4292de8a310d6afaf5fa7eeaaf245c73b69ae9610c60967",
       "definition": "Each weekly column independently stacks every model disclosed by the public chart plus Others. Segment height is share of that week's total token volume. Columns are not connected, so a model missing from another week is never treated as zero usage."
     },
     "activePrice": {
@@ -145816,7 +145849,7 @@
         "https://openrouter.ai/api/v1/models"
       ],
       "url": "https://openrouter.ai/api/v1/models",
-      "sha256": "sha256:3a6179293a5513d659aab92b41195e9f48962c7666e26b9eb0e358bc625621cf",
+      "sha256": "sha256:93fea4d6ecb5de36a014cff2dda33d57b374cb517198faa539519a9bef40330c",
       "definition": "Weekly named-model token volume is mapped through OpenRouter canonical slugs to OpenRouterList change-point prices. Free models are zero only when explicitly marked :free; Others and unmapped models remain Unknown. Weighted rates describe visible listed-price exposure, not realized spend, because public token volume is not split into input and output."
     },
     "gpuPrice": {
@@ -145838,12 +145871,12 @@
       "definition": "Rolling 30-day median of H200/H100 and B200/H100 daily rental-price ratios. A value above 1 means a premium to H100."
     },
     "scarcity": {
-      "label": "GrabGPU 逐日在库快照（grabgpu.com）· 最近抓取 2026-12-31 05:11 UTC",
+      "label": "GrabGPU 逐日在库快照（grabgpu.com）· 最近抓取 2026-12-31 07:11 UTC",
       "urls": [
         "https://grabgpu.com/api/offers.json"
       ],
       "url": "https://grabgpu.com/api/offers.json",
-      "sha256": "sha256:bde4c7fc5e3bb7fde518c93d42eefbcc66953d0b2af12f4fbb9d196c801c16c2",
+      "sha256": "sha256:2b71ee1724af6889aea2f41711b94e89d03bba75f513fd7cf08dbeb472202a0d",
       "definition": "有报价的 provider 中，当前报告有库存的占比（分母只算状态已知的 provider）。切换日 2026-11-20 之前的历史点用 GPU Finder 的 availabilityByProvider 按同一公式现算，所以两段是同一条公式、不同 provider 池（旧 19 家 / 新 29 家，状态已知 15 家）；跨池比较只看形状与转折，不看绝对高度。2026-11-01→11-19 链路停摆无观测，图上用虚线连接并标注，虚线不代表测量值。"
     },
     "listedGap": {
@@ -145852,7 +145885,7 @@
         "https://grabgpu.com/api/offers.json"
       ],
       "url": "https://grabgpu.com/api/offers.json",
-      "sha256": "sha256:bde4c7fc5e3bb7fde518c93d42eefbcc66953d0b2af12f4fbb9d196c801c16c2",
+      "sha256": "sha256:2b71ee1724af6889aea2f41711b94e89d03bba75f513fd7cf08dbeb472202a0d",
       "definition": "最低在库价 ÷ 最低报价 − 1（与 GPU Finder 同名指标公式一致，2026-11-20 起改由 GrabGPU 每日产出）。市场越紧，最低报价越可能是没有库存的虚价，该差值越大。"
     },
     "breadth": {
@@ -145861,7 +145894,7 @@
         "https://grabgpu.com/api/offers.json"
       ],
       "url": "https://grabgpu.com/api/offers.json",
-      "sha256": "sha256:bde4c7fc5e3bb7fde518c93d42eefbcc66953d0b2af12f4fbb9d196c801c16c2",
+      "sha256": "sha256:2b71ee1724af6889aea2f41711b94e89d03bba75f513fd7cf08dbeb472202a0d",
       "definition": "报告在库库存的 provider 家数（同一 provider 多条报价只算一次）。2026-10-11 起放弃‘目录挂牌家数’，2026-11-20 起统一为‘有库存的 provider 数’——价格上行+家数增加=供给在响应；价格上行+家数减少=实质性紧缩。"
     },
     "capex": {
@@ -145911,7 +145944,7 @@
         "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:6fc5f24bb598ac21ed57387e477415535a368ec573d5ad1e7128ab487e810564 sha256:4e1c512952318ada4ec9e8cf80e774393d068d5a9a7bd4c8d7bffa2853d938c3 sha256:6d9a3384b3fd91f0a1ef92f9b088cdb264319ffcd711a970924ab47b4e90fa98",
+      "sha256": "sha256:4ca665dbcd0e395f7ae0ccbdf0ee63eb8b7d1fe1d8f24587e2adf526bfd5766c sha256:26be3567f7683e739d6d44fcb7aee50fc6581951dae0f02901c8dd7fc88dd91b sha256:6d9a3384b3fd91f0a1ef92f9b088cdb264319ffcd711a970924ab47b4e90fa98",
       "label": "H100 三源价格对照",
       "definition": "同一 GPU 家族下三种口径并列：供应商报价中位、综合现货-合约指数、成交加权指数。口径不同，仅作交叉对照，不构成同质序列。"
     },
@@ -145922,7 +145955,7 @@
         "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:6fc5f24bb598ac21ed57387e477415535a368ec573d5ad1e7128ab487e810564 sha256:4e1c512952318ada4ec9e8cf80e774393d068d5a9a7bd4c8d7bffa2853d938c3 sha256:6d9a3384b3fd91f0a1ef92f9b088cdb264319ffcd711a970924ab47b4e90fa98",
+      "sha256": "sha256:4ca665dbcd0e395f7ae0ccbdf0ee63eb8b7d1fe1d8f24587e2adf526bfd5766c sha256:26be3567f7683e739d6d44fcb7aee50fc6581951dae0f02901c8dd7fc88dd91b sha256:6d9a3384b3fd91f0a1ef92f9b088cdb264319ffcd711a970924ab47b4e90fa98",
       "label": "H200 两源价格对照（SemiAnalysis 无公开 H200 指数）",
       "definition": "口径同上（H200 无 SemiAnalysis 公开指数，为两源对照）。Neocloud 与 Ornn 可能方向分歧，分歧本身是证据而非噪声。"
     },
@@ -145933,7 +145966,7 @@
         "https://raw.githubusercontent.com/adriannutiu/gpu-rental-prices/main/data/latest.json"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:6fc5f24bb598ac21ed57387e477415535a368ec573d5ad1e7128ab487e810564 sha256:4e1c512952318ada4ec9e8cf80e774393d068d5a9a7bd4c8d7bffa2853d938c3 sha256:6d9a3384b3fd91f0a1ef92f9b088cdb264319ffcd711a970924ab47b4e90fa98",
+      "sha256": "sha256:4ca665dbcd0e395f7ae0ccbdf0ee63eb8b7d1fe1d8f24587e2adf526bfd5766c sha256:26be3567f7683e739d6d44fcb7aee50fc6581951dae0f02901c8dd7fc88dd91b sha256:6d9a3384b3fd91f0a1ef92f9b088cdb264319ffcd711a970924ab47b4e90fa98",
       "label": "B200 三源价格对照",
       "definition": "口径同上。"
     },
@@ -145942,7 +145975,7 @@
         "https://gpu-index.semianalysis.com/api/public-data"
       ],
       "url": "https://gpu-index.semianalysis.com/api/public-data",
-      "sha256": "sha256:6fc5f24bb598ac21ed57387e477415535a368ec573d5ad1e7128ab487e810564",
+      "sha256": "sha256:4ca665dbcd0e395f7ae0ccbdf0ee63eb8b7d1fe1d8f24587e2adf526bfd5766c",
       "label": "SemiAnalysis H100 1Y 合约调查区间",
       "definition": "月度调查的25-75分位合约价区间，半年期阶梯展示。许可：公开页引用需署名。"
     },
@@ -145953,7 +145986,7 @@
         "https://api.runpod.io/graphql"
       ],
       "url": "https://api.gpuindexes.com/api/offers",
-      "sha256": "sha256:c9efe791973079ab306660270af3b8e2c8ff6e1c9a9c2ff3039bb60498c1d8cb sha256:ab60aca73ce47adf2f9d38404bb41cb9fb678919c3b4f5e8e2bee5dbc4bf96ec sha256:bdce7b4dd27bf7bce6f6aa4e12903ce0783021f49f3de149b648de43b31811d4",
+      "sha256": "sha256:28c9236bf6f10f3ab21975692abb90dce4576b6f283bdb6e66018df9b7886d47 sha256:eeaa3c2d57f646118f3428ad92cefddf186fb3b639676f5cb70e96e5a84df9f2 sha256:fcdb6a8ed1885be21a8fd3727667d6302f34b0e28b3e4488026d99d29adbff47",
       "label": "GPU 订单簿逐源观测",
       "definition": "gpuperhour/vast 为逐条报价 offers、runpod 为型号挂牌 types，单位语义不同故分序列展示不合并。时点观测，<10 有效日只画点不连线。"
     },
@@ -145971,7 +146004,7 @@
         "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart"
       ],
       "url": "https://openrouter.ai/api/frontend/v1/rankings/model-rankings-chart",
-      "sha256": "sha256:df10910f392b11444360b8d3cbfec1553040c1551ba4da7ee9777db6c890ba08",
+      "sha256": "sha256:895af64701965828d4292de8a310d6afaf5fa7eeaaf245c73b69ae9610c60967",
       "label": "OpenRouter 公开周榜（Top-5 派生）",
       "definition": "每周公开榜单里最新 Top-5 模型各自的用量占比走势。看的是排名与份额的稳定性：曲线频繁交叉=头部不稳。"
     },
@@ -145980,7 +146013,7 @@
         "https://openrouter.ai/api/v1/models"
       ],
       "url": "https://openrouter.ai/api/v1/models",
-      "sha256": "sha256:3a6179293a5513d659aab92b41195e9f48962c7666e26b9eb0e358bc625621cf",
+      "sha256": "sha256:93fea4d6ecb5de36a014cff2dda33d57b374cb517198faa539519a9bef40330c",
       "label": "OpenRouter 模型牌价调价点（change-point 账本）",
       "definition": "头部模型牌价近 4 周被修改的次数（来自我们记录的调价点账本）。高频调价=定价试探/竞争响应，是'价格战'的直接痕迹。"
     },

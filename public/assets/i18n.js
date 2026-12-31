@@ -345,6 +345,7 @@
     '数据覆盖与盲区': 'Coverage & Blind Spots',
     '复制本页引用': 'Copy Citation',
     '开放接口与订阅 ▾': 'Open API & Feeds ▾',
+    '公开 MCP 接口 (/api/mcp)': 'Public MCP Server (/api/mcp)',
     'RSS 订阅 (feed.xml)': 'RSS Feed (feed.xml)',
     'AI 契约 (llms.txt)': 'AI Contract (llms.txt)',
     '数据覆盖、已知盲区与采集健康': 'Data Coverage, Known Blind Spots & Collector Health',

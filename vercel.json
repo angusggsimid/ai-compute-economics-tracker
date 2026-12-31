@@ -6,6 +6,11 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/mcp.js": {
+      "includeFiles": "public/{llms.txt,data/*.json}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

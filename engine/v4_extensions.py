@@ -31,7 +31,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE_URL = "https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool"
+SITE_URL = "https://trackerv2-git-main-angusggsimids-projects.vercel.app"
 
 
 def _parse_day(val: Any) -> date | None:
@@ -1293,6 +1293,13 @@ def render_llms_txt(
         f"- {site_url}/data/transitions.json — Audited historical four-clock and credit-regime state transitions (calendar-boundary jitter filtered).",
         f"- {site_url}/data/sandbox.json — Cross-line normalized comparison series + 4 deterministic Cycle Fracture Cards (F1–F4).",
         f"- {site_url}/feed.xml — Static RSS 2.0 feed (event-driven state transitions + weekly Monday digest).",
+        "",
+        "## Public Read-Only MCP Server (Streamable HTTP · Zero Auth)",
+        f"- Endpoint: {site_url}/api/mcp (GET for discovery JSON, POST for MCP JSON-RPC 2.0)",
+        "- Tools (8 read-only): get_macro_summary, get_gpu_pricing_and_basis, get_gpu_availability, get_hyperscaler_capex_and_credit, get_supply_chain_and_memory, get_token_economics_and_margins, get_cycle_diagnostics_and_scorecard, get_data_coverage_and_health.",
+        "- Resources (5): ai-compute://llms.txt, ai-compute://data/manifest.json, ai-compute://data/summary.json, ai-compute://data/coverage.json, ai-compute://data/transitions.json.",
+        f"- Claude Code CLI: `claude mcp add --transport http ai-compute-monitor {site_url}/api/mcp`",
+        f'- Generic MCP client JSON: `{{"mcpServers":{{"ai-compute-monitor":{{"type":"http","url":"{site_url}/api/mcp"}}}}}}`',
         "",
         "## Mandatory Semantic Guardrails for LLMs (DO NOT VIOLATE)",
         "1. NEVER sum off-balance-sheet lease/purchase commitments across Big-4 hyperscalers (B5); accounting definitions differ per issuer.",
