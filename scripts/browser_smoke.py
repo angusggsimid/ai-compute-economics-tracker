@@ -736,12 +736,14 @@ def run_smoke(custom_url: str | None = None) -> int:
             record("layer_3_fracture_sandbox_link", _visible_chart_has_svg(page, "#sandbox-chart"))
 
             # M2 Coverage & Provenance Slide-Over Drawer
-            page.click("footer [data-open-coverage]")
+            page.click("footer [data-open-coverage='indicators']")
             record("coverage_drawer_opens", page.locator("#coverage-drawer").is_visible() and page.locator("#coverage-drawer-body .cov-item").count() >= 10)
             page.click("#coverage-drawer-tabs button[data-cov-tab='collectors']")
             record("coverage_drawer_collectors_tab", page.locator("#coverage-drawer-body tbody tr").count() >= 14)
             page.click("#coverage-drawer-tabs button[data-cov-tab='rejected']")
             record("coverage_drawer_rejected_tab", page.locator("#coverage-drawer-body .cov-item").count() >= 4)
+            page.click("#coverage-drawer-tabs button[data-cov-tab='mcp']")
+            record("coverage_drawer_mcp_tab", page.locator("#coverage-drawer-body .mcp-panel").is_visible())
             page.click("#coverage-close-btn")
             record("coverage_drawer_closes", not page.locator("#coverage-drawer").is_visible())
 
@@ -928,8 +930,8 @@ def run_smoke(custom_url: str | None = None) -> int:
                 f"tiles={s4_tiles}",
             )
 
-            # Coverage Drawer v5 counts: 24 indicators, Manual 0, 11 rejected, 19 collectors, strictly 3 tabs
-            page.click("footer [data-open-coverage]")
+            # Coverage Drawer v5 counts: 24 indicators, Manual 0, 11 rejected, 19 collectors, 4 tabs (incl. MCP)
+            page.click("footer [data-open-coverage='indicators']")
             cov_tab_cnt = page.locator("#coverage-drawer-tabs button").count()
             cov_kpi_txt = page.locator("#coverage-kpi-strip").inner_text()
             cov_ind_cnt = page.locator("#coverage-drawer-body .cov-item").count()
@@ -941,8 +943,8 @@ def run_smoke(custom_url: str | None = None) -> int:
             page.click("#coverage-drawer-tabs button[data-cov-tab='indicators']")
             page.click("#coverage-close-btn")
             record(
-                "v5_coverage_drawer_24_manual0_rej11_19col_3tabs",
-                cov_tab_cnt == 3
+                "v5_coverage_drawer_24_manual0_rej11_19col_4tabs",
+                cov_tab_cnt == 4
                 and cov_ind_cnt == 24
                 and cov_col_cnt == 19
                 and cov_rej_cnt == 11
@@ -951,6 +953,50 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and ("人工核验 0" in cov_kpi_txt or "Manual 0" in cov_kpi_txt)
                 and "11" in cov_kpi_txt,
                 f"tabs={cov_tab_cnt} ind={cov_ind_cnt} col={cov_col_cnt} rej={cov_rej_cnt} kpi={cov_kpi_txt}",
+            )
+
+            # MCP AI Access Drawer Tab (ZH): footer direct trigger, 13 tools + 4 prompts + 0 overflow
+            page.click("footer [data-open-coverage='mcp']")
+            mcp_zh = page.evaluate(
+                """() => {
+                    const drawer = document.getElementById('coverage-drawer');
+                    const body = document.getElementById('coverage-drawer-body');
+                    const txt = body ? (body.innerText || '') : '';
+                    const tools = [
+                        'get_macro_summary', 'get_gpu_pricing_and_basis', 'get_gpu_availability',
+                        'get_hyperscaler_capex_and_credit', 'get_supply_chain_and_memory',
+                        'get_token_economics_and_margins', 'get_cycle_diagnostics_and_scorecard',
+                        'get_data_coverage_and_health', 'run_seesaw_stress_test',
+                        'audit_external_claim', 'get_provider_and_gpu_quotes',
+                        'compare_time_series', 'get_regime_diff_and_changelog',
+                    ];
+                    const prompts = [
+                        'weekly_buy_side_briefing', 'fact_check_sell_side_report',
+                        'gpu_unit_economics_deep_dive', 'earnings_season_redline_check',
+                    ];
+                    const missingTools = tools.filter(t => !txt.includes(t));
+                    const missingPrompts = prompts.filter(p => !txt.includes(p));
+                    const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
+                    return {
+                        visible: Boolean(drawer && !drawer.hidden),
+                        activeTab: document.querySelector('#coverage-drawer-tabs button.active')?.getAttribute('data-cov-tab'),
+                        missingTools,
+                        missingPrompts,
+                        hasEndpoint: txt.includes('/api/mcp'),
+                        overflow,
+                    };
+                }"""
+            )
+            page.click("#coverage-close-btn")
+            record(
+                "v5_mcp_drawer_zh_13tools_4prompts_no_overflow",
+                mcp_zh["visible"]
+                and mcp_zh["activeTab"] == "mcp"
+                and len(mcp_zh["missingTools"]) == 0
+                and len(mcp_zh["missingPrompts"]) == 0
+                and mcp_zh["hasEndpoint"]
+                and (not mcp_zh["overflow"]),
+                json.dumps(mcp_zh, ensure_ascii=False),
             )
 
             page.click("#window-presets button[data-days='90']")
@@ -1107,7 +1153,7 @@ def run_smoke(custom_url: str | None = None) -> int:
             )
             dpage.goto(en_full_url, wait_until="networkidle", timeout=30000)
             dpage.wait_for_selector("#chart-b4-da-cliff svg", timeout=15000)
-            dpage.click("footer [data-open-coverage]")
+            dpage.click("footer [data-open-coverage='indicators']")
             en_full_check_1 = dpage.evaluate(
                 """() => {
                     const topbarH = document.querySelector('.topbar')?.getBoundingClientRect().height || 999;
@@ -1139,6 +1185,49 @@ def run_smoke(custom_url: str | None = None) -> int:
                 and "Manual 0" in en_full_check_1["covKpi"]
                 and len(en_full_leaks) == 0,
                 json.dumps({"topbarH": en_full_check_1["topbarH"], "leaks": en_full_leaks, "covKpi": en_full_check_1["covKpi"]}, ensure_ascii=False),
+            )
+
+            # MCP AI Access Drawer Tab (EN): zero CJK leaks, 13 tools + 4 prompts visible, 0 overflow
+            dpage.click("footer [data-open-coverage='mcp']")
+            mcp_en = dpage.evaluate(
+                """() => {
+                    const drawer = document.getElementById('coverage-drawer');
+                    const txt = drawer ? (drawer.innerText || '') : '';
+                    const cjkMatches = txt.match(/[^\\n]*[\\u4e00-\\u9fff][^\\n]*/g) || [];
+                    const tools = [
+                        'get_macro_summary', 'get_gpu_pricing_and_basis', 'get_gpu_availability',
+                        'get_hyperscaler_capex_and_credit', 'get_supply_chain_and_memory',
+                        'get_token_economics_and_margins', 'get_cycle_diagnostics_and_scorecard',
+                        'get_data_coverage_and_health', 'run_seesaw_stress_test',
+                        'audit_external_claim', 'get_provider_and_gpu_quotes',
+                        'compare_time_series', 'get_regime_diff_and_changelog',
+                    ];
+                    const prompts = [
+                        'weekly_buy_side_briefing', 'fact_check_sell_side_report',
+                        'gpu_unit_economics_deep_dive', 'earnings_season_redline_check',
+                    ];
+                    return {
+                        visible: Boolean(drawer && !drawer.hidden),
+                        activeTab: document.querySelector('#coverage-drawer-tabs button.active')?.getAttribute('data-cov-tab'),
+                        cjkLeaks: cjkMatches.slice(0, 5),
+                        missingTools: tools.filter(t => !txt.includes(t)),
+                        missingPrompts: prompts.filter(p => !txt.includes(p)),
+                        hasEndpoint: txt.includes('/api/mcp'),
+                        overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
+                    };
+                }"""
+            )
+            dpage.click("#coverage-close-btn")
+            record(
+                "v5_mcp_drawer_en_zero_cjk_13tools_4prompts",
+                mcp_en["visible"]
+                and mcp_en["activeTab"] == "mcp"
+                and len(mcp_en["cjkLeaks"]) == 0
+                and len(mcp_en["missingTools"]) == 0
+                and len(mcp_en["missingPrompts"]) == 0
+                and mcp_en["hasEndpoint"]
+                and (not mcp_en["overflow"]),
+                json.dumps(mcp_en, ensure_ascii=False),
             )
 
             # Toggle back to Simplified Chinese via UI button

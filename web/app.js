@@ -5818,6 +5818,13 @@
         copyTextWithToast(buildCitationText(), '已复制含截止日期与口径边界的标准引用');
         return;
       }
+      const mcpCopyBtn = e.target.closest('[data-mcp-copy]');
+      if (mcpCopyBtn) {
+        const key = mcpCopyBtn.getAttribute('data-mcp-copy');
+        const payload = getMcpCopyPayload(key);
+        if (payload) copyTextWithToast(payload.text, payload.toast);
+        return;
+      }
     });
     const shareBtn = document.getElementById('share-view-btn');
     if (shareBtn) {
@@ -6198,8 +6205,335 @@
     } catch (_) {}
   }
 
+  const MCP_LIVE_ENDPOINT = 'https://trackerv2-git-main-angusggsimids-projects.vercel.app/api/mcp';
+
+  function getMcpCopyPayload(key) {
+    if (key === 'endpoint') {
+      return { text: MCP_LIVE_ENDPOINT, toast: '已复制 MCP 端点地址' };
+    }
+    if (key === 'claude-cli') {
+      return {
+        text: `claude mcp add --transport http ai-compute-monitor ${MCP_LIVE_ENDPOINT}`,
+        toast: '已复制 Claude Code 接入命令',
+      };
+    }
+    if (key === 'client-json') {
+      return {
+        text: JSON.stringify(
+          {
+            mcpServers: {
+              'ai-compute-monitor': {
+                type: 'http',
+                url: MCP_LIVE_ENDPOINT,
+              },
+            },
+          },
+          null,
+          2
+        ),
+        toast: '已复制 MCP 客户端 JSON 配置',
+      };
+    }
+    return null;
+  }
+
+  function renderMcpDrawerBody(isEn, cov) {
+    const meta = (STORE && STORE.summary && STORE.summary.meta) || {};
+    const asOf = meta.maxDate || meta.landscapeAsOf || 'latest';
+    const cliSnippet = `claude mcp add --transport http ai-compute-monitor ${MCP_LIVE_ENDPOINT}`;
+    const jsonSnippet = JSON.stringify(
+      {
+        mcpServers: {
+          'ai-compute-monitor': {
+            type: 'http',
+            url: MCP_LIVE_ENDPOINT,
+          },
+        },
+      },
+      null,
+      2
+    );
+
+    const toolGroups = [
+      {
+        label: isEn ? 'MACRO & CYCLE (3)' : '宏观结论与周期诊断 (3)',
+        items: [
+          {
+            name: 'get_macro_summary',
+            zh: '30 秒宏观总判断、双期限罗盘（0–2Q 执行 vs 3–8Q 资本约束）、四时钟、7 日异动与事件锚点。',
+            en: 'Live 30-second macro verdict, Dual-Horizon Compass (0-2Q vs 3-8Q), four cycle clocks, 7D What Changed, and event anchors.',
+          },
+          {
+            name: 'get_cycle_diagnostics_and_scorecard',
+            zh: 'F1–F4 跨层撕裂卡片、S1 五对稀缺税转移矩阵、S4 季报证伪计分板 (Q1–Q8) 与近期状态跃迁。',
+            en: 'F1-F4 Cycle Fracture Cards, S1 5-pair Scarcity Transfer Matrix, S4 Q1-Q8 Earnings Scorecard, and audited state transitions.',
+          },
+          {
+            name: 'get_data_coverage_and_health',
+            zh: '24 项指标覆盖与已知盲区、19 个自动化采集器健康状态、已拒源清单与 9 条硬性口径护栏。',
+            en: '24-indicator coverage & blind spots, 19 collector health statuses, rejected sources log, and 9 mandatory semantic guardrails.',
+          },
+        ],
+      },
+      {
+        label: isEn ? 'LINE A · UPSTREAM PHYSICAL SUPPLY (1)' : '主线 A · 上游物理供给与存储 (1)',
+        items: [
+          {
+            name: 'get_supply_chain_and_memory',
+            zh: 'A1 台系 15 股 4 环节月营收、A2/A5 芯片出货与供电错配、A3 电网审批、A4 SEC 库存/设备订单、A6 多区域存储价。',
+            en: 'A1 Taiwan 15-stock 4-link monthly sales, A2/A5 silicon-vs-power mismatch, A3 EIA grid permitting, A4 SEC DIO/WFE, and A6 global memory spot/contract desk.',
+          },
+        ],
+      },
+      {
+        label: isEn ? 'LINE B · COMPUTE PRICING, CAPEX & CREDIT (3)' : '主线 B · 算力定价、巨头开支与信用 (3)',
+        items: [
+          {
+            name: 'get_gpu_pricing_and_basis',
+            zh: 'B1 标杆 5 卡（H100/H200/B200/B300/A100）挂牌与竞价中位、36 个月回本、B2 Ornn 实成交基差与 1 年期合约。',
+            en: 'B1 5-GPU Tier-1 on-demand/spot medians & 36M payback, B2 Ornn real-deal vs public-list basis, 1Y term structure, and vintage cannibalization.',
+          },
+          {
+            name: 'get_gpu_availability',
+            zh: 'B3 双源交叉有卡率、GrabGPU 挂牌-在库缺货溢价率，以及 GPUPerHour 挂单深度。',
+            en: 'B3 dual-source in-stock availability rates, GrabGPU listed-vs-in-stock scarcity gap, and GPUPerHour orderbook depth.',
+          },
+          {
+            name: 'get_hyperscaler_capex_and_credit',
+            zh: 'B4/B5 四大/五大云厂 CAPEX 与扣租赁 FCF、分家隐性租赁、8 季折旧悬崖，及 B6 信用利差与高杠杆算力云债务。',
+            en: 'B4/B5 Big-4/Big-5 CAPEX & ex-lease FCF, non-summable lease exposure, 8Q D&A cliff, plus B6 FRED OAS credit spreads & isolated Neocloud debt.',
+          },
+        ],
+      },
+      {
+        label: isEn ? 'LINE C · TOKEN ECONOMICS & APP MARGIN (1)' : '主线 C · Token 经济与推理盈利 (1)',
+        items: [
+          {
+            name: 'get_token_economics_and_margins',
+            zh: 'C1 算力 vs Token 90D 剪刀差、C2 自建/租卡推理毛利矩阵、C3 52 周消费走廊与降价拆解、C4a/C4b/C4c 台账。',
+            en: 'C1 compute-vs-token 90D scissors, C2 owned vs rented inference margins, C3 spend corridor & deflation waterfall, C4a revisions, C4b App ROI & C4c SDK proxies.',
+          },
+        ],
+      },
+      {
+        label: isEn ? 'ANALYTICAL & SIMULATOR TOOLS (5)' : '分析引擎、证伪与交互推演 (5)',
+        items: [
+          {
+            name: 'run_seesaw_stress_test',
+            zh: 'Scene 05 算力-应用跷跷板确定性推演（匹配 C2/B1 精确口径）：36 月回本线、加权租卡毛利、闭式保本租金上限与分模型损益。',
+            en: 'Deterministic Scene 05 Compute-vs-App Seesaw simulator (canonical C2/B1 math): 36M payback redline, weighted rental GM, closed-form breakeven rent, and per-model P&L.',
+          },
+          {
+            name: 'audit_external_claim',
+            zh: '零幻觉买方核查器：将卖方研报/媒体论断确定性映射至全站实测指标，返回支持/反证信号、盲区与适用护栏。',
+            en: 'Deterministic skeptical buy-side fact-checker: maps any sell-side or media claim to live quantitative supporting/contradicting signals, blind spots, and guardrails.',
+          },
+          {
+            name: 'get_provider_and_gpu_quotes',
+            zh: '按卡型、云商层级（Tier-1/2/云巨头/市集）、按需/竞价与在库状态检索细粒度 SKU 报价与云商汇总。',
+            en: 'Granular provider/SKU GPU quote lookup across prices.json, price-index.json & providers.json with tier, billing mode, in-stock filter, and provider stats.',
+          },
+          {
+            name: 'compare_time_series',
+            zh: '跨主线对齐时序提取（内置剪刀差/供给-租金/5卡代际预设或自定义序列），支持起点=100 归化、区间涨跌与下采样。',
+            en: 'Compact aligned cross-line time series & period deltas (built-in presets or custom series_ids) with optional base-100 rebasing and clean downsampling.',
+          },
+          {
+            name: 'get_regime_diff_and_changelog',
+            zh: '实时「最近变了什么」审计轨迹：聚合四时钟/信用体制跃迁、周度算力指数变更日志与 7 日核心异动。',
+            en: 'Live "What Changed" audit trail across thesis/credit transitions, weekly GPU price-index changelog, and 7D summary diffs.',
+          },
+        ],
+      },
+    ];
+
+    const prompts = [
+      {
+        name: 'weekly_buy_side_briefing',
+        args: 'lang (zh|en)',
+        zh: '基于全站实时数据生成机构买方周度 AI 算力周期投委会简报。',
+        en: 'Generate an institutional buy-side weekly AI Compute Economics IC briefing grounded strictly in live data.',
+      },
+      {
+        name: 'fact_check_sell_side_report',
+        args: 'claim, source_name, lang',
+        zh: '用实测多维数据对卖方研报、媒体或行业通讯论断执行审慎证伪核查。',
+        en: 'Skeptically fact-check a sell-side, media, or newsletter claim against live monitor quantitative evidence.',
+      },
+      {
+        name: 'gpu_unit_economics_deep_dive',
+        args: 'gpu, target_rent_usd_hr',
+        zh: '运行单卡代际单位经济与跷跷板深拆（回本红线、保本租金、自建 vs 租卡毛利、云商报价）。',
+        en: 'Run a full GPU vintage unit-economics & cloud-vs-app seesaw deep dive (payback redline, breakeven rent, margins, quotes).',
+      },
+      {
+        name: 'earnings_season_redline_check',
+        args: 'company, lang',
+        zh: '对照 Q1–Q8 季报证伪计分板、云厂扣租赁 FCF、折旧悬崖与算力云信用红线核验财报。',
+        en: 'Audit upcoming or reported earnings against the Q1-Q8 falsification scorecard, Big-4/Big-5 FCF, D&A cliff, and credit redlines.',
+      },
+    ];
+
+    const resources = [
+      { uri: 'ai-compute://llms.txt', zh: '实时日期化的 AI Agent 契约与 9 条口径护栏', en: 'Live-dated AI agent contract & 9 semantic guardrails' },
+      { uri: 'ai-compute://feed.xml', zh: 'RSS 2.0 周期跃迁与周一简报订阅源', en: 'RSS 2.0 state transitions & weekly Monday digest' },
+      { uri: 'ai-compute://data/manifest.json', zh: 'Schema 元数据、数据截止日与字段可用性声明', en: 'Schema metadata, data_as_of cutoff & field availability' },
+      { uri: 'ai-compute://data/summary.json', zh: '30 秒宏观总判断、双期限罗盘与四时钟', en: '30-second macro verdict, Dual-Horizon Compass & clocks' },
+      { uri: 'ai-compute://data/coverage.json', zh: '24 项指标覆盖、盲区、19 采集器健康与已拒源', en: '24 indicators, blind spots, 19 collectors & rejected sources' },
+      { uri: 'ai-compute://data/transitions.json', zh: '经日历抖动过滤的四时钟与信用体制跃迁台账', en: 'Audited four-clock & credit-regime state transitions' },
+      { uri: 'ai-compute://data/sandbox.json', zh: '跨主线归化时序、F1–F4 撕裂卡与 S1/S4 矩阵', en: 'Cross-line normalized series, F1-F4 fractures & S1/S4' },
+      { uri: 'ai-compute://data/providers.json', zh: '算力云商层级分类与报价覆盖元信息', en: 'Cloud provider tier taxonomy & quote coverage metadata' },
+      {
+        uri: 'ai-compute://data/price-index/{gpu}.json',
+        tag: isEn ? 'URI Template' : 'URI 模板',
+        zh: '按卡型提取链式周度与固定样本月度价格指数（支持 h100 / h200 / b200 / b300 / a100 / gh200 / l40s / mi300x / rtx-4090 / rtx-5090 / rtx-pro-6000）。',
+        en: 'Chain-linked weekly & fixed-panel monthly GPU supply price index by slug (h100, h200, b200, b300, a100, gh200, l40s, mi300x, rtx-4090, rtx-5090, rtx-pro-6000).',
+      },
+    ];
+
+    const guardrails = isEn ? [
+      'NEVER sum off-balance-sheet lease/purchase commitments across Big-4 hyperscalers (B5); accounting definitions differ per issuer.',
+      'NEVER mix single-quarter FCF/CAPEX ratios (B4b chart) with TTM 4-quarter rolling totals (B5 scorecard / top chips).',
+      'NEVER sum listed Neocloud debt/CAPEX (B6: CRWV/IREN/APLD/CORZ) with Big-4 Hyperscalers (B4/B5); they sit on different balance sheets.',
+      'NEVER equate C4c developer SDK downloads (npm/PyPI) or OpenRouter token volume with paid USD application revenue or GAAP ARR.',
+      'NEVER splice the frozen 2023-2026 historical GPU anchor (2023-01..2026-06) into the live self-collected daily neocloud index (2026-07+) as one continuous methodology.',
+      'NEVER extrapolate A5 101-frontier-campus power ratios to total grid/colocation power supply.',
+      'NEVER treat 3Y/4Y Big-5 economic D&A cliff sensitivity curves as retrospective US GAAP restatements (ASC 250-10-45-17 is strictly prospective).',
+      'NEVER equate FP4/FP8 frontier MoE inference stranding on H100/H200 with zero residual value in training/fine-tuning workloads.',
+      'NEVER present the M1 parametric caching bridge (proxy) as observed historical OpenRouter cache hit rates, and NEVER sum MW/GW across sumForbidden tables.',
+    ] : [
+      '严禁跨四大云厂直接加总表外租赁与采购承诺（B5）：各家会计口径与披露边界不同。',
+      '严禁混拼单季口径（B4b 折线图）与近 4 季滚动 TTM 口径（B5 计分板与顶部汇总）。',
+      '严禁将上市高杠杆算力云债务/开支（B6：CRWV/IREN/APLD/CORZ）与四大云厂（B4/B5）合并加总。',
+      '严禁将 C4c 开发者 SDK 下载量（npm/PyPI）或 OpenRouter Token 流量等同于付费美元应用收入或 GAAP ARR。',
+      '严禁将冻结的 2023–2026 历史 GPU 锚（2023-01..2026-06）与 2026-07 起自采日频指数无缝拼接为同一口径。',
+      '严禁将 A5 101 座前沿园区耗电比外推为全社会电网或全部托管机房的供电供给。',
+      '严禁将 3Y/4Y 五大云厂经济折旧悬崖曲线解读为美国会计准则追溯重述（ASC 250-10-45-17 严格前瞻适用）。',
+      '严禁将 H100/H200 在 FP4/FP8 前沿 MoE 推理上的搁浅等同于其在训练与微调场景残值为零。',
+      '严禁将 M1 参量缓存折价桥（代理）包装为观测历史缓存命中率，严禁对标注 sumForbidden 的 MW/GW 跨行加总。',
+    ];
+
+    const colSum = (cov && cov.summary) || {};
+    return `
+      <div class="mcp-panel">
+        <div class="mcp-intro-box">
+          <h3 class="mcp-intro-title">${isEn ? 'Public Read-Only MCP Server (Streamable HTTP · Zero Auth)' : '公开只读 MCP 服务（Streamable HTTP · 零鉴权）'}</h3>
+          <p class="mcp-intro-desc">${isEn
+            ? 'Connect Claude Code, Cursor, Claude Desktop, or Antigravity directly to live automated monitor datasets. Every tool call returns compact JSON (<70 KB) with a uniform _meta provenance & guardrail envelope.'
+            : '支持 Claude Code、Cursor、Claude Desktop 与 Antigravity 一键直连本监测器实测数据。每次工具调用均返回紧凑 JSON（<70 KB）并附统一 _meta 溯源与口径护栏信封。'}</p>
+          <div class="mcp-meta-row">
+            <span class="chip accent">v2.0.0</span>
+            <span class="chip up">${isEn ? 'Zero Auth · Read-Only' : '零鉴权 · 纯只读'}</span>
+            <span class="chip">${isEn ? '13 Tools' : '13 个工具'}</span>
+            <span class="chip">${isEn ? '4 Prompts' : '4 个内置提示'}</span>
+            <span class="chip">${isEn ? '8 Resources + 1 Template' : '8 个资源 + 1 模板'}</span>
+            <span class="chip">${isEn ? `Data As Of ${esc(asOf)}` : `数据截至 ${esc(asOf)}`}</span>
+            ${colSum.totalCollectors ? `<span class="chip">${isEn ? `${colSum.healthyCollectors || 0}/${colSum.totalCollectors} Collectors` : `${colSum.healthyCollectors || 0}/${colSum.totalCollectors} 采集器就绪`}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="mcp-block">
+          <div class="mcp-block-head">
+            <h4 class="mcp-block-title">${isEn ? 'Live Endpoint' : '实时接入端点'}</h4>
+            <span class="mcp-block-meta">${isEn ? 'GET Discovery · POST JSON-RPC 2.0' : 'GET 自发现 · POST JSON-RPC 2.0'}</span>
+          </div>
+          <div class="mcp-endpoint-box">
+            <code class="mcp-endpoint-url">${esc(MCP_LIVE_ENDPOINT)}</code>
+            <div class="mcp-endpoint-actions">
+              <button type="button" class="btn-outline mcp-copy-btn" data-mcp-copy="endpoint">${isEn ? 'Copy URL' : '复制地址'}</button>
+              <a class="btn-outline mcp-copy-btn" href="${esc(MCP_LIVE_ENDPOINT)}" target="_blank" rel="noopener">${isEn ? 'Inspect ↗' : '查看 ↗'}</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="mcp-block">
+          <div class="mcp-block-head">
+            <h4 class="mcp-block-title">${isEn ? 'Quick Client Setup' : '一键客户端配置'}</h4>
+            <span class="mcp-block-meta">${isEn ? 'Copy & paste · No API key' : '复制即用 · 无需密钥'}</span>
+          </div>
+          <div class="mcp-snippet-stack">
+            <div class="mcp-snippet-card">
+              <div class="mcp-snippet-head">
+                <span class="mcp-snippet-label">Claude Code CLI</span>
+                <button type="button" class="btn-outline mcp-copy-btn" data-mcp-copy="claude-cli">${isEn ? 'Copy CLI' : '复制命令'}</button>
+              </div>
+              <pre class="mcp-code-pre">${esc(cliSnippet)}</pre>
+            </div>
+            <div class="mcp-snippet-card">
+              <div class="mcp-snippet-head">
+                <span class="mcp-snippet-label">${isEn ? 'Cursor / Claude Desktop / Antigravity JSON' : 'Cursor / Claude Desktop / Antigravity JSON 配置'}</span>
+                <button type="button" class="btn-outline mcp-copy-btn" data-mcp-copy="client-json">${isEn ? 'Copy JSON' : '复制 JSON'}</button>
+              </div>
+              <pre class="mcp-code-pre">${esc(jsonSnippet)}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="mcp-block">
+          <div class="mcp-block-head">
+            <h4 class="mcp-block-title">${isEn ? '13 Read-Only Tools' : '13 个只读查询与分析工具'}</h4>
+            <span class="mcp-block-meta">${isEn ? 'Uniform _meta provenance envelope' : '统一 _meta 溯源信封'}</span>
+          </div>
+          ${toolGroups.map(grp => `
+            <div class="mcp-group">
+              <div class="mcp-group-label">${esc(grp.label)}</div>
+              <div class="mcp-item-list">
+                ${grp.items.map(item => `
+                  <div class="mcp-item-row">
+                    <span class="mcp-item-name">${esc(item.name)}</span>
+                    <span class="mcp-item-desc">${esc(isEn ? item.en : item.zh)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="mcp-block">
+          <div class="mcp-block-head">
+            <h4 class="mcp-block-title">${isEn ? '4 Built-in Research Prompts' : '4 个内置买方研究提示词 (Prompts)'}</h4>
+            <span class="mcp-block-meta">prompts/list · prompts/get</span>
+          </div>
+          <div class="mcp-item-list">
+            ${prompts.map(p => `
+              <div class="mcp-item-row">
+                <span class="mcp-item-name">${esc(p.name)}<span class="mcp-item-args">${esc(p.args)}</span></span>
+                <span class="mcp-item-desc">${esc(isEn ? p.en : p.zh)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="mcp-block">
+          <div class="mcp-block-head">
+            <h4 class="mcp-block-title">${isEn ? '8 Resources + 1 URI Template' : '8 个静态资源 + 1 个 URI 模板'}</h4>
+            <span class="mcp-block-meta">resources/list · templates/list</span>
+          </div>
+          <div class="mcp-item-list">
+            ${resources.map(r => `
+              <div class="mcp-item-row mcp-res-row">
+                <span class="mcp-item-name">${esc(r.uri)}${r.tag ? `<span class="mcp-item-args">${esc(r.tag)}</span>` : ''}</span>
+                <span class="mcp-item-desc">${esc(isEn ? r.en : r.zh)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="mcp-guardrail-box">
+          <div class="mcp-guardrail-title">${isEn ? 'Zero-Auth Read-Only Boundary & 9 Mandatory Semantic Guardrails' : '零鉴权只读边界与 9 条强制口径护栏'}</div>
+          <p class="mcp-guardrail-sub">${isEn
+            ? 'Strictly read-only (no write mutations, no user secrets, 32 KB request cap, max 10 JSON-RPC batch items). All LLM consumers must enforce these 9 non-negotiable accounting & methodology boundaries:'
+            : '严格只读公开服务（无写操作、无用户凭证、单次请求上限 32 KB、批处理上限 10 条）。所有接入的 AI Agent 必须严守以下 9 条不可违背的会计与口径边界：'}</p>
+          <ol class="mcp-guardrail-list">
+            ${guardrails.map(g => `<li>${esc(g)}</li>`).join('')}
+          </ol>
+        </div>
+      </div>
+    `;
+  }
+
   function openCoverageDrawer(tab) {
-    if (tab && ['indicators', 'collectors', 'rejected'].includes(tab)) {
+    if (tab && ['indicators', 'collectors', 'rejected', 'mcp'].includes(tab)) {
       STATE.coverageTab = tab;
     }
     const drawer = document.getElementById('coverage-drawer');
@@ -6306,6 +6640,8 @@
           </table>
         </div>
       `;
+    } else if (STATE.coverageTab === 'mcp') {
+      bodyEl.innerHTML = renderMcpDrawerBody(isEn, cov);
     } else {
       const rej = cov.rejectedSources || [];
       const meta = (STORE && STORE.summary && STORE.summary.meta) || {};
