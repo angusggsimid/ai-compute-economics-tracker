@@ -510,20 +510,26 @@
         ? `需求近4周再增 ${fmtSigned(c3Vol4w, 0)}`
         : '上游满载零积压';
       const powerCashPart = (singleQMismatch != null && singleQMismatch < 1.35 && big4NegCount >= 3)
-        ? `电力错配收窄至 ${singleQMismatch.toFixed(2)} 倍，但四大云厂已有 ${big4NegCount} 家单季现金流转负`
+        ? `电力错配收窄至 ${singleQMismatch.toFixed(2)} 倍，但四大云厂 ${big4NegCount} 家单季现金流转负`
         : '电力排产偏紧且巨头现金流逼近红线';
-      const blackwellProfitable = (c2B200Rent != null && c2B200Rent > 0) || (c2B300Rent != null && c2B300Rent > 0);
-      const scissorsClause = c1Sciss != null ? `美系闭源 90 天剪刀差仍处 ${Number(c1Sciss).toFixed(2)}×` : '美系闭源 Token 仍在压缩';
-      const appTail = blackwellProfitable
-        ? `开源 Blackwell 租卡推理已率先翻正，但${scissorsClause}，全面价值迁移尚待确认`
-        : `但${scissorsClause}，利润大头仍滞留硬件与自持云厂`;
+      const b200WtPositive = c2B200Rent != null && c2B200Rent >= 0;
+      const b300WtPositive = c2B300Rent != null && c2B300Rent >= 0;
+      const famTag = (ctx && ctx.b200Fam && ctx.b200Fam.familyCount)
+        ? `（仅 ${ctx.b200Fam.profitableFamilyCount}/${ctx.b200Fam.familyCount} 家族盈利）`
+        : '';
+      const scissorsClause = c1Sciss != null ? `美系闭源剪刀差 ${Number(c1Sciss).toFixed(2)}×` : '美系闭源仍在压缩';
+      const appTail = b200WtPositive
+        ? `B200 流量加权租卡毛利已翻正至 ${fmtSigned(c2B200Rent, 1)}，但${scissorsClause}，全面迁移尚待确认`
+        : (b300WtPositive
+          ? `主力 B200 流量加权租卡毛利仍在 ${c2B200Rent != null ? fmtSigned(c2B200Rent, 1) : '—'}${famTag}，仅新代 B300 翻正，利润大头仍偏基础设施`
+          : `主力租卡推理仍处负区间，${scissorsClause}，利润大头滞留硬件与自持云厂`);
       const pricingPart = (b200Ornn && b200Ornn.fromPeakPct != null && b200Ornn.fromPeakPct <= -8)
-        ? `实成交较挂牌贴水（H100 ${h100Shadow != null ? fmtSigned(h100Shadow, 0) : '—'}、B200 ${b200Shadow != null ? fmtSigned(b200Shadow, 0) : '—'}），B200 较${b200Ornn.peakDate.slice(5)}峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%；${appTail}`
-        : `推理量增价跌，${appTail}`;
+        ? `实成交全面贴水且 B200 较${b200Ornn.peakDate.slice(5)}峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%`
+        : '算力租金现边际松动';
       return {
         tone: 'watch',
         pill: '稀缺后半段 · 资金先紧 · 老卡先松',
-        headline: `${demandPart}，${powerCashPart}；${pricingPart}。`,
+        headline: `${demandPart}，${powerCashPart}。${pricingPart}；${appTail}。`,
       };
     }
     if (b === 'HEALTHY_TIGHT_EXPANSION') {
@@ -602,9 +608,12 @@
     const c1Sciss = c1_90.scissorsRatioLatest;
     const c1_6m = (lineC.c1Scissors && lineC.c1Scissors.windows && lineC.c1Scissors.windows['6M*']) || c1_90;
     const c2 = lineC.c2Profitability || {};
-    const c2B300Own = c2.medianB300OwnedGm60Pct;
-    const c2B300Rent = c2.medianB300RentalGm60Pct;
-    const c2B200Rent = c2.medianB200RentalGm60Pct;
+    const c2B300Own = c2.shareWeightedB300OwnedGm60Pct != null ? c2.shareWeightedB300OwnedGm60Pct : c2.medianB300OwnedGm60Pct;
+    const c2B300Rent = c2.shareWeightedB300RentalGm60Pct != null ? c2.shareWeightedB300RentalGm60Pct : c2.medianB300RentalGm60Pct;
+    const c2B200Rent = c2.shareWeightedB200RentalGm60Pct != null ? c2.shareWeightedB200RentalGm60Pct : c2.medianB200RentalGm60Pct;
+    const c2Fam = c2.familySummary || {};
+    const c2B200Fam = c2Fam.b200 || null;
+    const c2B300Fam = c2Fam.b300 || null;
     const c2Models = c2.models || [];
     const c2B300RentList = c2Models.filter(m => m.hardware && m.hardware.b300 && m.hardware.b300.rental && m.hardware.b300.rental.gm60Pct != null);
     const c2B300RentProf = c2B300RentList.filter(m => m.hardware.b300.rental.gm60Pct > 0).length;
@@ -629,6 +638,7 @@
       c3Vol4w: c3.volume4wVsPrior4wPct,
       c2B200Rent,
       c2B300Rent,
+      b200Fam: c2B200Fam,
       c1Sciss,
     });
 
@@ -675,8 +685,8 @@
         stats: [
           { k: 'OpenRouter 周用量', v: c3Latest.totalTokensT != null ? `${Number(c3Latest.totalTokensT).toFixed(1)}T (${fmtSigned(c3.volume4wVsPrior4wPct, 0)})` : '—', cls: 'pos' },
           { k: '90天美系Token/剪刀差', v: c1_90.us3GeoMeanDeltaPct != null ? `${fmtSigned(c1_90.us3GeoMeanDeltaPct, 1)}${c1Sciss != null ? ` (${Number(c1Sciss).toFixed(2)}×)` : ''}` : '—', cls: (c1_90.us3GeoMeanDeltaPct || 0) < -10 ? 'neg' : '' },
-          { k: '自建 B300 推理毛利', v: c2B300Own != null ? fmtSigned(c2B300Own, 1) : '—', cls: c2B300Own >= 50 ? 'pos' : 'warn' },
-          { k: '租卡盈利 (B300 / B200)', v: c2Matched ? `B300 ${c2B300RentProf}/${c2Matched} · B200 ${c2B200RentProf}/${c2B200RentList.length || c2Matched}` : '—', cls: (c2B300RentProf / (c2Matched || 1)) < 0.5 ? 'neg' : 'pos' },
+          { k: '自建 B300 加权毛利', v: c2B300Own != null ? fmtSigned(c2B300Own, 1) : '—', cls: c2B300Own >= 50 ? 'pos' : 'warn' },
+          { k: '租卡加权 (B200 / B300)', v: (c2B200Rent != null && c2B300Rent != null) ? `${fmtSigned(c2B200Rent, 1)} (${c2B200Fam ? `${c2B200Fam.profitableFamilyCount}/${c2B200Fam.familyCount}家族` : `${c2B200RentProf}/${c2B200RentList.length}`}) · ${fmtSigned(c2B300Rent, 1)}` : '—', cls: (c2B200Rent != null && c2B200Rent < 0) ? 'warn' : 'pos' },
         ],
         watch: `▲ 留意：量增价跌（90天调价 ${hikes90}涨/${cuts90}降，>$5占 ${gt5SpendPct != null ? Number(gt5SpendPct).toFixed(0) : '—'}% 消费）；应用层存在非公开盲区`,
         watchWarn: (c1_90.b200OcpiDeltaPct || 0) > 10,
@@ -3992,8 +4002,10 @@
           const isCur = String(v.hwKey || '').toLowerCase() === hwKey;
           const cls = v.status === 'CANNIBALIZER' ? 'up' : (v.status === 'SQUEEZED_TRANSITION' ? 'warn' : 'down');
           const lbl = isEn ? (v.statusLabelEn || v.status) : (v.statusLabelZh || v.status);
-          const ownGm = v.medianOwnedGm60Pct != null ? fmtSigned(v.medianOwnedGm60Pct, 1) : '—';
-          const rentGm = v.medianRentalGm60Pct != null ? fmtSigned(v.medianRentalGm60Pct, 1) : '—';
+          const ownRaw = v.shareWeightedOwnedGm60Pct != null ? v.shareWeightedOwnedGm60Pct : v.medianOwnedGm60Pct;
+          const rentRaw = v.shareWeightedRentalGm60Pct != null ? v.shareWeightedRentalGm60Pct : v.medianRentalGm60Pct;
+          const ownGm = ownRaw != null ? fmtSigned(ownRaw, 1) : '—';
+          const rentGm = rentRaw != null ? fmtSigned(rentRaw, 1) : '—';
           return `<button type="button" class="chip ${cls}${isCur ? ' active-vintage' : ''}" data-c2-vintage-hw="${esc(v.hwKey || '')}" title="${esc(lbl)}"><strong>${esc(v.gpu)}</strong> ${isEn ? 'Own' : '自建'} ${ownGm} / ${isEn ? 'Rent' : '租'} ${rentGm} · ${esc(lbl)}</button>`;
         }).join('');
         const hopperWarn = (hwKey === 'h200' || hwKey === 'h100')
@@ -4667,15 +4679,22 @@
           const spanTxt = r.baseDate && r.changeDate
             ? `${String(r.baseDate).slice(5)} → ${String(r.changeDate).slice(5)}`
             : (r.changeDate || '—');
+          const inTxt = (r.oldInput != null && r.newInput != null)
+            ? `${fmtPrice(r.oldInput)} → <strong>${fmtPrice(r.newInput)}</strong>`
+            : '—';
+          const outTxt = (r.oldOutput != null && r.newOutput != null)
+            ? `${fmtPrice(r.oldOutput)} → <strong>${fmtPrice(r.newOutput)}</strong>`
+            : '—';
           return `
           <tr>
-            <td style="white-space:normal;line-height:1.3"><strong>${esc(r.name || r.modelId)}</strong>${r.inTopActive ? ` <span class="badge trend">${isEn ? 'Top' : '热榜'}</span>` : ''}${typeTag}</td>
-            <td class="num">${prefixTag}${fmtPrice(oldP)} → <strong>${fmtPrice(newP)}</strong></td>
-            <td class="num ${signClass(pct)}"><strong>${fmtSigned(pct, 1)}</strong></td>
-            <td style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);white-space:nowrap">${esc(spanTxt)}</td>
+            <td style="white-space:normal;line-height:1.35"><strong>${esc(r.name || r.modelId)}</strong>${r.inTopActive ? ` <span class="badge trend">${isEn ? 'Top' : '热榜'}</span>` : ''}${typeTag}</td>
+            <td class="num">${inTxt}</td>
+            <td class="num">${outTxt}</td>
+            <td class="num ${signClass(pct)}">${prefixTag}<strong>${fmtSigned(pct, 1)}</strong></td>
+            <td class="num" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);white-space:nowrap">${esc(spanTxt)}</td>
           </tr>
         `;
-        }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:14px">${isEn ? 'No material >=3% 90D bare-model price changes.' : '近 90 天无 ≥3% 的裸模型净调价'}</td></tr>`;
+        }).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:14px">${isEn ? 'No material >=3% 90D bare-model price changes.' : '近 90 天无 ≥3% 的裸模型净调价'}</td></tr>`;
       }
     } else {
       const sel = document.getElementById('model-history-select');
@@ -5294,6 +5313,13 @@
     const isEn = isEnLang();
     const policy = isEn ? (stm.noMarketPricePolicyEn || stm.noMarketPricePolicy || '') : (stm.noMarketPricePolicy || '');
 
+    const fmtSpreadCell = raw => {
+      const s = String(raw || '—');
+      const parts = s.split(/\s*·\s*/).filter(Boolean);
+      if (parts.length <= 1) return `<div class="s1-spread-main">${esc(s)}</div>`;
+      return `<div class="s1-spread-main">${esc(parts[0])}</div><div class="s1-spread-sub">${esc(parts.slice(1).join(' · '))}</div>`;
+    };
+
     host.innerHTML = `
       <div class="card-head wrap-head">
         <div>
@@ -5305,16 +5331,23 @@
         </div>
       </div>
       <div class="table-wrap compact-table">
-        <table id="s1-scarcity-table">
+        <table id="s1-scarcity-table" class="s1-matrix-table">
+          <colgroup>
+            <col style="width:21%">
+            <col style="width:15%">
+            <col style="width:15%">
+            <col style="width:17%">
+            <col style="width:12%">
+            <col style="width:20%">
+          </colgroup>
           <thead>
             <tr>
               <th>${isEn ? 'Pair (Upstream → Downstream)' : '传导配对（上游卖水人 → 下游买单方）'}</th>
-              <th>${isEn ? 'Upstream Reading' : '上游读数'}</th>
-              <th>${isEn ? 'Downstream Reading' : '下游读数'}</th>
-              <th class="num">${isEn ? 'Spread' : '稀缺价差'}</th>
+              <th>${isEn ? 'Upstream' : '上游读数'}</th>
+              <th>${isEn ? 'Downstream' : '下游读数'}</th>
+              <th>${isEn ? 'Core Spread' : '核心稀缺价差'}</th>
               <th>${isEn ? 'Transfer Status' : '转移状态'}</th>
-              <th class="hide-sm">${isEn ? 'Tier' : '证据级'}</th>
-              <th class="hide-sm">${isEn ? 'Watch / Verify' : '拐点判据'}</th>
+              <th class="hide-sm">${isEn ? 'Inflection Watch' : '拐点判据与核查'}</th>
             </tr>
           </thead>
           <tbody>
@@ -5322,21 +5355,28 @@
               const upLbl = isEn ? (p.upstreamLabelEn || p.upstreamLabel) : (p.upstreamLabel || p.upstreamLabelEn);
               const dnLbl = isEn ? (p.downstreamLabelEn || p.downstreamLabel) : (p.downstreamLabel || p.downstreamLabelEn);
               const stLbl = isEn ? (p.statusLabelEn || p.statusLabel) : (p.statusLabel || p.statusLabelEn);
+              const upRd = isEn ? (p.upstreamReadingEn || p.upstreamReading || '—') : (p.upstreamReading || '—');
+              const dnRd = isEn ? (p.downstreamReadingEn || p.downstreamReading || '—') : (p.downstreamReading || '—');
+              const spRd = isEn ? (p.spreadReadingEn || p.spreadReading || '—') : (p.spreadReading || '—');
+              const watchTxt = isEn ? (p.watchForEn || p.watchFor || '') : (p.watchFor || '');
               const tone = p.tone || 'watch';
               return `
-                <tr>
-                  <td class="wrap-cell">
-                    <div><strong style="font-family:var(--font-mono)">${esc(p.id)}</strong> · <strong>${esc(upLbl)}</strong></div>
-                    <div style="font-size:11px;color:var(--ink-3)">→ ${esc(dnLbl)}</div>
+                <tr class="s1-row tone-${esc(tone)}">
+                  <td class="s1-pair-cell">
+                    <div class="s1-pair-head">
+                      <span class="s1-id-tag">${esc(p.id)}</span>
+                      ${evTierBadgeHtml(p.evidenceBadge, isEn)}
+                    </div>
+                    <div class="s1-pair-up">${esc(upLbl)}</div>
+                    <div class="s1-pair-dn">→ ${esc(dnLbl)}</div>
                   </td>
-                  <td style="font-family:var(--font-mono);font-size:11.5px">${esc(isEn ? (p.upstreamReadingEn || p.upstreamReading || '—') : (p.upstreamReading || '—'))}</td>
-                  <td style="font-family:var(--font-mono);font-size:11.5px">${esc(isEn ? (p.downstreamReadingEn || p.downstreamReading || '—') : (p.downstreamReading || '—'))}</td>
-                  <td class="num" style="font-family:var(--font-mono)"><strong>${esc(isEn ? (p.spreadReadingEn || p.spreadReading || '—') : (p.spreadReading || '—'))}</strong></td>
-                  <td><span class="stance-state-pill tone-${esc(tone)}" style="font-size:10.5px;padding:1.5px 7px">${esc(stLbl)}</span></td>
-                  <td class="hide-sm">${evTierBadgeHtml(p.evidenceBadge, isEn)}</td>
-                  <td class="hide-sm wrap-cell" style="font-size:11px;color:var(--ink-2)">
-                    <span>${esc(isEn ? (p.watchForEn || p.watchFor || '') : (p.watchFor || ''))}</span>
-                    ${p.targetAnchor ? ` <button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(p.targetAnchor)}">${isEn ? 'Inspect →' : '核查 →'}</button>` : ''}
+                  <td class="s1-metric-cell">${esc(upRd)}</td>
+                  <td class="s1-metric-cell">${esc(dnRd)}</td>
+                  <td class="s1-spread-cell">${fmtSpreadCell(spRd)}</td>
+                  <td class="s1-status-cell"><span class="stance-state-pill tone-${esc(tone)}">${esc(stLbl)}</span></td>
+                  <td class="hide-sm s1-watch-cell">
+                    <div class="s1-watch-txt">${esc(watchTxt)}</div>
+                    ${p.targetAnchor ? `<div class="s1-watch-foot"><button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(p.targetAnchor)}">${isEn ? 'Inspect →' : '直达核查 →'}</button></div>` : ''}
                   </td>
                 </tr>
               `;
@@ -5361,6 +5401,10 @@
     const steadyCount = counts.steady ?? counts.intact ?? 0;
     const pressureCount = counts.pressure ?? counts.watch ?? 0;
     const redlineCount = counts.redline ?? counts.falsified ?? 0;
+    const totalCount = items.length || 1;
+    const redPct = (redlineCount / totalCount) * 100;
+    const warnPct = (pressureCount / totalCount) * 100;
+    const okPct = Math.max(0, 100 - redPct - warnPct);
 
     const cleanStatusLabel = it => {
       if (isEn) {
@@ -5377,51 +5421,101 @@
       return rawZh.replace(/未证伪/g, '趋势稳健').replace(/触发证伪/g, '红线触发').replace(/证伪/g, '红线');
     };
 
+    const activeFilter = host.dataset.s4Filter || 'all';
+    const normTone = it => it.tone || (it.status === 'falsified' || it.status === 'redline' ? 'danger' : (it.status === 'intact' || it.status === 'steady' ? 'positive' : (it.status === 'watch' || it.status === 'pressure' ? 'watch' : 'neutral')));
+
     host.innerHTML = `
       <div class="card-head wrap-head">
         <div>
           <h3>${isEn ? 'Earnings Season Core Tracking & Current Judgment' : '财报季核心跟踪与当前判断'}</h3>
-          <p class="card-sub">${isEn ? `As of ${sc.asOfDate || 'latest'} · Deterministic threshold rules across CAPEX, FCF, cloud backlog, depreciation, silicon GM, power orders & credit.` : `截至 ${sc.asOfDate || '最新'} · 零主观确定性硬门槛，逐项跟踪资本周期核心指标的当前状态与转向观察点。`}</p>
+          <p class="card-sub">${isEn ? `As of ${sc.asOfDate || 'latest'} · Deterministic threshold ledger across CAPEX, FCF, cloud backlog, depreciation, silicon GM, power orders & credit.` : `截至 ${sc.asOfDate || '最新'} · 零主观确定性硬门槛台账，一目了然对照 8 项资本周期核心指标的当前状态、最新读数与转向观察点。`}</p>
         </div>
-        <div class="chips-row">
-          <span class="chip up">${isEn ? 'Steady Trend' : '趋势稳健'} <strong>${steadyCount}</strong></span>
-          <span class="chip warn">${isEn ? 'Margin Pressure' : '边际承压'} <strong>${pressureCount}</strong></span>
-          <span class="chip down">${isEn ? 'Red Line Triggered' : '红线触发'} <strong>${redlineCount}</strong></span>
-          ${counts.pending > 0 ? `<span class="chip">${isEn ? 'Pending' : '待激活'} <strong>${counts.pending}</strong></span>` : ''}
+        <div class="seg-group" id="s4-filter-tabs" role="group" aria-label="${isEn ? 'Filter scorecard by status' : '按状态筛选跟踪项'}">
+          <button type="button" data-s4-f="all" class="${activeFilter === 'all' ? 'active' : ''}">${isEn ? `All ${items.length}` : `全部 ${items.length}`}</button>
+          <button type="button" data-s4-f="danger" class="${activeFilter === 'danger' ? 'active' : ''}">${isEn ? `Redline ${redlineCount}` : `红线触发 ${redlineCount}`}</button>
+          <button type="button" data-s4-f="watch" class="${activeFilter === 'watch' ? 'active' : ''}">${isEn ? `Pressure ${pressureCount}` : `边际承压 ${pressureCount}`}</button>
+          <button type="button" data-s4-f="positive" class="${activeFilter === 'positive' ? 'active' : ''}">${isEn ? `Steady ${steadyCount}` : `趋势稳健 ${steadyCount}`}</button>
         </div>
       </div>
-      <div class="v5-scorecard-grid" id="s4-scorecard-grid">
-        ${items.map(it => {
-          const title = isEn ? (it.titleEn || it.title) : (it.title || it.titleEn);
-          const stLbl = cleanStatusLabel(it);
-          const reading = isEn ? (it.readingEn || it.reading) : (it.reading || it.readingEn);
-          const curRead = isEn
-            ? (it.verdictEn || it.ruleIntactEn || it.verdict || it.ruleIntact || '—')
-            : (it.verdict || it.ruleIntact || '—');
-          const flipWatch = isEn
-            ? (it.flipTriggerEn || it.ruleFalsifiedEn || it.flipTrigger || it.ruleFalsified || '—')
-            : (it.flipTrigger || it.ruleFalsified || '—');
-          const tone = it.tone || (it.status === 'falsified' || it.status === 'redline' ? 'danger' : (it.status === 'intact' || it.status === 'steady' ? 'positive' : (it.status === 'watch' || it.status === 'pressure' ? 'watch' : 'neutral')));
-          return `
-            <div class="v5-sc-tile tone-${esc(tone)}" data-scorecard-id="${esc(it.id)}">
-              <div class="v5-sc-top">
-                <span class="v5-sc-id"><strong>${esc(it.id)}</strong> · ${esc(title)}</span>
-                <span style="display:inline-flex;align-items:center;gap:4px">
-                  ${evTierBadgeHtml(it.evidenceBadge, isEn)}
-                  <span class="stance-state-pill tone-${esc(tone)}" style="font-size:10.5px;padding:1px 7px">${esc(stLbl)}</span>
-                </span>
-              </div>
-              <div class="v5-sc-reading">${esc(reading || '—')}</div>
-              <div class="v5-sc-rules">
-                <div><span class="pos">${isEn ? 'Current Read:' : '当前判断：'}</span> ${esc(curRead)}</div>
-                <div><span class="neg">${isEn ? 'Flip Watch:' : '转向观察点：'}</span> ${esc(flipWatch)}</div>
-              </div>
-              ${it.targetAnchor ? `<div class="v5-sc-foot"><button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(it.targetAnchor)}">${isEn ? 'Verify Underlying →' : '直达底层验证 →'}</button></div>` : ''}
-            </div>
-          `;
-        }).join('')}
+
+      <div class="s4-meter-bar" aria-label="${isEn ? 'Scorecard status distribution' : '8 项跟踪状态分布'}">
+        ${redPct > 0 ? `<div class="s4-meter-seg seg-danger" style="width:${redPct.toFixed(1)}%"></div>` : ''}
+        ${warnPct > 0 ? `<div class="s4-meter-seg seg-watch" style="width:${warnPct.toFixed(1)}%"></div>` : ''}
+        ${okPct > 0 ? `<div class="s4-meter-seg seg-positive" style="width:${okPct.toFixed(1)}%"></div>` : ''}
+      </div>
+
+      <div class="table-wrap s4-ledger-wrap">
+        <table class="s4-ledger-table" id="s4-scorecard-grid">
+          <colgroup>
+            <col style="width:19%">
+            <col style="width:10%">
+            <col style="width:24%">
+            <col style="width:26%">
+            <col style="width:21%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>${isEn ? 'Tracked Signal' : '跟踪项'}</th>
+              <th>${isEn ? 'Status' : '状态'}</th>
+              <th>${isEn ? 'Latest Reading' : '最新读数'}</th>
+              <th>${isEn ? 'Current Judgment' : '当前判断'}</th>
+              <th class="hide-sm">${isEn ? 'Flip Trigger & Verify' : '转向观察点 / 底层验证'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(it => {
+              const title = isEn ? (it.titleEn || it.title) : (it.title || it.titleEn);
+              const stLbl = cleanStatusLabel(it);
+              const reading = isEn ? (it.readingEn || it.reading) : (it.reading || it.readingEn);
+              const curRead = isEn
+                ? (it.verdictEn || it.ruleIntactEn || it.verdict || it.ruleIntact || '—')
+                : (it.verdict || it.ruleIntact || '—');
+              const flipWatch = isEn
+                ? (it.flipTriggerEn || it.ruleFalsifiedEn || it.flipTrigger || it.ruleFalsified || '—')
+                : (it.flipTrigger || it.ruleFalsified || '—');
+              const tone = normTone(it);
+              const hiddenRow = activeFilter !== 'all' && tone !== activeFilter;
+              const verdictCls = tone === 'danger' ? 's4-v-danger' : (tone === 'watch' ? 's4-v-watch' : 's4-v-positive');
+              return `
+                <tr class="v5-sc-tile s4-row tone-${esc(tone)}" data-scorecard-id="${esc(it.id)}" data-s4-tone="${esc(tone)}"${hiddenRow ? ' hidden' : ''}>
+                  <td class="s4-item-cell">
+                    <div class="s4-item-top">
+                      <span class="s1-id-tag">${esc(it.id)}</span>
+                      ${evTierBadgeHtml(it.evidenceBadge, isEn)}
+                    </div>
+                    <div class="s4-item-title">${esc(title)}</div>
+                  </td>
+                  <td class="s4-status-cell">
+                    <span class="stance-state-pill tone-${esc(tone)}">${esc(stLbl)}</span>
+                  </td>
+                  <td class="s4-reading-cell">${esc(reading || '—')}</td>
+                  <td class="s4-verdict-cell ${verdictCls}">${esc(curRead)}</td>
+                  <td class="hide-sm s4-flip-cell">
+                    <div class="s4-flip-txt">${esc(flipWatch)}</div>
+                    ${it.targetAnchor ? `<div class="s4-flip-foot"><button type="button" class="fracture-inspect-btn" data-scroll-target="${esc(it.targetAnchor)}">${isEn ? 'Verify →' : '底层验证 →'}</button></div>` : ''}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
       </div>
     `;
+
+    const fWrap = document.getElementById('s4-filter-tabs');
+    if (fWrap) {
+      fWrap.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-s4-f]');
+        if (!btn) return;
+        const f = btn.getAttribute('data-s4-f') || 'all';
+        host.dataset.s4Filter = f;
+        fWrap.querySelectorAll('button[data-s4-f]').forEach(b => b.classList.toggle('active', b === btn));
+        host.querySelectorAll('#s4-scorecard-grid tbody tr.v5-sc-tile').forEach(tr => {
+          const t = tr.getAttribute('data-s4-tone') || '';
+          tr.hidden = (f !== 'all' && t !== f);
+        });
+      });
+    }
   }
 
   function isFullModeTarget(id) {

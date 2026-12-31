@@ -2593,8 +2593,12 @@ def build_s1_scarcity_transfer_matrix(
     c1_w90 = (((line_c or {}).get("c1Scissors") or {}).get("windows") or {}).get("90D") or {}
     c2 = (line_c or {}).get("c2Profitability") or {}
     scissors = _finite(c1_w90.get("scissorsRatioLatest"))
-    b200_rent_gm = _finite(c2.get("medianB200RentalGm60Pct"))
-    b300_rent_gm = _finite(c2.get("medianB300RentalGm60Pct"))
+    b200_rent_gm = _finite(c2.get("shareWeightedB200RentalGm60Pct"))
+    if b200_rent_gm is None:
+        b200_rent_gm = _finite(c2.get("medianB200RentalGm60Pct"))
+    b300_rent_gm = _finite(c2.get("shareWeightedB300RentalGm60Pct"))
+    if b300_rent_gm is None:
+        b300_rent_gm = _finite(c2.get("medianB300RentalGm60Pct"))
     us3_90 = _finite(c1_w90.get("us3GeoMeanDeltaPct"))
     b200_ocpi_90 = _finite(c1_w90.get("b200OcpiDeltaPct"))
 
@@ -2817,16 +2821,22 @@ def build_s4_earnings_falsification_scorecard(
                 flat_cnt += 1
         if up_cnt >= 2 and down_cnt == 0:
             st = "intact"
+            v1_zh = f"四大云厂资本开支仍处全面扩张（{up_cnt} 家上修、0 家下调）"
+            v1_en = f"Big-4 CAPEX guidance remains in broad expansion ({up_cnt} raised, 0 trimmed)"
         elif down_cnt >= 2 and up_cnt == 0:
             st = "falsified"
+            v1_zh = f"四大云厂指引已现普遍下修（{down_cnt} 家下调、0 家上修），资本开支周期转弱"
+            v1_en = f"Big-4 CAPEX guidance has turned broadly negative ({down_cnt} trimmed, 0 raised)"
         else:
             st = "watch"
+            v1_zh = f"指引出现分化（{up_cnt} 家上修、{down_cnt} 家下调），扩张动能边际承压"
+            v1_en = f"Guidance is diverging ({up_cnt} raised, {down_cnt} trimmed); expansion momentum is softening"
         q1 = _scorecard_item(
             "Q1", "四大云厂资本开支指引方向", "Big-4 CAPEX Guidance", st,
             f"上修 {up_cnt} 家 · 持平 {flat_cnt} 家 · 下调 {down_cnt} 家",
             f"{up_cnt} raised · {flat_cnt} flat · {down_cnt} trimmed",
-            "上修 ≥2 家且下调 0 家", "下调 ≥2 家且上修 0 家", "full", "section-b4",
-            ">=2 raised and 0 trimmed", ">=2 trimmed and 0 raised",
+            v1_zh, "下调 ≥2 家且上修 0 家", "full", "section-b4",
+            v1_en, ">=2 trimmed and 0 raised",
         )
     items.append(q1)
 
@@ -2851,18 +2861,24 @@ def build_s4_earnings_falsification_scorecard(
             single_q_margin is not None and single_q_margin < 0.0 and neg_q_cnt is not None and neg_q_cnt >= 3
         ):
             st2 = "falsified"
+            v2_zh = f"四大云厂单季扣租赁自由现金流已跌破 0% 且 {neg_q_cnt}/4 家转负，现金约束红线触发"
+            v2_en = f"Big-4 single-Q ex-lease FCF breached 0% with {neg_q_cnt}/4 negative — cash constraint redline triggered"
         elif (
             (econ_fcf_ttm is not None and econ_fcf_ttm < 5.0)
             or (max_da_yoy_bp is not None and max_da_yoy_bp >= 150.0)
         ):
             st2 = "watch"
+            v2_zh = "四大云厂近4季自由现金流缓冲收窄至 5% 以下，折旧占营收攀升开始反噬利润率"
+            v2_en = "Big-4 TTM FCF margin cushion narrowed below 5% while rising D&A/Rev weighs on profitability"
         else:
             st2 = "intact"
+            v2_zh = "四大云厂经营造血充分覆盖资本开支，扣租赁自由现金流率稳居 +5% 以上"
+            v2_en = "Big-4 operating cash flow comfortably funds CAPEX with TTM ex-lease FCF >= +5%"
         parts_zh = []
         parts_en = []
         if econ_fcf_ttm is not None:
-            parts_zh.append(f"近4季扣租赁自由现金流 {econ_fcf_ttm:+.2f}%")
-            parts_en.append(f"TTM ex-lease FCF {econ_fcf_ttm:+.2f}%")
+            parts_zh.append(f"四大云厂近4季扣租赁 FCF {econ_fcf_ttm:+.2f}%")
+            parts_en.append(f"Big-4 TTM ex-lease FCF {econ_fcf_ttm:+.2f}%")
         if single_q_margin is not None and neg_q_cnt is not None:
             parts_zh.append(f"单季 {single_q_margin:+.1f}% ({neg_q_cnt}/4 转负)")
             parts_en.append(f"Single-Q {single_q_margin:+.1f}% ({neg_q_cnt}/4 neg)")
@@ -2872,9 +2888,9 @@ def build_s4_earnings_falsification_scorecard(
         q2 = _scorecard_item(
             "Q2", "四大云厂扣租赁自由现金流与折旧反噬", "Big-4 Ex-Lease FCF & D&A Drag", st2,
             " · ".join(parts_zh), " · ".join(parts_en),
-            "近4季扣租赁自由现金流率 ≥ +5% 且单季未普遍转负", "单季或近4季扣租赁自由现金流 < 0% 且 ≥3/4 转负",
+            v2_zh, "四大云厂单季或近4季扣租赁自由现金流 < 0% 且 ≥3/4 转负",
             "full", "section-b4",
-            "TTM ex-lease FCF >= +5% without broad single-Q deficit", "Single-Q or TTM ex-lease FCF < 0% with >=3/4 negative",
+            v2_en, "Big-4 single-Q or TTM ex-lease FCF < 0% with >=3/4 negative",
         )
     items.append(q2)
 
@@ -2929,11 +2945,16 @@ def build_s4_earnings_falsification_scorecard(
         med_yoy = _median_finite(list(latest_cloud_core.values()))
         if low_growth >= 2 or len(core_rpo_contracting) >= 1:
             st3 = "falsified"
+            v3_zh = "主云增速显著放缓或在手订单转缩，AI 商业化兑现触及红线"
+            v3_en = "Core cloud growth slowed materially or RPO contracted — AI monetization redline triggered"
         elif low_growth == 1 or not core_rpo_expanding:
             st3 = "watch"
+            v3_zh = "部分主云增速放缓或在手订单增量趋缓，需持续跟踪兑现节奏"
+            v3_en = "Core cloud growth or RPO expansion is softening at the margin — monitor execution"
         else:
             st3 = "intact"
-
+            v3_zh = "三大主云（微软/亚马逊/谷歌）增速保持高位且在手订单续增，AI 商业化兑现稳健"
+            v3_en = "Core 3 clouds (MSFT/AMZN/GOOGL) maintain strong growth with expanding RPO"
         orcl_suffix_zh = f"；甲骨文 OCI +{latest_cloud_orcl:.1f}%" if latest_cloud_orcl is not None else ""
         orcl_suffix_en = f"; ORCL OCI +{latest_cloud_orcl:.1f}%" if latest_cloud_orcl is not None else ""
         rpo_summary_zh = (
@@ -2950,10 +2971,10 @@ def build_s4_earnings_falsification_scorecard(
             "Q3", "主云 AI 增速与在手订单兑现", "Core Cloud AI Growth & RPO", st3,
             (f"{len(latest_cloud_core)} 家主云（不含甲骨文）中位同比 {med_yoy:+.1f}% · {rpo_summary_zh}{orcl_suffix_zh}" if med_yoy is not None else f"{rpo_summary_zh}{orcl_suffix_zh}"),
             (f"{len(latest_cloud_core)} core clouds (ex-ORCL) median {med_yoy:+.1f}% YoY · {rpo_summary_en}{orcl_suffix_en}" if med_yoy is not None else f"{rpo_summary_en}{orcl_suffix_en}"),
-            "三大主云（微软/亚马逊/谷歌）增速保持高位且在手订单续增",
+            v3_zh,
             "≥2 家主云同比跌破 20% 或任意主云在手订单转缩",
             "full", "section-b5",
-            "Core 3 clouds (MSFT/AMZN/GOOGL) stay elevated with expanding RPO",
+            v3_en,
             ">=2 core clouds <20% YoY or any core cloud RPO contracts",
         )
     items.append(q3)
@@ -2994,10 +3015,16 @@ def build_s4_earnings_falsification_scorecard(
         extended = len(ext_list_zh)
         if shortened >= 2 or extended >= 2:
             st4 = "falsified"
+            v4_zh = "多家云厂已集中调整服务器折旧年限，会计利润可比性与硬件经济寿命承压"
+            v4_en = "Clustered server useful-life changes across hyperscalers — hardware obsolescence or earnings-smoothing risk"
         elif len(changes) >= 1:
             st4 = "watch"
+            v4_zh = "已出现个别云厂调整折旧年限（尚非全行业同向集中重估），需盯紧其余巨头是否跟进"
+            v4_en = "Isolated useful-life adjustments have appeared (not yet industry-wide) — watch whether peers follow"
         else:
             st4 = "intact"
+            v4_zh = "主要云厂服务器折旧年限全部维持稳定，未见集中缩短或激进拉长"
+            v4_en = "Server depreciation lives remain stable across all tracked hyperscalers"
         if changes:
             parts4_zh = []
             parts4_en = []
@@ -3015,10 +3042,10 @@ def build_s4_earnings_falsification_scorecard(
         q4 = _scorecard_item(
             "Q4", "服务器折旧年限会计变更", "Server Useful-Life Accounting", st4,
             r4_zh, r4_en,
-            "未出现集中缩短或激进拉长折旧年限",
+            v4_zh,
             "≥2 家集中缩短年限（贬值加速）或集中拉长平滑利润",
             "full", "section-b5",
-            "No clustered shortenings or aggressive useful-life extensions",
+            v4_en,
             ">=2 shortenings (faster obsolescence) or clustered extensions",
         )
     items.append(q4)
@@ -3047,25 +3074,31 @@ def build_s4_earnings_falsification_scorecard(
     else:
         if b5_cap_ocf >= 100.0 or (b5_cap_da is not None and b5_cap_da >= 5.0):
             st5 = "falsified"
+            v5_zh = f"五大云厂（含甲骨文）开支已触及经营现金流红线（{b5_cap_ocf:.1f}%），必须依赖外部融资填补缺口"
+            v5_en = f"Big-5 (incl. ORCL) CAPEX breached the OCF redline ({b5_cap_ocf:.1f}%), requiring external funding"
         elif b5_cap_ocf >= 85.0 or (b5_cap_da is not None and b5_cap_da >= 3.5):
             st5 = "watch"
+            v5_zh = f"五大云厂（含甲骨文）开支逼近经营现金流上限（{b5_cap_ocf:.1f}%），安全缓冲显著收窄"
+            v5_en = f"Big-5 (incl. ORCL) CAPEX is nearing the OCF ceiling ({b5_cap_ocf:.1f}%), leaving a thin cash buffer"
         else:
             st5 = "intact"
-        r5_zh = f"近4季开支÷经营现金流 {b5_cap_ocf:.1f}%"
-        r5_en = f"TTM CAPEX/OCF {b5_cap_ocf:.1f}%"
+            v5_zh = "五大云厂（含甲骨文）经营现金流充裕，资本开支强度处于可控区间"
+            v5_en = "Big-5 (incl. ORCL) operating cash flow comfortably funds current CAPEX intensity"
+        r5_zh = f"五大云厂近4季开支÷现金流 {b5_cap_ocf:.1f}%"
+        r5_en = f"Big-5 TTM CAPEX/OCF {b5_cap_ocf:.1f}%"
         if b5_cap_da is not None:
             r5_zh += f" · 开支÷折旧 {b5_cap_da:.2f}倍"
             r5_en += f" · CAPEX/D&A {b5_cap_da:.2f}x"
         if b5_efcf is not None:
-            r5_zh += f" · 扣租赁 FCF {b5_efcf:+.2f}%"
-            r5_en += f" · Ex-lease FCF {b5_efcf:+.2f}%"
+            r5_zh += f" · 五家近4季扣租赁 FCF {b5_efcf:+.2f}%"
+            r5_en += f" · Big-5 TTM ex-lease FCF {b5_efcf:+.2f}%"
         q5 = _scorecard_item(
             "Q5", "五大云厂资本开支强度（含甲骨文）", "Big-5 CAPEX Intensity (incl. ORCL)", st5,
             r5_zh, r5_en,
-            "五大云厂（含甲骨文）经营现金流仍可覆盖资本开支，但缓冲已收窄",
+            v5_zh,
             "五大云厂总开支突破经营现金流 100% 红线或开支÷折旧 ≥ 5.0倍",
             "full", "section-b4",
-            "Big-5 operating cash flow still covers CAPEX, though buffer is thin",
+            v5_en,
             "Big-5 CAPEX exceeds 100% of OCF or CAPEX/D&A >= 5.0x",
         )
     items.append(q5)
@@ -3091,16 +3124,22 @@ def build_s4_earnings_falsification_scorecard(
         )
         if both_down or (nvda_weak and mu_weak):
             st6 = "falsified"
+            v6_zh = "英伟达与美光毛利率双双回落且存货走高，上游硬件稀缺溢价出现见顶信号"
+            v6_en = "Both NVDA and MU margins are falling alongside rising DIO — upstream hardware scarcity is peaking"
         elif nvda_weak or mu_weak:
             st6 = "watch"
+            v6_zh = "上游单环节毛利率或存货周转出现边际松动，尚未形成芯片与存储全面见顶"
+            v6_en = "One upstream link shows margin or DIO pressure, though scarcity has not broadly peaked"
         else:
             st6 = "intact"
+            v6_zh = "英伟达与美光毛利率双双稳于高位且存货健康，上游稀缺定价权未松动"
+            v6_en = "Both NVDA and MU margins remain elevated with healthy DIO — upstream pricing power is intact"
         q6 = _scorecard_item(
             "Q6", "上游芯片与 HBM 稀缺毛利见顶", "Silicon & HBM Scarcity GM Peak", st6,
             f"英伟达毛利率 {nvda_gm:.1f}% ({nvda_qoq:+.0f}基点) · 美光毛利率 {mu_gm:.1f}% ({mu_qoq:+.0f}基点)",
             f"NVDA GM {nvda_gm:.1f}% ({nvda_qoq:+.0f}bp) · MU GM {mu_gm:.1f}% ({mu_qoq:+.0f}bp)",
-            "英伟达与美光毛利率稳于高位且存货天数无急升", "双双毛利率下行且存货周转天数同步抬升", "full", "section-a4",
-            "NVDA & MU margins hold high with stable DIO", "Both margins fall while DIO climbs simultaneously",
+            v6_zh, "双双毛利率下行且存货周转天数同步抬升", "full", "section-a4",
+            v6_en, "Both margins fall while DIO climbs simultaneously",
         )
     items.append(q6)
 
@@ -3126,10 +3165,16 @@ def build_s4_earnings_falsification_scorecard(
         min_rpo = min(rpo_vals) if rpo_vals else None
         if (min_rpo is not None and min_rpo < 0.0) or (med_equip_yoy is not None and med_equip_yoy < 5.0):
             st7 = "falsified"
+            v7_zh = "电力设备在手订单转负或增速失速，数据中心基建扩产景气回落"
+            v7_en = "Power equipment backlog turned negative or stalled — data-center buildout momentum is cooling"
         elif (min_rpo is not None and min_rpo < 15.0) or (med_equip_yoy is not None and med_equip_yoy < 15.0):
             st7 = "watch"
+            v7_zh = "电力与散热订单仍处正增长但增速有所回落，关注高基数下的排产斜率"
+            v7_en = "Power & thermal orders remain positive but decelerating against high prior comps"
         else:
             st7 = "intact"
+            v7_zh = "电力与散热在手订单及营收增速全面高于 +15%，数据中心实体扩产排期饱满"
+            v7_en = "Power & thermal backlog and revenue growth exceed +15% — physical DC buildout stays full"
         rpo_txt_zh = f"GEV 在手订单同比 {gev_rpo_yoy:+.1f}%" if gev_rpo_yoy is not None else "在手订单 —"
         rpo_txt_en = f"GEV RPO YoY {gev_rpo_yoy:+.1f}%" if gev_rpo_yoy is not None else "RPO —"
         if powl_rpo_yoy is not None:
@@ -3139,8 +3184,8 @@ def build_s4_earnings_falsification_scorecard(
             "Q7", "电力与散热设备在手订单前瞻", "Power & Thermal Equipment Orders", st7,
             f"{rpo_txt_zh} · 设备中位同比 {med_equip_yoy:+.1f}%" if med_equip_yoy is not None else rpo_txt_zh,
             f"{rpo_txt_en} · Power/Thermal median YoY {med_equip_yoy:+.1f}%" if med_equip_yoy is not None else rpo_txt_en,
-            "GEV/POWL 在手订单同比 ≥ +15% 且设备中位 ≥ +15%", "在手订单转负或设备中位增速 < +5%", "full", "section-a4",
-            "GEV/POWL RPO YoY >= +15% and equipment median >= +15%", "RPO turns negative or equipment median YoY < +5%",
+            v7_zh, "在手订单转负或设备中位增速 < +5%", "full", "section-a4",
+            v7_en, "RPO turns negative or equipment median YoY < +5%",
         )
     items.append(q7)
 
@@ -3160,10 +3205,24 @@ def build_s4_earnings_falsification_scorecard(
     else:
         if credit_code == "tightening" and (crwv_x is None or crwv_x > 3.0):
             st8 = "falsified"
+            v8_zh = "信用窗口已全面收紧且高杠杆算力云烧钱倍数超标，边际扩产融资风险触发"
+            v8_en = "Credit conditions tightened while leveraged Neocloud burn exceeds 3.0x — funding redline triggered"
         elif credit_code in ("watch", "tightening") or (crwv_x is not None and crwv_x >= 3.5):
             st8 = "watch"
+            v8_zh = (
+                f"低评级信用利差显著走阔（CCC 近90天 {ccc_90:+.0f}基点）且算力云高杠杆烧钱，边际再融资环境承压"
+                if ccc_90 is not None
+                else "低评级信用分层走阔且算力云杠杆偏高，边际再融资环境承压"
+            )
+            v8_en = (
+                f"Distressed credit spreads widened sharply (CCC 90D {ccc_90:+.0f}bp) alongside heavy Neocloud leverage — refinancing is under pressure"
+                if ccc_90 is not None
+                else "Credit bifurcation and elevated Neocloud leverage are pressuring marginal refinancing"
+            )
         else:
             st8 = "intact"
+            v8_zh = "高收益与低评级信用利差保持平稳，算力云融资窗口暂未收紧"
+            v8_en = "High-yield and distressed credit spreads remain calm; Neocloud funding window stays open"
         cred_zh_map = {"benign": "宽松", "watch": "分化预警", "tightening": "收紧"}
         cred_zh = cred_zh_map.get(credit_code, credit_code)
         r_zh = f"信用{cred_zh}" + (f"（CCC 利差近90天 {ccc_90:+.0f}基点）" if ccc_90 is not None else "")
@@ -3174,9 +3233,9 @@ def build_s4_earnings_falsification_scorecard(
         q8 = _scorecard_item(
             "Q8", "高杠杆算力云债务与信用环境", "Neocloud Leverage & Credit", st8,
             r_zh, r_en,
-            "信用环境处于宽松区间", "信用收紧且 CoreWeave 开支÷现金流 > 3.0倍",
+            v8_zh, "信用收紧且 CoreWeave 开支÷现金流 > 3.0倍",
             "partial", "section-b6",
-            "Credit regime remains benign", "Credit tightening with CRWV CAPEX/OCF > 3.0x",
+            v8_en, "Credit tightening with CRWV CAPEX/OCF > 3.0x",
         )
     items.append(q8)
 

@@ -1613,15 +1613,19 @@ def build_vintage_cannibalization(
     cloud_util = float(cloud_payback_util_pct) / 100.0
 
     # Collect per-(model_slug, hw_key) profitability records from c2_profitability first
-    model_hw_data: Dict[str, Dict[str, Dict[str, Optional[float]]]] = defaultdict(dict)
+    model_hw_data: Dict[str, Dict[str, Dict[str, Any]]] = defaultdict(dict)
     for m in (c2_profitability or {}).get("models") or []:
         slug = str(m.get("openrouterSlug") or m.get("bareSlug") or "")
+        sh = _finite(m.get("sharePct")) or 0.0
+        fam_key = str(m.get("sharedInferencexKey") or m.get("bareSlug") or m.get("name") or slug)
         hw_map = m.get("hardware") or {}
         for hw_key, entry in hw_map.items():
             r100 = _finite((entry or {}).get("rev100UsdHr"))
             if slug and r100 is not None and r100 > 0:
                 model_hw_data[hw_key.lower()][slug] = {
                     "rev100": r100,
+                    "sharePct": sh,
+                    "familyKey": fam_key,
                     "ownedGm60": _finite(((entry or {}).get("owned") or {}).get("gm60Pct")),
                     "rentalGm60": _finite(((entry or {}).get("rental") or {}).get("gm60Pct")),
                 }
@@ -1671,7 +1675,8 @@ def build_vintage_cannibalization(
                 if not ix_row:
                     continue
                 spec = CLUSTER_PAYBACK_SPEC[gpu]
-                rent_hr = _finite((b1_cards.get(gpu) or {}).get("median"))
+                rent_hr_raw = _finite((b1_cards.get(gpu) or {}).get("median"))
+                rent_hr = round(rent_hr_raw, 2) if rent_hr_raw is not None else None
                 prof = _compute_hourly_profitability(
                     ix_row, float(p_in), float(p_out), p_cache, spec["ownedHourlyUsd"], rent_hr
                 )
@@ -1679,6 +1684,8 @@ def build_vintage_cannibalization(
                 if r100 is not None and r100 > 0:
                     model_hw_data[hw_key][rank_slug] = {
                         "rev100": r100,
+                        "sharePct": _finite(m.get("sharePct")) or 0.0,
+                        "familyKey": ix_key or rank_slug,
                         "ownedGm60": _finite((prof.get("owned") or {}).get("gm60Pct")),
                         "rentalGm60": _finite((prof.get("rental") or {}).get("gm60Pct")),
                     }
@@ -1691,7 +1698,8 @@ def build_vintage_cannibalization(
         capex = float(spec["capexUsd"])
         opex = float(spec["fixedOpexUsdHr"])
         owned_hr = float(spec["ownedHourlyUsd"])
-        live_rent = _finite((b1_cards.get(gpu) or {}).get("median"))
+        live_rent_raw = _finite((b1_cards.get(gpu) or {}).get("median"))
+        live_rent = round(live_rent_raw, 2) if live_rent_raw is not None else None
         live_ornn = _finite((b2_by_gpu.get(gpu) or {}).get("latestOrnnUsdHr"))
 
         model_revs = model_hw_data.get(hw_key) or {}
@@ -1700,21 +1708,34 @@ def build_vintage_cannibalization(
         rental_gms_70: List[float] = []
         be_rents: List[float] = []
         eff_ratios: List[float] = []
+        wt_own_num = 0.0
+        wt_rent_num = 0.0
+        wt_inv_rev_num = 0.0
+        wt_den = 0.0
+        fam_best: Dict[str, Tuple[float, float]] = {}
 
         for slug, rec in model_revs.items():
             rev100 = rec.get("rev100")
             if rev100 is None or rev100 <= 0:
                 continue
-            if app_util_pct == 60 and rec.get("ownedGm60") is not None:
-                owned_gms_60.append(float(rec["ownedGm60"]))
-            else:
-                owned_gms_60.append((1.0 - owned_hr / (app_util * rev100)) * 100.0)
+            sh = float(rec.get("sharePct") or 0.0)
+            fk = str(rec.get("familyKey") or slug)
+            own_gm = float(rec["ownedGm60"]) if (app_util_pct == 60 and rec.get("ownedGm60") is not None) else (1.0 - owned_hr / (app_util * rev100)) * 100.0
+            owned_gms_60.append(own_gm)
+            rent_gm: Optional[float] = None
             if live_rent is not None and live_rent > 0:
-                if app_util_pct == 60 and rec.get("rentalGm60") is not None:
-                    rental_gms_60.append(float(rec["rentalGm60"]))
-                else:
-                    rental_gms_60.append((1.0 - live_rent / (app_util * rev100)) * 100.0)
+                rent_gm = float(rec["rentalGm60"]) if (app_util_pct == 60 and rec.get("rentalGm60") is not None) else (1.0 - live_rent / (app_util * rev100)) * 100.0
+                rental_gms_60.append(rent_gm)
                 rental_gms_70.append((1.0 - live_rent / (cloud_util * rev100)) * 100.0)
+                prev_f = fam_best.get(fk)
+                if prev_f is None or sh > prev_f[0]:
+                    fam_best[fk] = (sh, rent_gm)
+            if sh > 0:
+                wt_own_num += own_gm * sh
+                if rent_gm is not None:
+                    wt_rent_num += rent_gm * sh
+                wt_inv_rev_num += (sh / rev100)
+                wt_den += sh
             be_rents.append(app_util * rev100)
             if hw_key == "b300":
                 eff_ratios.append(100.0)
@@ -1723,13 +1744,22 @@ def build_vintage_cannibalization(
 
         med_owned_60 = _safe_median(owned_gms_60, min_count=1, digits=1)
         med_rental_60 = _safe_median(rental_gms_60, min_count=1, digits=1)
+        wt_owned_60 = round(wt_own_num / wt_den, 1) if wt_den > 0 else med_owned_60
+        wt_rental_60 = round(wt_rent_num / wt_den, 1) if (wt_den > 0 and rental_gms_60) else med_rental_60
         med_rental_70 = _safe_median(rental_gms_70, min_count=1, digits=1)
         med_be_rent = _safe_median(be_rents, min_count=1, digits=2)
+        wt_be_rent = round(app_util * wt_den / wt_inv_rev_num, 2) if (wt_den > 0 and wt_inv_rev_num > 0) else med_be_rent
         med_eff_vs_b300 = 100.0 if hw_key == "b300" and model_revs else _safe_median(eff_ratios, min_count=1, digits=1)
+        fam_cnt = len(fam_best)
+        fam_pos_cnt = sum(1 for _, gm in fam_best.values() if gm > 0)
+
+        headline_rental = wt_rental_60 if wt_rental_60 is not None else med_rental_60
+        headline_owned = wt_owned_60 if wt_owned_60 is not None else med_owned_60
+        headline_be_rent = wt_be_rent if wt_be_rent is not None else med_be_rent
 
         repricing_pct: Optional[float] = None
-        if med_be_rent is not None and live_rent is not None and live_rent > 0:
-            repricing_pct = round((med_be_rent / live_rent - 1.0) * 100.0, 1)
+        if headline_be_rent is not None and live_rent is not None and live_rent > 0:
+            repricing_pct = round((headline_be_rent / live_rent - 1.0) * 100.0, 1)
 
         pb_live_70: Optional[float] = None
         if live_rent is not None:
@@ -1739,22 +1769,22 @@ def build_vintage_cannibalization(
 
         pb_be_70: Optional[float] = None
         unviable_at_be = False
-        if med_be_rent is not None:
-            denom_be = (med_be_rent * cloud_util - opex) * HOURS_PER_MONTH
-            if med_be_rent <= opex or denom_be <= 0:
+        if headline_be_rent is not None:
+            denom_be = (headline_be_rent * cloud_util - opex) * HOURS_PER_MONTH
+            if headline_be_rent <= opex or denom_be <= 0:
                 pb_be_70 = None
                 unviable_at_be = True
             else:
                 pb_be_70 = round(capex / denom_be, 1)
 
-        if med_rental_60 is not None and med_rental_60 >= 0.0:
+        if headline_rental is not None and headline_rental >= 0.0:
             status = "CANNIBALIZER"
             status_zh = "盈利主力 · 蚕食旧卡"
             status_en = "Profitable Cannibalizer"
-        elif med_owned_60 is not None and med_owned_60 >= 0.0 and (med_rental_60 is None or med_rental_60 < 0.0):
+        elif headline_owned is not None and headline_owned >= 0.0 and (headline_rental is None or headline_rental < 0.0):
             status = "SQUEEZED_TRANSITION"
-            status_zh = "主力承压 · 被新代蚕食"
-            status_en = "Squeezed Transition"
+            status_zh = "逼近盈亏 · 租卡微亏" if (headline_rental is not None and headline_rental > -10.0) else "主力承压 · 被新代蚕食"
+            status_en = "Near Breakeven · Rental Negative" if (headline_rental is not None and headline_rental > -10.0) else "Squeezed Transition"
         elif unviable_at_be:
             status = "STRANDED_FRONTIER_INFERENCE"
             status_zh = "前沿推理搁浅 · 击穿运维"
@@ -1774,10 +1804,15 @@ def build_vintage_cannibalization(
             "capexUsd": round(capex, 1),
             "fixedOpexUsdHr": round(opex, 2),
             "matchedModelCount": len(model_revs),
+            "familyCount": fam_cnt,
+            "profitableFamilyCount": fam_pos_cnt,
             "medianOwnedGm60Pct": med_owned_60,
             "medianRentalGm60Pct": med_rental_60,
+            "shareWeightedOwnedGm60Pct": wt_owned_60,
+            "shareWeightedRentalGm60Pct": wt_rental_60,
             "medianRentalGm70Pct": med_rental_70,
             "medianAppBreakevenRent60UsdHr": med_be_rent,
+            "shareWeightedAppBreakevenRent60UsdHr": wt_be_rent,
             "impliedRentRepricingPct": repricing_pct,
             "cloudPaybackAtLive70Months": pb_live_70,
             "cloudPaybackAtAppBreakeven70Months": pb_be_70,

@@ -361,11 +361,17 @@
     const midTier = tiers.find(t => t.tier === '$1–5') || { volSharePct: 0, spendSharePct: 0 };
     const flagTier = tiers.find(t => t.tier === '>$5') || { volSharePct: 0, spendSharePct: 0 };
 
+    const famSum = c2.familySummary || {};
     return {
-      ownedMedPct: num(c2.medianB300OwnedGm60Pct, null),
-      rentalMedPct: num(c2.medianB300RentalGm60Pct, null),
-      b200OwnedMedPct: num(c2.medianB200OwnedGm60Pct, null),
-      b200RentalMedPct: num(c2.medianB200RentalGm60Pct, null),
+      ownedMedPct: num(c2.shareWeightedB300OwnedGm60Pct, num(c2.medianB300OwnedGm60Pct, null)),
+      rentalMedPct: num(c2.shareWeightedB300RentalGm60Pct, num(c2.medianB300RentalGm60Pct, null)),
+      b200OwnedMedPct: num(c2.shareWeightedB200OwnedGm60Pct, num(c2.medianB200OwnedGm60Pct, null)),
+      b200RentalMedPct: num(c2.shareWeightedB200RentalGm60Pct, num(c2.medianB200RentalGm60Pct, null)),
+      b200RawRentalMedPct: num(c2.medianB200RentalGm60Pct, null),
+      b300RawRentalMedPct: num(c2.medianB300RentalGm60Pct, null),
+      b200Fam: famSum.b200 || null,
+      b300Fam: famSum.b300 || null,
+      familySummary: famSum,
       models: c2.models || [],
       costBenchmarks: c2.costBenchmarks || {},
       freeTier,
@@ -791,19 +797,24 @@
     const heroRentModels = app.models.filter(m => m && m.hardware && m.hardware.b200 && m.hardware.b200.rental && num(m.hardware.b200.rental.gm60Pct, null) != null);
     const heroRentPosCnt = heroRentModels.filter(m => Number(m.hardware.b200.rental.gm60Pct) > 0).length;
     const heroRentTotCnt = heroRentModels.length;
-    const allRentPos = heroRentTotCnt > 0 && heroRentPosCnt === heroRentTotCnt;
+    const b200Fam = app.b200Fam || {};
+    const heroFamPos = b200Fam.profitableFamilyCount != null ? b200Fam.profitableFamilyCount : heroRentPosCnt;
+    const heroFamTot = b200Fam.familyCount != null ? b200Fam.familyCount : heroRentTotCnt;
+    const allRentPos = heroFamTot > 0 && heroFamPos === heroFamTot;
     const appStageTag = en
-      ? (rentIsPos ? (allRentPos ? 'Positive' : 'Bifurcating') : 'Squeezed')
-      : (rentIsPos ? (allRentPos ? '推算 · 翻正' : '推算 · 分化') : '推算 · 受挤');
-    const appStageTone = rentIsPos ? (allRentPos ? 'positive' : 'watch') : 'danger';
+      ? (rentIsPos ? (allRentPos ? 'Positive' : 'Bifurcating') : (heroFamPos > 0 ? 'Near Breakeven' : 'Squeezed'))
+      : (rentIsPos ? (allRentPos ? '推算 · 翻正' : '推算 · 分化') : (heroFamPos > 0 ? '推算 · 逼近盈亏' : '推算 · 受挤'));
+    const appStageTone = rentIsPos ? (allRentPos ? 'positive' : 'watch') : (heroFamPos > 0 ? 'watch' : 'danger');
     const appStageFigCls = rentIsPos ? (allRentPos ? 'pos' : 'warn') : 'neg';
+    const famPhraseZh = heroFamTot && heroFamTot < heroRentTotCnt
+      ? `${heroFamPos}/${heroFamTot} 家族盈利 (${heroRentPosCnt}/${heroRentTotCnt} 款)`
+      : `${heroRentPosCnt}/${heroRentTotCnt} 款盈利`;
+    const famPhraseEn = heroFamTot && heroFamTot < heroRentTotCnt
+      ? `${heroFamPos}/${heroFamTot} families profitable (${heroRentPosCnt}/${heroRentTotCnt} SKUs)`
+      : `${heroRentPosCnt}/${heroRentTotCnt} models profitable`;
     const appStageSub = en
-      ? (rentIsPos
-        ? (heroRentTotCnt ? `B200 per $1 rev · ${heroRentPosCnt}/${heroRentTotCnt} models profitable` : 'B200 per $1 rev · Rental median positive')
-        : 'B200 per $1 rev · Margins trapped in infra')
-      : (rentIsPos
-        ? (heroRentTotCnt ? `B200 每卖 $1 盈亏 · ${heroRentPosCnt}/${heroRentTotCnt} 款头部模型盈利` : 'B200 每卖 $1 盈亏 · 租卡中位已翻正')
-        : 'B200 每卖 $1 盈亏 · 利润仍卡在算力泵站');
+      ? (heroRentTotCnt ? `B200 share-wt per $1 · ${famPhraseEn}` : 'B200 share-wt per $1')
+      : (heroRentTotCnt ? `B200 流量加权每卖 $1 · ${famPhraseZh}` : 'B200 流量加权每卖 $1');
 
     const stages = [
       {
@@ -880,8 +891,8 @@
         figClass: appStageFigCls,
         sub: appStageSub,
         tip: en
-          ? `[Estimated · Unit Economics] Open-weight top models on flagship HGX B200 at 60% util (aligned with Scene 04/05): owned median ${fmtSigned(heroOwnPct, 1)}, on-demand rental median ${fmtSigned(heroRentPct, 1)} (${heroRentPosCnt}/${heroRentTotCnt} profitable). Distinct from US closed-model 90D scissors in C1; excludes private apps.`
-          : `【推算 · 单位经济模型】基于 InferenceX 实测吞吐与主力 HGX B200 60% 利用率假设（与 Scene 04/05 同口径）：头部开源模型自建毛利中位 ${fmtSigned(heroOwnPct, 1)}，按需租卡中位 ${fmtSigned(heroRentPct, 1)}（${heroRentPosCnt}/${heroRentTotCnt} 款盈利）；区别于 C1 美系闭源 90D 剪刀差，不含未公开私营应用收入。`,
+          ? `[Estimated · Unit Economics] Share-weighted across top open models on flagship HGX B200 at 60% util (removes DeepSeek variant triple-counting; aligned with Scene 04/05 & C2): owned ${fmtSigned(heroOwnPct, 1)}, on-demand rental ${fmtSigned(heroRentPct, 1)} (${famPhraseEn}). Distinct from US closed-model 90D scissors in C1; excludes private apps.`
+          : `【推算 · 单位经济模型】按 OpenRouter 流量加权测算主力 HGX B200 60% 利用率口径（消除同源 DeepSeek 多版本重复计权，与 Scene 04/05 及 C2 一致）：自建加权 ${fmtSigned(heroOwnPct, 1)}，按需租卡加权 ${fmtSigned(heroRentPct, 1)}（${famPhraseZh}）；区别于 C1 美系闭源 90D 剪刀差，不含未公开私营应用收入。`,
       },
     ];
 
@@ -1101,7 +1112,7 @@
     };
     const s3AnchorHtml = buildS3AnchorFor('B200', en);
 
-    // Prepare Scene 4 dynamic anchor & note helper (tracks BOTH active GPU vintage AND active 4-cost basis)
+    // Prepare Scene 4 dynamic anchor & note helper (tracks BOTH active GPU vintage AND active 4-cost basis, using share-weighted + family count)
     const buildS4SummaryFor = (hwKey, curEn, costMode) => {
       const mode = costMode || 'elastic';
       const gpuName = hwKey.toUpperCase();
@@ -1113,21 +1124,48 @@
         if (mode === 'agentic_24x7') return num(own.agentic_24x7 && own.agentic_24x7.fixedPoolFullGmPct, num(own.gm60Pct, null));
         return num(own.gm60Pct, null);
       };
-      const ownVals = rows.map(m => pickOwnedPct(m.hardware[hwKey].owned)).filter(v => v != null);
-      const rentVals = rows.map(m => Number(m.hardware[hwKey].rental.gm60Pct));
-      const ownMed = mode === 'elastic'
-        ? (hwKey === 'b200' ? num(app.b200OwnedMedPct, medianOf(ownVals))
-          : (hwKey === 'b300' ? num(app.ownedMedPct, medianOf(ownVals)) : medianOf(ownVals)))
-        : medianOf(ownVals);
-      const rentMed = hwKey === 'b200' ? num(app.b200RentalMedPct, medianOf(rentVals))
-        : (hwKey === 'b300' ? num(app.rentalMedPct, medianOf(rentVals)) : medianOf(rentVals));
+      const shareWeightedAvg = (list, getter) => {
+        let numSum = 0;
+        let denSum = 0;
+        const fallbackVals = [];
+        list.forEach(m => {
+          const v = getter(m);
+          if (v == null || !Number.isFinite(Number(v))) return;
+          fallbackVals.push(Number(v));
+          const sh = num(m.sharePct, 0);
+          if (sh > 0) {
+            numSum += Number(v) * sh;
+            denSum += sh;
+          }
+        });
+        const raw = denSum > 0 ? (numSum / denSum) : medianOf(fallbackVals);
+        return raw != null ? Math.round(raw * 10) / 10 : null;
+      };
+      const ownMed = shareWeightedAvg(rows, m => pickOwnedPct(m.hardware[hwKey].owned));
+      const rentMed = shareWeightedAvg(rows, m => num(m.hardware[hwKey].rental.gm60Pct, null));
       const ownMaoStr = fmtMao(ownMed);
       const rentMaoStr = fmtMao(rentMed);
       const ownPos = ownMed == null || Number(ownMed) >= 0;
       const rentPos = rentMed != null && Number(rentMed) >= 0;
-      const posCnt = rentVals.filter(v => v > 0).length;
-      const totCnt = rentVals.length;
-      const negCnt = Math.max(0, totCnt - posCnt);
+      const posCnt = rows.filter(m => Number(m.hardware[hwKey].rental.gm60Pct) > 0).length;
+      const totCnt = rows.length;
+      const famMap = new Map();
+      rows.forEach(m => {
+        const fk = m.sharedInferencexKey || m.bareSlug || m.name;
+        const sh = num(m.sharePct, 0);
+        const rGm = Number(m.hardware[hwKey].rental.gm60Pct);
+        const prev = famMap.get(fk);
+        if (!prev || sh > prev.sh) famMap.set(fk, { sh, rGm });
+      });
+      const famTot = famMap.size;
+      const famPos = Array.from(famMap.values()).filter(x => x.rGm > 0).length;
+      const famNeg = Math.max(0, famTot - famPos);
+      const famTxtZh = famTot < totCnt
+        ? `${famPos}/${famTot} 个独立模型家族盈利（对应 ${posCnt}/${totCnt} 款，同源 DeepSeek 占 3 款）`
+        : `${posCnt}/${totCnt} 款头部模型租卡盈利`;
+      const famTxtEn = famTot < totCnt
+        ? `${famPos}/${famTot} independent model families profitable (${posCnt}/${totCnt} SKUs)`
+        : `${posCnt}/${totCnt} top models profitable`;
 
       const modeTagZh = mode === 'fixed_full'
         ? '含夜间空转 · 日均 36.7% 利用率'
@@ -1160,21 +1198,21 @@
 
       const anchorHtml = curEn
         ? (rentPos
-          ? (negCnt > 0
-            ? `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} a median <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental earns <span class="num-hi warn">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable; ${negCnt} still negative) — <strong>shifting from broad losses to bifurcation${mode === 'fixed_full' ? ', with overnight idle drag compressing the owned moat.' : ', with owned clusters keeping a wide cost moat.'}</strong>`
-            : `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable).`)
-          : `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(rentMaoStr)}</span></strong> (${posCnt}/${totCnt} top models profitable) — <strong>${hwKey === 'h100' ? 'prior-gen H100 frontier inference is deeply unprofitable, cannibalized by Blackwell.' : 'excess margins remain trapped in compute infrastructure.'}</strong>`)
+          ? (famNeg > 0
+            ? `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}, share-weighted), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental earns <span class="num-hi warn">${esc(rentMaoStr)}</span></strong> (${esc(famTxtEn)}; ${famNeg} ${famNeg === 1 ? 'family' : 'families'} still negative) — <strong>bifurcating across model families${mode === 'fixed_full' ? ', with overnight idle drag compressing the owned moat.' : ', with owned clusters keeping a wide cost moat.'}</strong>`
+            : `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}, share-weighted), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> and <strong>on-demand rental earns <span class="num-hi pos">${esc(rentMaoStr)}</span></strong> (${esc(famTxtEn)}).`)
+          : `On <strong>HGX ${gpuName}</strong> (${esc(modeTagEn)}, share-weighted), per $1 of token revenue <strong>owned GPUs ${ownPos ? 'earn' : 'lose'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong> while <strong>on-demand rental loses <span class="num-hi neg">${esc(rentMaoStr)}</span></strong> (${esc(famTxtEn)}) — <strong>${hwKey === 'h100' ? 'prior-gen H100 frontier inference is deeply unprofitable, cannibalized by Blackwell.' : (famPos > 0 ? 'overall share-weighted rental is near breakeven/slightly negative because only one model family turns a profit.' : 'excess margins remain trapped in compute infrastructure.')}</strong>`)
         : (rentPos
-          ? (negCnt > 0
-            ? `按主力 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)}）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位已翻正至净赚 <span class="num-hi warn">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡盈利，仍有 ${negCnt} 款低价模型倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”${mode === 'fixed_full' ? '，且夜间空转明显收窄自建护城河。' : '，自建相对租卡仍保有显著成本护城河。'}</strong>`
-            : `按 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)}）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡中位净赚 <span class="num-hi pos">${esc(rentMaoStr)}</span></strong>（${posCnt}/${totCnt} 款头部模型租卡全部盈利）。`)
-          : `按 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)}）测算：每卖 1 美元 Token，<strong>买卡自建中位${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡倒亏 <span class="num-hi neg">${esc(rentMaoStr)}</span></strong>（仅 ${posCnt}/${totCnt} 款头部模型租卡盈利）——<strong>${hwKey === 'h100' ? '上代 H100 前沿推理已深度亏损，正在被 Blackwell 新代算力蚕食。' : '现阶段超额利润仍卡在算力泵站，租卡推理普遍替算力云打工。'}</strong>`);
+          ? (famNeg > 0
+            ? `按主力 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)} · 流量加权）测算：每卖 1 美元 Token，<strong>买卡自建加权${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡加权净赚 <span class="num-hi warn">${esc(rentMaoStr)}</span></strong>（${esc(famTxtZh)}，另有 ${famNeg} 个家族仍倒亏）——<strong>利润分化正从“普亏”转向“头部跑通、低价承压”${mode === 'fixed_full' ? '，且夜间空转明显收窄自建护城河。' : '，自建相对租卡仍保有显著成本护城河。'}</strong>`
+            : `按 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)} · 流量加权）测算：每卖 1 美元 Token，<strong>买卡自建加权${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡加权净赚 <span class="num-hi pos">${esc(rentMaoStr)}</span></strong>（${esc(famTxtZh)}）。`)
+          : `按主力 <strong>HGX ${gpuName}</strong>（${esc(modeTagZh)} · 流量加权）测算：每卖 1 美元 Token，<strong>买卡自建加权${ownPos ? '赚' : '亏'} <span class="num-hi ${ownPos ? 'pos' : 'neg'}">${esc(ownMaoStr)}</span></strong>、<strong>按需租卡加权仍微亏 <span class="num-hi neg">${esc(rentMaoStr)}</span></strong>（仅 ${esc(famTxtZh)}）——<strong>${hwKey === 'h100' ? '上代 H100 前沿推理已深度亏损，正在被 Blackwell 新代算力蚕食。' : (famPos > 0 ? '账面虽有 3 款 DeepSeek 变体盈利，但按流量加权与去重家族口径看整体尚未翻正，自建成本护城河依然显著。' : '现阶段超额利润仍卡在算力泵站，租卡推理普遍承压。')}</strong>`);
       const omitNote = totCnt < app.models.length
         ? (curEn ? ` (${totCnt}/${app.models.length} top open models have ${gpuName} benchmarks)` : `（${totCnt}/${app.models.length} 款热榜开源模型具备 ${gpuName} 实测吞吐）`)
         : '';
       const noteHtml = curEn
-        ? `<strong>Scope & Disclosure Boundary:</strong> Modeled on top open models (HGX ${gpuName} · <abbr class="term" data-tip="${esc(modeTipEn)}">${esc(modeTagEn)}</abbr>${esc(omitNote)}): owned median ${esc(fmtSigned(ownMed, 1))}, on-demand rental median ${esc(fmtSigned(rentMed, 1))} (Tier-1 public list rent &amp; OpenRouter public API list prices). OpenRouter reflects public routing only; private AI apps &amp; enterprise SaaS are excluded.`
-        : `<strong>口径与披露边界：</strong>按头部开源模型（HGX ${gpuName} · <abbr class="term" data-tip="${esc(modeTipZh)}">${esc(modeTagZh)}</abbr>${esc(omitNote)}）测算，自建中位 ${esc(fmtSigned(ownMed, 1))}、按需租卡中位 ${esc(fmtSigned(rentMed, 1))}（租金与 API 均采用公开挂牌价，不含未公开大单协议折扣）。OpenRouter 仅反映公开路由流量，不等同于所有私营应用产品盈利水平。`;
+        ? `<strong>Scope & Disclosure Boundary:</strong> Share-weighted across top open models (HGX ${gpuName} · <abbr class="term" data-tip="${esc(modeTipEn)}">${esc(modeTagEn)}</abbr>${esc(omitNote)}): owned ${esc(fmtSigned(ownMed, 1))}, on-demand rental ${esc(fmtSigned(rentMed, 1))} (${esc(famTxtEn)}; Tier-1 public list rent &amp; OpenRouter public API list prices). OpenRouter reflects public routing only; private AI apps &amp; enterprise SaaS are excluded.`
+        : `<strong>口径与披露边界：</strong>按头部开源模型流量加权（HGX ${gpuName} · <abbr class="term" data-tip="${esc(modeTipZh)}">${esc(modeTagZh)}</abbr>${esc(omitNote)}）测算，自建加权 ${esc(fmtSigned(ownMed, 1))}、按需租卡加权 ${esc(fmtSigned(rentMed, 1))}（${esc(famTxtZh)}；租金与 API 均采用公开挂牌价，不含未公开大单协议折扣）。OpenRouter 仅反映公开路由流量，不等同于所有私营应用产品盈利水平。`;
       return { anchorHtml, noteHtml, ownMed, rentMed };
     };
     const initS4Summary = buildS4SummaryFor('b200', en, 'elastic');
@@ -1201,7 +1239,7 @@
     const s3NoteHtml = en
       ? `<strong>Single-Source Caveat:</strong> Large-deal pricing currently relies solely on Ornn (&lt;1Y sample); pullbacks may reflect either marginal softening or mix shifts — monitor whether Tier-1 list prices confirm.`
       : `<strong>口径与单源提示：</strong>大单实成交目前仅 Ornn 单一来源且样本 &lt;1 年，回落既可能反映边际松动，也可能含单源成交结构波动，需持续观察公开挂牌层是否跟跌确认。`;
-    const fullCardCount = (typeof document !== 'undefined' && document.querySelectorAll('[id^="section-"]').length) || 17;
+    const fullCardCount = (typeof document !== 'undefined' && document.querySelectorAll('#line-a article.card, #line-b article.card, #line-c article.card').length) || 18;
     const secCitationCount = countSecCitations(store);
     const freeVol = num(app.freeTier && app.freeTier.volSharePct, 0);
     const cheapVol = num(app.cheapTier.volSharePct, 0);
@@ -2027,6 +2065,7 @@
       return {
         rank: m.rank,
         name: shortModelName(m.name),
+        familyKey: m.sharedInferencexKey || m.bareSlug || m.name,
         sharePct: num(m.sharePct, 0),
         rev100,
         hwLabel: hw.label || hwKey.toUpperCase(),
@@ -2081,8 +2120,8 @@
         statusTone,
         statusLabelZh,
         statusLabelEn,
-        medianRentalGm60Pct: num(vRow.medianRentalGm60Pct, null),
-        medianAppBreakevenRent60UsdHr: num(vRow.medianAppBreakevenRent60UsdHr, null),
+        medianRentalGm60Pct: num(vRow.shareWeightedRentalGm60Pct, num(vRow.medianRentalGm60Pct, null)),
+        medianAppBreakevenRent60UsdHr: num(vRow.shareWeightedAppBreakevenRent60UsdHr, num(vRow.medianAppBreakevenRent60UsdHr, null)),
         unviableAtAppBreakeven: Boolean(vRow.unviableAtAppBreakeven),
         revEfficiencyVsB300Pct: num(vRow.revEfficiencyVsB300Pct, null),
       };
@@ -2372,35 +2411,58 @@
           ? `⚠ Rental rev ($${(rent * util).toFixed(2)}/h) is below fixed opex ($${fixedOpexUsdHr.toFixed(2)}/h) — negative cash every hour`
           : `⚠ 租金收入 ($${(rent * util).toFixed(2)}/h) 低于固定运维 ($${fixedOpexUsdHr.toFixed(2)}/h)，每运行一小时净亏现金`);
 
-      // 2. Right Pan: Exact Top-9 OpenRouter Rental Margins on selected GPU vintage
+      // 2. Right Pan: Share-Weighted Top OpenRouter Rental Margins on selected GPU vintage (aligned with C2 & Scene 04)
+      const calcShareWtGm = (modelsList, rUsd, uFrac) => {
+        let numSum = 0;
+        let denSum = 0;
+        const vals = [];
+        modelsList.forEach(m => {
+          const gm = (1 - rUsd / (m.rev100 * uFrac)) * 100;
+          vals.push(gm);
+          const sh = Number(m.sharePct) || 0;
+          if (sh > 0) {
+            numSum += gm * sh;
+            denSum += sh;
+          }
+        });
+        return denSum > 0 ? (numSum / denSum) : medianOf(vals);
+      };
       const computedModels = simModels.map(m => {
         const gmPct = (1 - rent / (m.rev100 * util)) * 100;
         return { ...m, gmPct };
       }).sort((a, b) => b.gmPct - a.gmPct);
 
-      const medGm = medianOf(computedModels.map(m => m.gmPct));
+      const medGm = calcShareWtGm(simModels, rent, util);
       const posCount = computedModels.filter(m => m.gmPct >= 0).length;
+      const famMap = new Map();
+      computedModels.forEach(m => {
+        const fk = m.familyKey || m.name;
+        const prev = famMap.get(fk);
+        if (!prev || (m.sharePct || 0) > prev.sh) famMap.set(fk, { sh: m.sharePct || 0, gm: m.gmPct });
+      });
+      const famTot = famMap.size;
+      const famPos = Array.from(famMap.values()).filter(x => x.gm >= 0).length;
       const appCls = medGm == null ? '' : (medGm >= 0 ? 'pos' : 'neg');
 
-      // Keep top 4 vintage switcher badges strictly synced with current utilization (and live rent for active GPU)
+      // Keep top 4 vintage switcher badges strictly synced with current utilization & share-weighted C2 formula
       vintageBtns.forEach(btn => {
         const g = btn.getAttribute('data-seesaw-gpu');
         const vp = profiles[g];
         const gmEl = btn.querySelector('.sv-gm');
         if (!vp || !gmEl || !vp.simModels.length) return;
         const useRent = g === activeGpu ? rent : vp.defaultRent;
-        const gMed = medianOf(vp.simModels.map(m => (1 - useRent / (m.rev100 * util)) * 100));
-        if (gMed != null) {
-          gmEl.textContent = `${gMed >= 0 ? '+' : '−'}${Math.abs(gMed).toFixed(0)}%`;
-          gmEl.className = `sv-gm ${gMed >= 0 ? 'pos' : 'neg'}`;
+        const gWt = calcShareWtGm(vp.simModels, useRent, util);
+        if (gWt != null) {
+          gmEl.textContent = `${gWt >= 0 ? '+' : '−'}${Math.abs(gWt).toFixed(0)}%`;
+          gmEl.className = `sv-gm ${gWt >= 0 ? 'pos' : 'neg'}`;
         }
       });
 
       marginEl.textContent = medGm != null ? `${medGm >= 0 ? '+' : '−'}${Math.abs(medGm).toFixed(1)}%` : '—';
       marginEl.className = `seesaw-big-num ${appCls}`;
       posCountEl.textContent = isEn
-        ? `${posCount}/${computedModels.length} models profitable`
-        : `${posCount}/${computedModels.length} 款模型租卡盈利`;
+        ? (famTot < computedModels.length ? `${famPos}/${famTot} families profitable (${posCount}/${computedModels.length} SKUs)` : `${posCount}/${computedModels.length} models profitable`)
+        : (famTot < computedModels.length ? `${famPos}/${famTot} 独立家族盈利 (${posCount}/${computedModels.length} 款)` : `${posCount}/${computedModels.length} 款模型租卡盈利`);
       svgRightText.textContent = medGm != null ? `${medGm >= 0 ? '+' : '−'}${Math.abs(medGm).toFixed(1)}%` : '—';
       svgRightBox.setAttribute('stroke', medGm != null && medGm >= 0 ? '#1b5e3f' : '#9e2a2b');
       panRight.className = `seesaw-pan pan-app${medGm != null && medGm >= 0 ? ' is-good' : ' is-danger'}`;
@@ -2424,8 +2486,13 @@
           </div>`;
       }).join('');
 
-      // 3. Exact Break-Even Rent Threshold & Crimson Unviable Callout (e.g. H100 BE $0.40/h <= $0.50/h opex)
-      const medRev100 = medianOf(simModels.map(m => m.rev100));
+      // 3. Exact Share-Weighted Break-Even Rent Threshold & Crimson Unviable Callout
+      // GM_wt(r, u) = 1 - (r/u) * [sum(w_i / rev100_i) / sum(w_i)] = 0  ==>  beRent = u * sum(w_i) / sum(w_i / rev100_i)
+      const wtInvRevSum = simModels.reduce((acc, m) => acc + ((Number(m.sharePct) || 0) / m.rev100), 0);
+      const wtShareSum = simModels.reduce((acc, m) => acc + (Number(m.sharePct) || 0), 0);
+      const medRev100 = (wtShareSum > 0 && wtInvRevSum > 0)
+        ? (wtShareSum / wtInvRevSum)
+        : medianOf(simModels.map(m => m.rev100));
       const beRent60 = p.medianAppBreakevenRent60UsdHr != null
         ? p.medianAppBreakevenRent60UsdHr
         : (medRev100 != null ? medRev100 * 0.6 : null);
@@ -2461,16 +2528,16 @@
         if (rent <= beRent + 1e-6) {
           const cushion = Math.max(0, beRent - rent);
           breakevenEl.innerHTML = isEn
-            ? `<strong>Breakeven Ceiling (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, current rent <strong>$${rent.toFixed(2)}/h</strong> is already below the top open-model breakeven ceiling of <strong>$${beRent.toFixed(2)}/h</strong> (a <strong>+$${cushion.toFixed(2)}/h</strong> margin cushion — median rental GM is positive); median margin only flips negative if rent rises above <strong>$${beRent.toFixed(2)}/h</strong> (where Neocloud payback would be <strong>${bePbStr}</strong>).${esc(omNote)}`
-            : `<strong>盈亏天花板测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当前租金 <strong>$${rent.toFixed(2)}/h</strong> 已低于头部开源模型租卡保本上限 <strong>$${beRent.toFixed(2)}/h</strong>（享有 <strong>$${cushion.toFixed(2)}/h</strong> 利润缓冲，中位毛利已为正）；仅当租金回升突破 <strong>$${beRent.toFixed(2)}/h</strong> 时租卡中位才会重新转亏（届时算力云回本将缩短至 <strong>${bePbStr}</strong>）。${esc(omNote)}`;
+            ? `<strong>Breakeven Ceiling (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, current rent <strong>$${rent.toFixed(2)}/h</strong> is already below the share-weighted breakeven ceiling of <strong>$${beRent.toFixed(2)}/h</strong> (a <strong>+$${cushion.toFixed(2)}/h</strong> margin cushion — share-weighted rental GM is positive); it only flips negative if rent rises above <strong>$${beRent.toFixed(2)}/h</strong> (where Neocloud payback would be <strong>${bePbStr}</strong>).${esc(omNote)}`
+            : `<strong>盈亏天花板测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当前租金 <strong>$${rent.toFixed(2)}/h</strong> 已低于头部开源模型流量加权保本上限 <strong>$${beRent.toFixed(2)}/h</strong>（享有 <strong>$${cushion.toFixed(2)}/h</strong> 利润缓冲，加权毛利已为正）；仅当租金回升突破 <strong>$${beRent.toFixed(2)}/h</strong> 时加权毛利才会重新转亏（届时算力云回本将缩短至 <strong>${bePbStr}</strong>）。${esc(omNote)}`;
         } else {
           breakevenEl.innerHTML = isEn
-            ? `<strong>Breakeven Inflection (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, top open-model ${esc(p.gpu)} median rental margin turns positive only if rent falls below <strong>$${beRent.toFixed(2)}/h</strong>; at that rent, Neocloud payback becomes <strong>${bePbStr}</strong>.${esc(omNote)}`
-            : `<strong>盈亏拐点测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 ${esc(p.gpu)} 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型租卡中位毛利才正式翻正；届时算力云单卡回本将变为 <strong>${bePbStr}</strong>。${esc(omNote)}`;
+            ? `<strong>Breakeven Inflection (${esc(p.gpu)}):</strong> At <strong>${utilPct}%</strong> utilization, share-weighted ${esc(p.gpu)} rental margin turns positive only if rent falls below <strong>$${beRent.toFixed(2)}/h</strong>; at that rent, Neocloud payback becomes <strong>${bePbStr}</strong>.${esc(omNote)}`
+            : `<strong>盈亏拐点测算（${esc(p.gpu)}）：</strong>在当前 <strong>${utilPct}%</strong> 利用率下，当 ${esc(p.gpu)} 租金跌破 <strong>$${beRent.toFixed(2)}/h</strong>，头部开源模型流量加权租卡毛利才正式翻正；届时算力云单卡回本将变为 <strong>${bePbStr}</strong>。${esc(omNote)}`;
         }
       }
 
-      // 4. Seesaw Tilt Angle & Regime Stamp (native ZH & EN — explicitly distinguishing open-weight rental vs C1 closed-model scissors)
+      // 4. Seesaw Tilt Angle & Regime Stamp (native ZH & EN — share-weighted basis + family count)
       let tiltDeg = 0;
       let regimeText = '';
       let regimeCls = 'infra';
@@ -2478,7 +2545,7 @@
         tiltDeg = -11;
         regimeCls = 'squeeze';
         regimeText = isEn
-          ? `⚠ Frontier Inference Stranded (${p.gpu}): Rental margin ${medGm != null ? `${medGm.toFixed(0)}%` : '—'} — breakeven rent falls below fixed opex`
+          ? `⚠ Frontier Inference Stranded (${p.gpu}): Share-wt rental margin ${medGm != null ? `${medGm.toFixed(0)}%` : '—'} — breakeven rent falls below fixed opex`
           : `⚠ 前沿推理搁浅（${p.gpu}）：应用保本租金击穿电费运维，老卡前沿推理已被新代深度蚕食`;
       } else if (overRedline && (medGm == null || medGm < 0)) {
         tiltDeg = 0;
@@ -2490,20 +2557,20 @@
         tiltDeg = 11;
         regimeCls = 'app';
         regimeText = isEn
-          ? `Open-Weight Inflection (${p.gpu}): Cloud breaches 36m payback while open-model rental GM turns positive`
-          : `开源推理拐点（${p.gpu}）：算力云跌破 36 月回本红线，开源模型租卡毛利翻正`;
+          ? `Open-Weight Inflection (${p.gpu}): Cloud breaches 36m payback while share-weighted open-model rental GM turns positive`
+          : `开源推理拐点（${p.gpu}）：算力云跌破 36 月回本红线，开源模型流量加权租卡毛利翻正`;
       } else if (medGm != null && medGm >= 0) {
         tiltDeg = 6;
         regimeCls = 'app';
         regimeText = isEn
-          ? `Open-Weight Win-Win (${p.gpu}): Open-model rental GM is positive while cloud stays inside 36m payback (US closed-model 90D scissors in C1)`
-          : `开源租卡甜蜜区（${p.gpu}）：头部开源模型租卡中位翻正，算力云仍在 36 月红线内回本（美系闭源 90D 剪刀差另见 C1）`;
-      } else if (posCount >= 2) {
+          ? `Open-Weight Win-Win (${p.gpu}): Share-weighted rental GM is positive (${famPos}/${famTot} families) while cloud stays inside 36m payback`
+          : `开源租卡甜蜜区（${p.gpu}）：流量加权租卡毛利已翻正（${famPos}/${famTot} 家族盈利），算力云仍在 36 月红线内回本`;
+      } else if (famPos >= 1) {
         tiltDeg = -4;
         regimeCls = 'transition';
         regimeText = isEn
-          ? `Transition Tug-of-War (${p.gpu}): ${posCount}/${computedModels.length} top models profitable, median still squeezed`
-          : `过渡拉锯区：已有 ${posCount}/${computedModels.length} 款头部模型翻正，但中位毛利仍受算力租金挤压`;
+          ? `Near Breakeven (${p.gpu}): Only ${famPos}/${famTot} model family profitable (${posCount}/${computedModels.length} SKUs); share-weighted rental GM still ${medGm.toFixed(1)}%`
+          : `贴近盈亏拉锯（${p.gpu}）：仅 ${famPos}/${famTot} 个独立模型家族盈利（${posCount}/${computedModels.length} 款），流量加权租卡毛利仍在 ${medGm.toFixed(1)}%`;
       } else {
         tiltDeg = -10;
         regimeCls = 'infra';
@@ -2514,8 +2581,8 @@
 
       if (rightTitleEl) {
         rightTitleEl.textContent = isEn
-          ? `Right · ${p.gpu} Rental GM (${utilPct}% Util)`
-          : `右盘 · ${p.gpu} 租卡毛利 (${utilPct}% 利用率)`;
+          ? `Right · ${p.gpu} Share-Wt Rental GM (${utilPct}% Util)`
+          : `右盘 · ${p.gpu} 流量加权租卡毛利 (${utilPct}% 利用率)`;
       }
       regimeEl.textContent = regimeText;
       regimeEl.className = `seesaw-regime ${regimeCls}`;
@@ -2884,16 +2951,20 @@
 
     const ownedGm = app.b200OwnedMedPct != null ? app.b200OwnedMedPct : app.ownedMedPct;
     const rentalGm = app.b200RentalMedPct != null ? app.b200RentalMedPct : app.rentalMedPct;
+    const b300RentalGm = app.rentalMedPct;
     const rentModels = app.models.filter(m => m && m.hardware && m.hardware.b200 && m.hardware.b200.rental && num(m.hardware.b200.rental.gm60Pct, null) != null);
     const rentPosCnt = rentModels.filter(m => Number(m.hardware.b200.rental.gm60Pct) > 0).length;
     const rentTotCnt = rentModels.length;
+    const b200Fam = app.b200Fam || {};
+    const famPosCnt = b200Fam.profitableFamilyCount != null ? b200Fam.profitableFamilyCount : rentPosCnt;
+    const famTotCnt = b200Fam.familyCount != null ? b200Fam.familyCount : rentTotCnt;
 
     // Official flip ONLY when backend Line C confirms VALUE_MIGRATION_TO_APP (90D B200 <= -5% & 90D US3 Token >= -5% & Vol >= 0%)
     const appFlipped = lineCState === 'VALUE_MIGRATION_TO_APP';
-    // Early/local softening: open-weight Blackwell rental GM positive or B200 30D dip while US closed-model 90D scissors still compressing
-    const appPartial = !appFlipped && ((b200D30 != null && b200D30 <= -10) || (rentalGm != null && rentalGm >= 0));
+    // Partial/local signal: B200 30D dip or B300 weighted positive while B200 share-weighted rental is still negative/breakeven
+    const appPartial = !appFlipped && ((b200D30 != null && b200D30 <= -10) || (rentalGm != null && rentalGm >= 0) || (b300RentalGm != null && b300RentalGm >= 0));
 
-    // Horizontal gauge maps B200 open-weight rental inference gross margin on [-80%, +80%] vs 0% breakeven threshold
+    // Horizontal gauge maps B200 share-weighted rental inference gross margin on [-80%, +80%] vs 0% breakeven threshold
     const appMin = -80;
     const appMax = 80;
     const appSpan = appMax - appMin;
@@ -2906,35 +2977,33 @@
     const appFillTone = appFlipped ? 'positive' : (appPartial ? 'warn' : 'pending');
     const appCls = appFlipped ? 'triggered' : (appPartial ? 'near' : '');
     const appPill = en
-      ? (appFlipped ? 'Flipped to Apps' : (appPartial ? 'Open-Weight Only' : 'Not Yet'))
-      : (appFlipped ? '已切向应用' : (appPartial ? '开源先行 · 闭源承压' : '尚未切换'));
+      ? (appFlipped ? 'Flipped to Apps' : (rentalGm != null && rentalGm >= 0 ? 'Open-Weight Only' : (appPartial ? 'Near Breakeven' : 'Not Yet')))
+      : (appFlipped ? '已切向应用' : (rentalGm != null && rentalGm >= 0 ? '开源先行 · 闭源承压' : (appPartial ? '贴近盈亏 · 未翻正' : '尚未切换')));
     const ownedTag = ownedGm != null ? `${fmtSigned(ownedGm, 1)}${ownedGm >= 60 ? '' : ' (<60%)'}` : '—';
+    const b300TagEn = b300RentalGm != null ? ` · B300 ${fmtSigned(b300RentalGm, 1)}` : '';
+    const b300TagZh = b300RentalGm != null ? ` · B300 加权 ${fmtSigned(b300RentalGm, 1)}` : '';
     const appStatus = en
       ? (appFlipped
         ? `90D scissors closed · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
-        : (appPartial
-          ? (rentalGm != null && rentalGm >= 0
-            ? `Open-weight >0% (${rentPosCnt}/${rentTotCnt}) · US closed 90D scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} still tight`
-            : `US closed 90D scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} (Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}) still compressing`)
-          : `B200 30D ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · Owned ${ownedTag}`))
+        : (rentalGm != null && rentalGm >= 0
+          ? `B200 wt >0% (${famPosCnt}/${famTotCnt} fam) · US closed 90D scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}`
+          : `B200 ${famPosCnt}/${famTotCnt} fam (${rentPosCnt}/${rentTotCnt} SKUs)${b300TagEn} · 90D scissors ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}`))
       : (appFlipped
         ? `90D 剪刀差收敛 · B200 ${b200_90 != null ? fmtSigned(b200_90, 1) : '—'} · Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}`
-        : (appPartial
-          ? (rentalGm != null && rentalGm >= 0
-            ? `开源租卡已翻正 (${rentPosCnt}/${rentTotCnt}) · 美系闭源 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'} 仍承压`
-            : `美系闭源 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}（Token ${us3_90 != null ? fmtSigned(us3_90, 1) : '—'}）未止跌`)
-          : `B200 近30天 ${b200D30 != null ? fmtSigned(b200D30, 1) : '—'} · 自建 ${ownedTag}`));
+        : (rentalGm != null && rentalGm >= 0
+          ? `B200 加权翻正 (${famPosCnt}/${famTotCnt}家族) · 美系闭源 90D 剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}`
+          : `B200 仅 ${famPosCnt}/${famTotCnt} 家族盈利 (${rentPosCnt}/${rentTotCnt}款)${b300TagZh} · 闭源剪刀差 ${scissors90 != null ? scissors90.toFixed(2) + '×' : '—'}`));
     const appTipVerdict = en
       ? (appFlipped
         ? 'Line C confirms value migration to the application layer.'
-        : (appPartial
-          ? 'Open-weight Blackwell rental margins have turned positive, but US closed-model 90D scissors remain elevated as Token prices compress faster than compute rents — broad value migration has not yet confirmed.'
-          : 'Value has not yet migrated to the application layer.'))
+        : (rentalGm != null && rentalGm >= 0
+          ? 'Share-weighted open-weight Blackwell rental margins have turned positive, but US closed-model 90D scissors remain elevated — broad value migration has not yet confirmed.'
+          : 'B200 share-weighted rental GM remains negative (only 1 of 3 independent model families is profitable; B300 is positive) and US closed-model 90D scissors remain elevated — value has not yet broadly shifted to apps.'))
       : (appFlipped
         ? '主线 C 已确认价值向应用层迁移。'
-        : (appPartial
-          ? '开源模型在 Blackwell 上的租卡毛利已局部翻正，但美系闭源 90D 主窗口剪刀差仍高、Token 仍在杀价，行业利润大头尚未全面切向应用层。'
-          : '利润尚未切向应用层。'));
+        : (rentalGm != null && rentalGm >= 0
+          ? '开源模型在 Blackwell 上的流量加权租卡毛利已局部翻正，但美系闭源 90D 剪刀差仍高，全面迁移尚未确认。'
+          : '主力 B200 流量加权租卡毛利仍为负（去重后仅 1/3 独立模型家族盈利，仅新代 B300 翻正），且美系闭源 90D 剪刀差仍高，利润大头尚未切向应用层。'));
 
     const meters = [
       {
@@ -2997,7 +3066,7 @@
         fillTone: appFillTone,
         cls: appCls,
         readout: rentalGm != null ? fmtSigned(rentalGm, 1) : '—',
-        unit: en ? 'B200 Open-Model Rental GM' : 'B200 开源租卡毛利',
+        unit: en ? 'B200 Share-Wt Rental GM' : 'B200 流量加权租卡毛利',
         zoneKind: 'positive',
         zoneLeft: appTickPct,
         zoneWidth: Math.max(0, 100 - appTickPct),

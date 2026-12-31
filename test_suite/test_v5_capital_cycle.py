@@ -796,10 +796,16 @@ def test_d4b_b300_cannibalizer_and_b200_squeezed_statuses() -> None:
     by_gpu = {r["gpu"]: r for r in vint["vintages"]}
     assert by_gpu["B300"]["status"] == "CANNIBALIZER"
     for gpu, r in by_gpu.items():
+        rent_basis = r.get("shareWeightedRentalGm60Pct")
+        if rent_basis is None:
+            rent_basis = r["medianRentalGm60Pct"]
+        own_basis = r.get("shareWeightedOwnedGm60Pct")
+        if own_basis is None:
+            own_basis = r["medianOwnedGm60Pct"]
         expected_status = (
             "CANNIBALIZER"
-            if r["medianRentalGm60Pct"] >= 0.0
-            else ("SQUEEZED_TRANSITION" if r["medianOwnedGm60Pct"] >= 0.0 else "STRANDED_FRONTIER_INFERENCE")
+            if rent_basis >= 0.0
+            else ("SQUEEZED_TRANSITION" if own_basis >= 0.0 else "STRANDED_FRONTIER_INFERENCE")
         )
         assert r["status"] == expected_status, f"{gpu}: {r['status']} != {expected_status}"
         assert r["medianRentalGm70Pct"] > r["medianRentalGm60Pct"], f"Expected 70% GM > 60% GM on {gpu}"

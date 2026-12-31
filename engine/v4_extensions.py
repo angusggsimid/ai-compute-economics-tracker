@@ -1037,12 +1037,23 @@ def build_fracture_cards(
     ocpi_pts = [{"date": r["date"], "value": r["b200OcpiBase100"]} for r in c1_series if r.get("b200OcpiBase100") is not None]
     otpi_pts = [{"date": r["date"], "value": r["us3GeoMeanBase100"]} for r in c1_series if r.get("us3GeoMeanBase100") is not None]
     c2_prof = line_c.get("c2Profitability") or {}
-    rent_gm = c2_prof.get("medianB200RentalGm60Pct")
+    rent_gm = c2_prof.get("shareWeightedB200RentalGm60Pct")
+    if rent_gm is None:
+        rent_gm = c2_prof.get("medianB200RentalGm60Pct")
     if rent_gm is None:
         rent_gm = (c2_prof.get("summary") or {}).get("medianB200RentalGm60Pct")
-    b300_rent_gm = c2_prof.get("medianB300RentalGm60Pct")
+    b300_rent_gm = c2_prof.get("shareWeightedB300RentalGm60Pct")
+    if b300_rent_gm is None:
+        b300_rent_gm = c2_prof.get("medianB300RentalGm60Pct")
     if b300_rent_gm is None:
         b300_rent_gm = (c2_prof.get("summary") or {}).get("medianB300RentalGm60Pct")
+    fam_sum = c2_prof.get("familySummary") or {}
+    b200_fam = fam_sum.get("b200") or {}
+    b300_fam = fam_sum.get("b300") or {}
+    b200_fam_zh = f"（{b200_fam['profitableFamilyCount']}/{b200_fam['familyCount']}家族）" if b200_fam.get("familyCount") else ""
+    b200_fam_en = f" ({b200_fam['profitableFamilyCount']}/{b200_fam['familyCount']} fam)" if b200_fam.get("familyCount") else ""
+    b300_fam_zh = f"（{b300_fam['profitableFamilyCount']}/{b300_fam['familyCount']}家族）" if b300_fam.get("familyCount") else ""
+    b300_fam_en = f" ({b300_fam['profitableFamilyCount']}/{b300_fam['familyCount']} fam)" if b300_fam.get("familyCount") else ""
     scissors = c1_win.get("scissorsRatioLatest")
     if scissors is None:
         scissors = c1_win.get("scissorsRatio")
@@ -1079,15 +1090,15 @@ def build_fracture_cards(
         f4_st, f4_lbl, f4_lbl_en, f4_tone = "aligned", "利润传导均衡", "Balanced Transfer", "positive"
 
     if isinstance(scissors, (int, float)) and isinstance(rent_gm, (int, float)):
-        b200_clause = f"存量 B200 租卡中位仍亏 {abs(rent_gm):.0f}%" if rent_gm < 0 else f"B200 租卡中位净赚 {rent_gm:.0f}%"
-        b200_clause_en = f"B200 rental median still loses {abs(rent_gm):.0f}%" if rent_gm < 0 else f"B200 rental median earns +{rent_gm:.0f}%"
+        b200_clause = f"B200 流量加权租卡仍微亏 {abs(rent_gm):.1f}%{b200_fam_zh}" if rent_gm < 0 else f"B200 流量加权租卡净赚 {rent_gm:.1f}%{b200_fam_zh}"
+        b200_clause_en = f"B200 share-weighted rental GM still {rent_gm:+.1f}%{b200_fam_en}" if rent_gm < 0 else f"B200 share-weighted rental GM {rent_gm:+.1f}%{b200_fam_en}"
         b300_clause = (
-            f"（新代 B300 已翻正至 {b300_rent_gm:+.0f}%）"
+            f"（仅新代 B300 翻正至 {b300_rent_gm:+.1f}%{b300_fam_zh}）"
             if isinstance(b300_rent_gm, (int, float)) and b300_rent_gm >= 0 and rent_gm < 0
-            else (f"（B300 租卡 {b300_rent_gm:+.0f}%）" if isinstance(b300_rent_gm, (int, float)) else "")
+            else (f"（B300 加权 {b300_rent_gm:+.1f}%{b300_fam_zh}）" if isinstance(b300_rent_gm, (int, float)) else "")
         )
         b300_clause_en = (
-            f" (B300 rental {b300_rent_gm:+.0f}%)"
+            f" (B300 weighted {b300_rent_gm:+.1f}%{b300_fam_en})"
             if isinstance(b300_rent_gm, (int, float))
             else ""
         )
@@ -1100,14 +1111,14 @@ def build_fracture_cards(
         f4_story_alert_en = "Compute pricing continues to pressure application inference margins"
 
     if isinstance(rent_gm, (int, float)) and rent_gm < 0:
-        f4_watch = "算力成交价坚挺而 Token 售价下行、B200 租卡推理中位仍亏损 → 利润大头仍滞留硬件与自持云厂。"
-        f4_watch_en = "Firm realized compute prices vs falling token prices leave B200 rental inference negative -> value remains trapped in hardware and self-owned clouds."
+        f4_watch = f"主力 B200 流量加权租卡推理仍处负区间（{rent_gm:+.1f}%{b200_fam_zh}，仅单一模型家族盈利）→ 利润大头仍偏硬件与自持云厂，全面切向应用尚待确认。"
+        f4_watch_en = f"Flagship B200 share-weighted rental GM remains negative ({rent_gm:+.1f}%{b200_fam_en}) -> profits remain tilted toward hardware and self-owned clouds."
     elif narrowing_from_peak:
-        f4_watch = f"B200/B300 租卡中位毛利已翻正且剪刀差较90日峰值（{peak_scissors:.2f}×）显著收窄，但绝对水平仍偏高 → 价值向应用转移进入验证期，留意低价模型毛利再受挤压。"
-        f4_watch_en = f"B200/B300 rental GM is positive and scissors narrowed {abs(drop_from_peak_pct):.0f}% off the {peak_scissors:.2f}x 90D peak, but stays elevated -> app margin transfer is in proof-of-durability phase."
+        f4_watch = f"B200/B300 流量加权租卡毛利已翻正且剪刀差较90日峰值（{peak_scissors:.2f}×）显著收窄，但绝对水平仍偏高 → 价值向应用转移进入验证期。"
+        f4_watch_en = f"B200/B300 share-weighted rental GM is positive and scissors narrowed {abs(drop_from_peak_pct):.0f}% off the {peak_scissors:.2f}x 90D peak -> app transfer is in proof-of-durability phase."
     elif isinstance(scissors, (int, float)) and scissors >= 1.08:
-        f4_watch = "B200/B300 租卡中位毛利虽已翻正，但算力/Token 剪刀差仍高（Token 降价快于算力回落）→ 价值向应用转移尚未稳固，警惕低价模型毛利再被压缩。"
-        f4_watch_en = "B200/B300 rental GM is positive, yet the compute/token scissors remains elevated -> app margin transfer is not yet secure; watch low-priced models for re-compression."
+        f4_watch = "B200/B300 流量加权租卡毛利虽已翻正，但算力/Token 剪刀差仍高（Token 降价快于算力回落）→ 价值向应用转移尚未稳固。"
+        f4_watch_en = "B200/B300 share-weighted rental GM is positive, yet compute/token scissors remains elevated -> app margin transfer is not yet secure."
     else:
         f4_watch = "算力成交价与 Token 均价同步收敛、主流租卡推理毛利维持正值 → 利润正由硬件泵站平稳传导至应用层。"
         f4_watch_en = "Compute and token prices are converging with positive mainstream rental GM -> profits are transferring smoothly from compute to apps."
@@ -1134,8 +1145,8 @@ def build_fracture_cards(
             if isinstance(scissors, (int, float))
             else "Scissors —"
         ),
-        "readingB": f"B200 租卡毛利 {rent_gm:+.1f}%" + (f" · B300 {b300_rent_gm:+.1f}%" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "租卡毛利 —",
-        "readingBEn": f"B200 rental GM {rent_gm:+.1f}%" + (f" · B300 {b300_rent_gm:+.1f}%" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "Rental GM —",
+        "readingB": f"B200 加权租卡 {rent_gm:+.1f}%{b200_fam_zh}" + (f" · B300 {b300_rent_gm:+.1f}%{b300_fam_zh}" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "租卡毛利 —",
+        "readingBEn": f"B200 wt rental {rent_gm:+.1f}%{b200_fam_en}" + (f" · B300 {b300_rent_gm:+.1f}%{b300_fam_en}" if isinstance(b300_rent_gm, (int, float)) else "") if isinstance(rent_gm, (int, float)) else "Rental GM —",
         "storyAlert": f4_story_alert,
         "storyAlertEn": f4_story_alert_en,
         "watchFor": f4_watch,

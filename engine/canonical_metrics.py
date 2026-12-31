@@ -2843,11 +2843,14 @@ def line_c2_dynamic_profitability(
     cur_models = ledger_raw.get("currentModels") or {}
     ledger_models = ledger_raw.get("models") or {}
 
+    def _r2(val: Any) -> Optional[float]:
+        return round(float(val), 2) if isinstance(val, (int, float)) else None
+
     b1_cards = b1_desk.get("cards") or {}
-    b300_rental = (b1_cards.get("B300") or {}).get("median")
-    b200_rental = (b1_cards.get("B200") or {}).get("median")
-    h200_rental = (b1_cards.get("H200") or {}).get("median")
-    h100_rental = (b1_cards.get("H100") or {}).get("median")
+    b300_rental = _r2((b1_cards.get("B300") or {}).get("median"))
+    b200_rental = _r2((b1_cards.get("B200") or {}).get("median"))
+    h200_rental = _r2((b1_cards.get("H200") or {}).get("median"))
+    h100_rental = _r2((b1_cards.get("H100") or {}).get("median"))
 
     from engine.v5_market import compute_fixed_pool_metrics, fixed_pool_spec
 
@@ -3007,7 +3010,7 @@ def line_c2_dynamic_profitability(
     used_fallback = len(matched_rows) < 3
     primary_rows = list(matched_rows) + (fallback_rows if used_fallback else [])
 
-    # Compute summary medians on primary rows for B300 & B200
+    # Compute raw median, traffic-weighted mean, and family-deduped median on primary rows
     def _med_gm(hw: str, cost_mode: str) -> Optional[float]:
         vals = [
             r["hardware"][hw][cost_mode]["gm60Pct"]
@@ -3015,6 +3018,50 @@ def line_c2_dynamic_profitability(
             if hw in r["hardware"] and r["hardware"][hw].get(cost_mode) and isinstance(r["hardware"][hw][cost_mode].get("gm60Pct"), (int, float))
         ]
         return round(float(median(vals)), 1) if vals else None
+
+    def _wt_gm(hw: str, cost_mode: str) -> Optional[float]:
+        num_sum = 0.0
+        den_sum = 0.0
+        for r in primary_rows:
+            if hw in r["hardware"] and r["hardware"][hw].get(cost_mode):
+                val = r["hardware"][hw][cost_mode].get("gm60Pct")
+                sh = r.get("sharePct")
+                if isinstance(val, (int, float)) and isinstance(sh, (int, float)) and sh > 0:
+                    num_sum += float(val) * float(sh)
+                    den_sum += float(sh)
+        return round(num_sum / den_sum, 1) if den_sum > 0 else _med_gm(hw, cost_mode)
+
+    def _fam_reps(hw: str, cost_mode: str) -> List[float]:
+        by_fam: Dict[str, Tuple[float, float]] = {}
+        for r in primary_rows:
+            if hw in r["hardware"] and r["hardware"][hw].get(cost_mode):
+                val = r["hardware"][hw][cost_mode].get("gm60Pct")
+                if not isinstance(val, (int, float)):
+                    continue
+                sh = float(r.get("sharePct") or 0.0)
+                fk = str(r.get("sharedInferencexKey") or r.get("bareSlug") or r.get("name") or "")
+                prev = by_fam.get(fk)
+                if prev is None or sh > prev[0]:
+                    by_fam[fk] = (sh, float(val))
+        return [v[1] for v in by_fam.values()]
+
+    def _fam_med_gm(hw: str, cost_mode: str) -> Optional[float]:
+        vals = _fam_reps(hw, cost_mode)
+        return round(float(median(vals)), 1) if vals else None
+
+    def _fam_summary(hw: str) -> Dict[str, int]:
+        sku_vals = [
+            float(r["hardware"][hw]["rental"]["gm60Pct"])
+            for r in primary_rows
+            if hw in r["hardware"] and r["hardware"][hw].get("rental") and isinstance(r["hardware"][hw]["rental"].get("gm60Pct"), (int, float))
+        ]
+        fam_vals = _fam_reps(hw, "rental")
+        return {
+            "skuCount": len(sku_vals),
+            "profitableSkuCount": sum(1 for v in sku_vals if v > 0),
+            "familyCount": len(fam_vals),
+            "profitableFamilyCount": sum(1 for v in fam_vals if v > 0),
+        }
 
     return {
         "openrouterLatestWeek": inferencex_raw.get("openrouterLatestWeek"),
@@ -3036,6 +3083,7 @@ def line_c2_dynamic_profitability(
         "fixedPoolSpec": fixed_pool_spec(),
         "top9MatchedCount": len(matched_rows),
         "usedFallbackAnchors": used_fallback,
+        "headlineBasis": "share_weighted",
         "medianB300OwnedGm60Pct": _med_gm("b300", "owned"),
         "medianB300RentalGm60Pct": _med_gm("b300", "rental"),
         "medianB200OwnedGm60Pct": _med_gm("b200", "owned"),
@@ -3044,6 +3092,28 @@ def line_c2_dynamic_profitability(
         "medianH200RentalGm60Pct": _med_gm("h200", "rental"),
         "medianH100OwnedGm60Pct": _med_gm("h100", "owned"),
         "medianH100RentalGm60Pct": _med_gm("h100", "rental"),
+        "shareWeightedB300OwnedGm60Pct": _wt_gm("b300", "owned"),
+        "shareWeightedB300RentalGm60Pct": _wt_gm("b300", "rental"),
+        "shareWeightedB200OwnedGm60Pct": _wt_gm("b200", "owned"),
+        "shareWeightedB200RentalGm60Pct": _wt_gm("b200", "rental"),
+        "shareWeightedH200OwnedGm60Pct": _wt_gm("h200", "owned"),
+        "shareWeightedH200RentalGm60Pct": _wt_gm("h200", "rental"),
+        "shareWeightedH100OwnedGm60Pct": _wt_gm("h100", "owned"),
+        "shareWeightedH100RentalGm60Pct": _wt_gm("h100", "rental"),
+        "familyDedupedB300OwnedGm60Pct": _fam_med_gm("b300", "owned"),
+        "familyDedupedB300RentalGm60Pct": _fam_med_gm("b300", "rental"),
+        "familyDedupedB200OwnedGm60Pct": _fam_med_gm("b200", "owned"),
+        "familyDedupedB200RentalGm60Pct": _fam_med_gm("b200", "rental"),
+        "familyDedupedH200OwnedGm60Pct": _fam_med_gm("h200", "owned"),
+        "familyDedupedH200RentalGm60Pct": _fam_med_gm("h200", "rental"),
+        "familyDedupedH100OwnedGm60Pct": _fam_med_gm("h100", "owned"),
+        "familyDedupedH100RentalGm60Pct": _fam_med_gm("h100", "rental"),
+        "familySummary": {
+            "b300": _fam_summary("b300"),
+            "b200": _fam_summary("b200"),
+            "h200": _fam_summary("h200"),
+            "h100": _fam_summary("h100"),
+        },
         "models": primary_rows,
         "closedAnchors": closed_anchors,
         "fallbackAnchors": fallback_rows,
@@ -3485,9 +3555,22 @@ def evaluate_line_c_stance(
     scissors = w90.get("scissorsRatioLatest")
     disp = w90.get("dispersion") or {}
 
-    gm_b300_own = c2.get("medianB300OwnedGm60Pct")
-    gm_b300_rent = c2.get("medianB300RentalGm60Pct")
-    gm_b200_rent = c2.get("medianB200RentalGm60Pct")
+    gm_b300_own = c2.get("shareWeightedB300OwnedGm60Pct")
+    if gm_b300_own is None:
+        gm_b300_own = c2.get("medianB300OwnedGm60Pct")
+    gm_b300_rent = c2.get("shareWeightedB300RentalGm60Pct")
+    if gm_b300_rent is None:
+        gm_b300_rent = c2.get("medianB300RentalGm60Pct")
+    gm_b200_rent = c2.get("shareWeightedB200RentalGm60Pct")
+    if gm_b200_rent is None:
+        gm_b200_rent = c2.get("medianB200RentalGm60Pct")
+    fam_sum = c2.get("familySummary") or {}
+    b200_fam = fam_sum.get("b200") or {}
+    b300_fam = fam_sum.get("b300") or {}
+    b200_fam_tag = (
+        f"（仅 {b200_fam['profitableFamilyCount']}/{b200_fam['familyCount']} 个独立模型家族盈利，对应 {b200_fam['profitableSkuCount']}/{b200_fam['skuCount']} 款）"
+        if b200_fam.get("familyCount") else ""
+    )
 
     vol_4w = c3.get("volume4wVsPrior4wPct")
     latest_wk = c3.get("latestWeek") or {}
@@ -3533,11 +3616,11 @@ def evaluate_line_c_stance(
     if all(isinstance(v, (int, float)) for v in (b200_90, us3_90, scissors, gm_b200_rent)):
         b200_verb = "涨" if b200_90 >= 0 else "跌"
         if isinstance(gm_b300_rent, (int, float)) and gm_b300_rent >= 0 and gm_b200_rent < 0:
-            rent_clause = f"存量 B200 按需租卡中位仍亏 {gm_b200_rent:+.1f}%（新代 B300 租卡中位已翻正至 {gm_b300_rent:+.1f}%），主流存量卡仍倒逼大厂自建或换代 B300"
+            rent_clause = f"主力 B200 按需租卡流量加权毛利仍在 {gm_b200_rent:+.1f}%{b200_fam_tag}，仅新代 B300 流量加权翻正至 {gm_b300_rent:+.1f}%，存量卡仍倒逼大厂自建或换代 B300"
         elif gm_b200_rent < 0:
-            rent_clause = f"头部开源模型按需租卡外跑仍承压（B200 中位 {gm_b200_rent:+.1f}%），倒逼大厂自建 B300"
+            rent_clause = f"头部开源模型按需租卡流量加权仍承压（B200 {gm_b200_rent:+.1f}%{b200_fam_tag}），倒逼大厂自建 B300"
         else:
-            rent_clause = f"头部开源模型按需租卡已翻正（B200 中位 {gm_b200_rent:+.1f}%）"
+            rent_clause = f"头部开源模型按需租卡流量加权已翻正（B200 {gm_b200_rent:+.1f}%{b200_fam_tag}）"
         rev_clause = "价格出现筑底迹象" if net_rev >= 0 else "降价广度仍占主导"
         summary_txt = (
             f"近 90 天 B200 算力成交价{b200_verb} {b200_90:+.1f}%，对比美国三大闭源模型成交价（{us3_90:+.1f}%，比值 {scissors:.2f} 倍）；"
@@ -3563,15 +3646,19 @@ def evaluate_line_c_stance(
         },
         {
             "id": "P2",
-            "title": "开源头部推理盈利 (60% Util)",
+            "title": "开源头部推理盈利 (60% 流量加权)",
             "targetAnchor": "section-c2",
             "status": "warning" if (isinstance(gm_b200_rent, (int, float)) and gm_b200_rent < 0) else "healthy",
-            "headline": f"B300自有 {gm_b300_own:+.1f}%" if isinstance(gm_b300_own, (int, float)) else "—",
-            "sub": f"B300外租 {gm_b300_rent:+.1f}% · B200外租 {gm_b200_rent:+.1f}%（{c2.get('top9MatchedCount', 0)}/9 Top模型）" if isinstance(gm_b300_rent, (int, float)) and isinstance(gm_b200_rent, (int, float)) else "",
+            "headline": f"B300自建 {gm_b300_own:+.1f}%" if isinstance(gm_b300_own, (int, float)) else "—",
+            "sub": f"B200外租 {gm_b200_rent:+.1f}% ({b200_fam.get('profitableFamilyCount', 0)}/{b200_fam.get('familyCount', 0)}家族) · B300外租 {gm_b300_rent:+.1f}% ({b300_fam.get('profitableFamilyCount', 0)}/{b300_fam.get('familyCount', 0)}家族)" if isinstance(gm_b300_rent, (int, float)) and isinstance(gm_b200_rent, (int, float)) else "",
             "metrics": {
-                "medianB300OwnedGm60Pct": gm_b300_own,
-                "medianB300RentalGm60Pct": gm_b300_rent,
-                "medianB200RentalGm60Pct": gm_b200_rent,
+                "shareWeightedB300OwnedGm60Pct": gm_b300_own,
+                "shareWeightedB300RentalGm60Pct": gm_b300_rent,
+                "shareWeightedB200RentalGm60Pct": gm_b200_rent,
+                "medianB300OwnedGm60Pct": c2.get("medianB300OwnedGm60Pct"),
+                "medianB300RentalGm60Pct": c2.get("medianB300RentalGm60Pct"),
+                "medianB200RentalGm60Pct": c2.get("medianB200RentalGm60Pct"),
+                "familySummary": fam_sum,
                 "top9MatchedCount": c2.get("top9MatchedCount"),
             },
         },

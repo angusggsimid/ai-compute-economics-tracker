@@ -267,7 +267,8 @@ def run_smoke(custom_url: str | None = None) -> int:
                 """() => {
                     const data = window.__INLINE_DATA__ || {};
                     const stC = ((data.lineC || {}).stance || {}).state || '';
-                    const rentB200 = ((data.lineC || {}).c2Profitability || {}).medianB200RentalGm60Pct;
+                    const c2p = (data.lineC || {}).c2Profitability || {};
+                    const rentB200 = c2p.shareWeightedB200RentalGm60Pct != null ? c2p.shareWeightedB200RentalGm60Pct : c2p.medianB200RentalGm60Pct;
                     const b200Med = ((((data.lineB || {}).b1PricingDesk || {}).cards || {}).B200 || {}).median;
                     const gauge3 = document.querySelector("[data-kill-id='app-flip']");
                     const gauge3Pill = gauge3 ? (gauge3.querySelector('.ks-pill')?.innerText || '').trim() : '';

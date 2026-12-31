@@ -1498,7 +1498,27 @@ def _fresh_badge(snapshot: dict[str, Any]) -> str:
             price_html = ""
     try:
         status = json.loads((ROOT / "tracker_data" / "deploy_refresh_status.json").read_text(encoding="utf-8"))
-        sources = status.get("sources") or []
+        sources = list(status.get("sources") or [])
+        existing_names = {str(s.get("source") or "") for s in sources}
+        # Keep topbar collector denominator aligned with coverage.json (19 collectors incl. A3 EIA & A6 Memory)
+        extra_specs = [
+            ("eia_grid_permitting", ROOT / "tracker_data" / "backfills" / "eia_grid_permitting.json", False),
+            ("memory_prices", ROOT / "tracker_data" / "backfills" / "memory_prices.json", False),
+        ]
+        for extra_name, extra_path, is_blocking in extra_specs:
+            if extra_name not in existing_names and extra_path.exists():
+                try:
+                    ex_doc = json.loads(extra_path.read_text(encoding="utf-8"))
+                    ex_st = str(ex_doc.get("refreshStatus") or "fresh")
+                    sources.append({
+                        "source": extra_name,
+                        "status": ex_st if ex_st in ("fresh", "current_for_frequency", "stale_last_good", "partial") else "fresh",
+                        "publishable": True,
+                        "blocking": is_blocking,
+                        "qualityWarnings": ex_doc.get("qualityWarnings") or [],
+                    })
+                except Exception:
+                    pass
         total = len(sources)
         generated = str(status.get("generatedAt", ""))[:16].replace("T", " ")
     except Exception:
