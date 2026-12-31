@@ -1,127 +1,95 @@
-# Tracker v2 Architecture
+# 系统架构说明（Architecture · v5 & MCP v2.0）
 
-## 时间序列产品层（2026-07-12）
+本文档描述 **AI Compute Economics Monitor** 当前生产版本的端到端技术架构。所有早期 DuckDB/SQLite、Foundry 主源与 EdgeOne 双平台方案均已退役并归档至 `docs/archive/`；当前系统遵循 **「Git 文件底表 + 采发解耦 CI + 纯静态前端 + Vercel 单平台（网页 & 只读 MCP）」** 设计。
 
-```text
-OpenRouter public model rankings chart
-  -> production_market_facts / openrouter_usage:model_total_tokens
-  -> 52 周总量、4 周均线、公开 Top 3 模型身份
+---
 
-OpenRouter models API + OpenRouterList change-point ledger
-  -> scripts/backfill_openrouter_active_prices.py
-  -> canonical_slug 到历史 model id 映射
-  -> 活跃价格层级、组合 input/output 牌价、按需单模型历史
-
-Foundry Signals public history endpoints
-  -> scripts/backfill_foundry_signals.py
-  -> 每日供应商中位价、low/high、30 日均线、provider count
-  -> GPU 价格分面、供应商变更标记、代际溢价、原频率 availability
-
-line_ready_observation + canonical_observation + production_market_facts_analysis
-  -> html_dashboard/build_time_series_dashboard.py
-  -> html_dashboard/v4/time_series_snapshot.json
-  -> html_dashboard/ai_compute_economics_monitor.html
-```
-
-线上部署链路已经与本地 DuckDB 解耦：各公开源均先落入 `tracker_data/backfills/*.json` 与按月归档 `tracker_data/archive/*/*.json.gz`，再由正式构建器生成 `public/`（含静态页面与切片 JSON）以及离线单页 `html_dashboard/ai_compute_economics_monitor.html`。GitHub Actions 负责每日采集、刷新、测试和提交；push 到 `main` 后仅通过 **Vercel** 自动部署（静态输出目录 `public/` + Serverless 只读 MCP 端点 `api/mcp.js`），数据更新不依赖用户电脑开机。`scripts/backfill_gpu_orderbook.py` 另行按日累积 GPUPerHour/Vast/RunPod 订单簿深度汇总（offer 数、GPU 数、P25/P50/P75），写入 `tracker_data/backfills/gpu_orderbook_history.json`：它是时点观测的积累型信息源（当天抓不到即永久缺口），当前不进入正式页面，单源失败记录进 quality、全部失败标为 `failed` 并告警，但不阻塞主链路发布；未来接入 Supply Price 深度证据或页面展示时再升级为硬门槛。
-
-发布质量门由 `scripts/validate_deploy_refresh.py` 统一执行。OpenRouter、Foundry 和活跃模型牌价必须为当天 `fresh`；SEC CAPEX 保留季度自然频率，抓取失败时只有五家公司最近官方值均在 150 天内才允许以 `current_for_frequency` 继续发布。任何来源缺失、缓存超期或页面测试失败都会返回非零状态，GitHub 不提交，Vercel 保留上一版。
-
-正式页面只把可比较时间序列作为主体。OpenRouter frontend 未单列的模型不得记为 0；活跃组合的 `Others / 无法匹配` 保留为可见灰色缺口，牌价 tooltip 显示匹配覆盖率。4 次订单薄/云价格快照和内部质量指标不进入主图。CAPEX 保留原生季度/事件频率，不与日频、周频合成总分。
-
-## 正式链路
+## 1. 端到端数据与发布流水线
 
 ```text
-公开源/API/页面
-  -> data_sources/market_facts.py
-  -> production_market_facts（原始、可追溯、不可静默删除）
-  -> production_market_facts_canonical（完全重复观测归并）
-  -> production_market_facts_analysis（质量资格过滤）
-  -> canonical_observation（稳定 series_id / 自然频率 / 证据等级）
-  -> series_definition + series_quality
-  -> line_ready_observation / event_observation / matched_panel_index
-  -> thesis_state.py（四时钟独立状态与证据链）
-  -> html_dashboard/build_monitor_artifact.py（六展项只读数据契约）
-  -> html_dashboard/v3/artifact.json（标准 manifest / snapshot / sources）
-  -> Data Analytics portable artifact builder
-  -> html_dashboard/ai_compute_economics_monitor.html
+[19 个免费公开外部数据源]
+  │  台股月报/FinMind · Epoch AI · EIA-860M/861M · SEC EDGAR · BOK/TrendForce/CFM/PricePerGig
+  │  Neocloud 49+云商 · Ornn OCPI/OTPI · SemiAnalysis · Shadeform/United Compute · GrabGPU · GPUPerHour
+  │  FRED (原生 curl UA / 可选 FRED_API_KEY / 美国财政部 DGS10 回退) · OpenRouter · InferenceX · npm/PyPI
+  │
+  ▼  每天 00:10 UTC — .github/workflows/collect-data.yml
+[阶段 1：原始采集与永久归档]  scripts/refresh_and_build.py --collect-only
+  ├─ 写入最新快照：tracker_data/backfills/*.json
+  ├─ 不可再生日频按月压缩归档：tracker_data/archive/{neocloud,orderbook}/YYYY-MM.json.gz
+  ├─ 写入 19 源健康审计报告：tracker_data/deploy_refresh_status.json
+  └─ 自动 commit & push 至 main（即使个别非阻塞源波动也先保住当天观测）
+  │
+  ▼  workflow_run 自动触发 — .github/workflows/refresh-dashboard.yml
+[阶段 2：校验 → 金融引擎计算 → 构建 → 门禁]
+  ├─ scripts/validate_deploy_refresh.py            # 19 源新鲜度与阻塞门槛校验
+  ├─ scripts/refresh_and_build.py --build-only
+  │    ├─ thesis_engine.py                         # 四时钟状态机 + 7D What Changed + 历史快照
+  │    ├─ engine/canonical_metrics.py              # A/B/C 核心指标、B1/B2/B3/B4/C1/C2 统一口径
+  │    ├─ engine/v4_extensions.py                  # B6 信用/Neocloud、覆盖率矩阵、F1-F4、RSS、llms.txt
+  │    ├─ engine/v5_capital_cycle.py               # 双期限罗盘、8Q 折旧悬崖、四代蚕食、通缩瀑布
+  │    ├─ engine/v5_market.py                      # A3 电网审批、A6 多区域存储报价、S1 稀缺矩阵、S4 台账
+  │    └─ html_dashboard/build_time_series_dashboard.py
+  │         ├─ 输出 1：public/                     # 线上模块化网页 + 15+ 切片 JSON + llms.txt + feed.xml
+  │         └─ 输出 2：html_dashboard/ai_compute_economics_monitor.html  # 唯一离线单文件正式入口
+  ├─ pytest test_suite/ -q                         # 327 项单元测试 + 口径恒等式 + MCP 契约测试
+  ├─ scripts/browser_smoke.py                      # 161 项 Playwright 真实浏览器门禁（ZH/EN/移动/离线）
+  └─ 全绿后 commit & push 至 main（作者固定为 281128372+angusggsimid@users.noreply.github.com）
+  │
+  ▼  GitHub 推送触发（10–20 秒自动上线）
+[阶段 3：Vercel 单平台生产发布]  vercel.json
+  ├─ 静态 CDN (outputDirectory: "public")
+  │    └─ https://trackerv2-git-main-angusggsimids-projects.vercel.app/
+  └─ Serverless Function (api/mcp.js)
+       └─ https://trackerv2-git-main-angusggsimids-projects.vercel.app/api/mcp
 ```
 
-质量事件独立走：
+---
 
-```text
-采集或解析失败
-  -> production_data_quality_events（完整历史）
-  -> production_data_quality_events_latest（每个 affected_key 最新状态）
-  -> dashboard 失败暴露表
-```
+## 2. 「无服务器文件数据库」存储模型
 
-## 文件职责
+项目不部署任何 MySQL / PostgreSQL / DuckDB 运行时数据库，所有状态均以确定性文件形式存放在 Git 仓库中（版本可追溯、零运维成本、永不宕机）：
 
-| 文件 | 职责 |
-|---|---|
-| `tracker_v2.py` | DuckDB schema、生产写入合同、canonical/analysis/latest views |
-| `production_store.py` | 生产事实和质量事件的数据对象 |
-| `data_sources/market_facts.py` | 来源采集、解析、快照、异常隔离 |
-| `html_dashboard/build_monitor_artifact.py` | 只读 state/series/event/quality views，生成六展项标准 artifact |
-| `html_dashboard/v3/artifact.json` | 图表、表格、来源查询、口径和有界生产数据快照 |
-| `html_dashboard/ai_compute_economics_monitor.html` | 唯一正式产品；自包含、离线、只读、可打开来源明细 |
-| `html_dashboard/build_time_series_dashboard.py` | 正式时间序列页面与 reviewed snapshot 构建器 |
-| `scripts/backfill_litellm_key_model_prices.py` | 历史研究回填工具；正式页面已不读取固定代表模型牌价 |
-| `scripts/backfill_openrouter_cost_index.py` | 抓取 OpenRouter 周榜；剔除未完成周；按 start-date 保留窗口与本地完整周去重合并（同日上游优先）；缓存损坏/schema 不符硬失败；至少 52 周真实可追溯序列 |
-| `scripts/backfill_openrouter_active_prices.py` | 保存 OpenRouter 当前模型别名与 OpenRouterList 871 模型调价账本、原始快照和哈希 |
-| `scripts/backfill_foundry_signals.py` | 保存 Foundry 原始历史，并生成供应商中位价、区间、30 日均线与 availability |
-| `test_suite/test_openrouter_cost_index.py` | 滚动窗口挤出、完整周过滤、start-date 边界、缓存损坏/schema、去重合并、不足 52 周硬失败、幂等 |
-| `test_suite/test_time_series_dashboard.py` | 防止截断榜单被记零、稀疏快照冒充趋势、Token 成本覆盖缺口回归 |
-| `html_dashboard/build_html_dashboard.py` | Phase 1 历史审计页面构建器，不再是正式入口 |
-| `test_suite/test_data_contract.py` | schema、去重、资格、质量状态合同 |
-| `test_suite/test_market_facts.py` | 来源解析与异常字段隔离 |
-| `test_suite/test_series_layer.py` | series 稳定性、周期完整性、资格门、事件和 matched-panel 合同 |
-| `scripts/run_phase3_daily.py` | 每日采集、并发锁、运行日志和核心来源 SLA 闭环 |
-| `scripts/backfill_gpuperhour_snapshots.py` | 从本地结构化 JSON 快照回填 exact-config 历史 |
-| `thesis_engine.py` | JSON 原生四时钟状态机（E1）：双向 Watch、家族去重宽度、每日产出 latest-thesis-state 并渲染页面时钟卡片 |
-| `thesis_state.py` | 旧 DuckDB 状态机，仅供历史对照 |
-| `test_suite/test_thesis_state.py` | 幅度/持续/广度/深度、proxy 限制、季度门槛和 guidance 方向测试 |
+| 层级 | 目录 | 格式与角色 |
+|---|---|---|
+| **配置与白名单** | `data/` | `coverage_registry.yml`（24 指标与 19 采集器单一登记表）、`manual_official_events.yml`（带来源链接的官方指引事件）、`open_weight_registry.yml`（开源模型映射）、`frozen_gpu_history_2023_2026.json`（SHA-256 校验的历史锚点，严格在 `2026-06` 断缝） |
+| **采集底表（最新）** | `tracker_data/backfills/` | 19 个采集器的结构化 JSON 输出（如 `credit_financing.json`、`memory_prices.json`、`sec_supply_chain.json`） |
+| **永久历史归档** | `tracker_data/archive/` | `engine/monthly_store.py` 管理的确定性按月压缩文件（`YYYY-MM.json.gz` + SHA-256 索引），用于保存不可再生的日频报价与订单簿历史 |
+| **周指数冻结快照** | `tracker_data/index_snapshots/` | `html_dashboard/index_freeze.py` 冻结的已收盘 ISO 周链式价格指数，一经 `final` 不再回改 |
+| **状态机历史** | `tracker_data/thesis_states/` | 每日四时钟与信用体制快照，用于生成 `transitions.json` 与 `feed.xml` |
+| **采集健康总表** | `tracker_data/deploy_refresh_status.json` | 每次采集的逐源状态（`fresh` / `current_for_frequency` / `partial` / `failed`），直接驱动发布门与页面健康徽章 |
+| **对外切片（读层）** | `public/data/` | 按主线拆分的只读 JSON（`summary.json`、`line_a.json`、`line_b.json`、`line_c.json`、`sandbox.json`、`coverage.json`、`transitions.json`、`prices.json`、`price-index/*.json` 等），同时供给网页前端与 `/api/mcp` |
 
-## Phase 2 派生视图
+*(注：本地 `tracker_snapshots/market_facts/` 为历史原始抓取快照备份目录，仅作为部分脚本与 `engine/v5_market.py` 的可选历史回溯来源，被 `.gitignore` 与 `.vercelignore` 排除在部署包之外。)*
 
-| View | 作用 |
-|---|---|
-| `canonical_market_observation` | 把市场事实规范成稳定 observation |
-| `canonical_observation` | 合并市场事实、美国 CAPEX actual 和官方事件 |
-| `series_definition` | 每个 series 的固定身份、自然频率和覆盖范围 |
-| `series_quality` | chart/inflection/90D 三层资格和 reason code |
-| `line_ready_observation` | 只保留周期完整且达到最低门槛的时序点 |
-| `event_observation` | 只保留初始事实和真实数值变化，重复快照不重复发事件 |
-| `matched_panel_candidate` | 暴露 GPU 候选及拒绝原因 |
-| `matched_panel_member` | 固定配置且达到门槛的 panel 成员 |
-| `matched_panel_index` | 固定成员、起点 100、带覆盖率和 7D/30D 变化的 panel index |
-| `source_collection_policy` | 每个来源的频率、stale 阈值、关键性和历史策略 |
-| `source_freshness` | fresh/stale/missing、UTC age 和来源覆盖 |
-| `pipeline_health_latest` | 每条生产 pipeline 的最新运行状态 |
-| `series_collection_gap` | series 层的缺日、覆盖率和 stale 状态 |
+---
 
-## 归档边界
+## 3. 模块化前端架构（Zero-Framework Broadsheet UI）
 
-- `dashboard_v2.py`：旧 Streamlit UI，仅供参考。
-- `html_dashboard/ai_compute_trend_board.html`：旧单页趋势板，仅供历史对照。
-- `decision_engine.py` 和旧 CSI：未读取 canonical analysis layer，不是当前判断引擎。
-- `../compute-tracker/`：旧静态原型。
+前端源码全部在 `web/`，构建时复制并注入 `public/`（同时内联打包一份离线版至 `html_dashboard/ai_compute_economics_monitor.html`）：
 
-## Phase 5 展示合同
+- **`web/index.html`**：纯语义化 HTML 骨架（`<body>` 内不含硬编码数字），包含顶栏导航、故事简报容器、完整研报 A/B/C/沙盘卡片占位、页脚与 `#coverage-drawer` 四标签抽屉（指标覆盖 / 采集器健康 / 已拒源与方法论 / `AI 接入 (MCP)`）。
+- **`web/styles.css` & `web/story.css`**：财经纸媒（Broadsheet）设计系统，暖纸底色 + 深墨字 + 绛红/松绿语义色 + `tabular-nums` 等宽数字，零前端框架依赖，完整适配桌面（1440px）与移动端（390px，0px 横向溢出）。
+- **`web/charts.js`**：零依赖原生 SVG 绘图库（支持折线、双轴、堆叠柱、散点、区间带、断点抬笔、对数轴与悬停 Tooltip）。
+- **`web/story.js`**：5 幕「故事简报」模式渲染器，包含 Scene 04 单位经济双条图与 Scene 05 算力云 vs 应用层跷跷板实时交互模拟器（闭式盈亏平衡租金与 `engine/canonical_metrics.py` 同口径）。
+- **`web/app.js`**：完整研报 18 张卡片渲染、跨主线沙盘、S1/S4 机构台账、URL 状态同步（`?mode=full&lang=en`）以及 MCP 接入抽屉一键复制交互。
+- **`web/i18n.js`**：完整中英双语翻译层，确保英文模式（`?lang=en`）实现 **0 中文字符残留、0 全角中文标点残留**。
 
-- Compute Price：H100/H200/B200 exact-config 历史积累与 10 日门槛；固定面板合格前不画价格曲线。
-- Market Depth：最新可用 offer 数与 exact-config P25/P50/P75 横截面。
-- Cloud：官方 VM-hour 快照；spot/on-demand/low-priority 分开，不伪装为 per-GPU-hour。
-- Model Economics：真实 `price_change` 事件；不把重复 catalog snapshot 画成连续曲线。
-- Demand：OpenRouter 完整周 public proxy，4W MA 独立基期 100；不能升级为 official inflection。
-- Commitment：同一季度 US CAPEX 可比柱状图 + US/China 原生频率事件账本；不做日频插值。
+---
 
-## Phase 6 验收合同
+## 4. 公开只读 MCP v2.0 架构（零 LLM 费用）
 
-- 六个核心投资问题必须在 60 秒内得到“可观察事实”或“明确不可判断”，不能用文案填补数据缺口。
-- 任意 dashboard 数据必须能追到 source query、canonical observation、stable series、raw snapshot 和 hash。
-- 图例隐藏后可见曲线与图例状态同步重算；来源弹窗、1440px 和 390px 均必须通过。
-- MIG、零价格、未完成周、重复 ARR、稀疏 catalog、变动样本组成和单季度 CAPEX 均不得形成趋势。
-- 产品验收与投资结论分开：产品可以 PASS，同时拐点结论保持 Observing。
-- 边界：不接证券价格、股票日线、组合仓位、交易收益率或自动买卖建议。
+- **入口文件**：`api/mcp.js`（零外部 npm 依赖、Node.js CommonJS），通过 `vercel.json` 的 `functions["api/mcp.js"].includeFiles = "public/{llms.txt,feed.xml,data/**}"` 直接把全部静态切片打包进 Serverless 函数本地文件系统，热读取 `< 2ms`（并自带同源 HTTPS 回退）。
+- **协议能力**：完整支持 **Streamable HTTP MCP（JSON-RPC 2.0，`2025-03-26` / `2024-11-05`）**：
+  - `GET /api/mcp`：返回人类与 Agent 友好的发现 JSON（含版本、数据截止日、工具/Prompt/资源目录与接入配置）；若携带 `Accept: text/event-stream` 按规范返回 `405`。
+  - `POST /api/mcp`：支持 `initialize`、`notifications/initialized`（202）、`ping`、`tools/list`（13 个只读工具）、`tools/call`、`prompts/list` & `prompts/get`（4 个买方研究 Prompt）、`resources/list`（8 个静态资源）、`resources/templates/list`（`ai-compute://data/price-index/{gpu}.json`）、`resources/read` 与 JSON-RPC 批处理（上限 10 条，请求体上限 32 KB）。
+  - 每次 `tools/call` 统一注入 `_meta` 溯源与护栏信封（实时报告 `dataAsOf`、`healthyCollectors/totalCollectors`、`degradedCollectors` 与适用护栏），且每个默认工具返回均经字段瘦身控制在 `2–67 KB`。
+- 详见 [docs/MCP_SERVER.md](docs/MCP_SERVER.md)。
+
+---
+
+## 5. 发布门禁与防退化机制
+
+1. **数据源新鲜度门禁**（`scripts/validate_deploy_refresh.py`）：19 个源全部显式登记，核心阻塞源过期或缺失立即阻断发布；信息源保留 last-known-good 并在 `coverage.json` 如实暴露状态。
+2. **自动化测试门禁**（`pytest test_suite/ -q`，当前 327 项）：只锁口径恒等式、边界防错与数据结构，**严禁锁死某一天的行情快照数值**（详见 `lessons.md`）；包含 `test_mcp_endpoint.py` 全量 MCP 契约与 Seesaw 数学一致性锁。
+3. **真实浏览器门禁**（`scripts/browser_smoke.py`，当前 161 项）：使用 Playwright 无头 Chrome 验收故事模式、完整模式、中文/英文双语、桌面/移动端布局、单文件 `file://` 打开、0 JS 报错、0 SVG `NaN`、0 英文模式中文残留与 MCP 抽屉交互。
+4. **Vercel Hobby 身份约束**：本地与 GitHub Actions 统一使用 `281128372+angusggsimid@users.noreply.github.com`，避免 Vercel 拒绝非授权作者提交。
