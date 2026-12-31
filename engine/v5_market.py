@@ -2052,75 +2052,106 @@ def build_a6_memory_price_desk(
                 source_url=str(bs.get("sourceUrl") or "https://ecos.bok.or.kr/"),
             )
 
-    # ── 5. US & Europe Retail/Channel Spot (DiskPrices) ──
+    # ── 5. US & Europe Retail/Channel Spot (PricePerGig / DiskPrices) ──
     dp_date = str(dp.get("asOfDate") or "—")
-    us_cats = (dp_loc.get("us") or {}).get("categories") or {}
+    us_loc = dp_loc.get("us") or {}
+    us_cats = us_loc.get("categories") or {}
+    us_src_name = str(us_loc.get("sourceName") or "DiskPrices US")
+    us_src_url = str(us_loc.get("sourceUrl") or "https://diskprices.com/")
+    us_ram_url = str(us_loc.get("ramSourceUrl") or us_src_url)
+
+    def _retail_basis_and_range(c: dict[str, Any]) -> tuple[str, str, str, str]:
+        n_val = c.get("n")
+        if n_val:
+            b_zh, b_en = f"小时频零售现货 (n={n_val})", f"Hourly Retail Spot (n={n_val})"
+        else:
+            b_zh, b_en = "日频零售中位现货", "Daily Retail Median Spot"
+        if c.get("usedMedian") is not None and c.get("min") is not None:
+            r_zh = f"二手 {c['usedMedian']:.2f} / 最低 {c['min']:.2f}"
+            r_en = f"Used {c['usedMedian']:.2f} / Min {c['min']:.2f}"
+        elif c.get("p10") is not None and c.get("min") is not None:
+            r_zh = f"P10 {c['p10']:.2f} / 最低 {c['min']:.2f}"
+            r_en = f"P10 {c['p10']:.2f} / Min {c['min']:.2f}"
+        elif c.get("usedMedian") is not None:
+            r_zh = f"二手均价 {c['usedMedian']:.2f}"
+            r_en = f"Used {c['usedMedian']:.2f}"
+        else:
+            r_zh, r_en = "零售渠道中位", "Retail Channel Median"
+        return b_zh, b_en, r_zh, r_en
+
     for ck, prod, szh, sen in (
         ("u2_nvme_ssd_new", "storage", "美国企业级 U.2/U.3 NVMe SSD（全新中位）", "US Enterprise U.2/U.3 NVMe SSD (New Median)"),
         ("nvme_ssd_new", "storage", "美国 M.2 NVMe SSD（全新零售中位）", "US M.2 NVMe SSD (New Retail Median)"),
         ("sata_ssd_new", "storage", "美国 2.5\" SATA SSD（全新零售中位）", "US 2.5\" SATA SSD (New Retail Median)"),
         ("sas_hdd_new", "storage", "美国企业级 SAS HDD（全新中位）", "US Enterprise SAS HDD (New Median)"),
         ("hdd_35_new", "storage", "美国 3.5\" 机械硬盘 HDD（全新中位）", "US 3.5\" HDD (New Median)"),
-        ("lto9_tape_new", "storage", "美国 LTO-9 企业磁带（全新中位）", "US LTO-9 Enterprise Tape (New Median)"),
+        ("lto9_tape_new", "storage", "美国 LTO 企业磁带（全新中位）", "US LTO Enterprise Tape (New Median)"),
         ("ddr5_udimm_new", "dram", "美国 DDR5 UDIMM 内存（全新中位）", "US DDR5 UDIMM Memory (New Median)"),
         ("ddr4_udimm_new", "dram", "美国 DDR4 UDIMM 内存（全新中位）", "US DDR4 UDIMM Memory (New Median)"),
     ):
         c = us_cats.get(ck)
         if c:
+            b_zh, b_en, r_zh, r_en = _retail_basis_and_range(c)
             _add_row(
                 region="us_eu",
                 product=prod,
                 spec_zh=szh,
                 spec_en=sen,
-                basis_zh=f"小时频零售现货 (n={c['n']})",
-                basis_en=f"Hourly Retail Spot (n={c['n']})",
+                basis_zh=b_zh,
+                basis_en=b_en,
                 price_text=f"{c['median']:.2f} {c['unit']}",
-                change_text=f"P10 {c['p10']:.2f} / 最低 {c['min']:.2f}",
-                change_text_en=f"P10 {c['p10']:.2f} / Min {c['min']:.2f}",
+                change_text=r_zh,
+                change_text_en=r_en,
                 change_tone="flat",
                 as_of=dp_date,
-                source_name="DiskPrices US",
-                source_url="https://diskprices.com/",
+                source_name=us_src_name,
+                source_url=str(c.get("sourceUrl") or (us_ram_url if prod == "dram" else us_src_url)),
             )
 
-    for loc, loc_zh, loc_en, url in (
+    for loc, loc_zh, loc_en, fallback_url in (
         ("uk", "英国", "UK", "https://diskprices.com/?locale=uk"),
         ("de", "德国", "DE", "https://diskprices.com/?locale=de"),
     ):
-        cats = (dp_loc.get(loc) or {}).get("categories") or {}
+        loc_obj = dp_loc.get(loc) or {}
+        cats = loc_obj.get("categories") or {}
+        loc_src_name = str(loc_obj.get("sourceName") or f"DiskPrices {loc.upper()}")
+        loc_src_url = str(loc_obj.get("sourceUrl") or fallback_url)
+        loc_ram_url = str(loc_obj.get("ramSourceUrl") or loc_src_url)
         nv = cats.get("nvme_ssd_new")
         d5 = cats.get("ddr5_udimm_new")
         if nv:
+            b_zh, b_en, r_zh, r_en = _retail_basis_and_range(nv)
             _add_row(
                 region="us_eu",
                 product="storage",
                 spec_zh=f"{loc_zh} M.2 NVMe SSD（全新零售中位）",
                 spec_en=f"{loc_en} M.2 NVMe SSD (New Retail Median)",
-                basis_zh=f"小时频零售现货 (n={nv['n']})",
-                basis_en=f"Hourly Retail Spot (n={nv['n']})",
+                basis_zh=b_zh,
+                basis_en=b_en,
                 price_text=f"{nv['median']:.2f} {nv['unit']}",
-                change_text=f"P10 {nv['p10']:.2f} / 最低 {nv['min']:.2f}",
-                change_text_en=f"P10 {nv['p10']:.2f} / Min {nv['min']:.2f}",
+                change_text=r_zh,
+                change_text_en=r_en,
                 change_tone="flat",
                 as_of=dp_date,
-                source_name=f"DiskPrices {loc.upper()}",
-                source_url=url,
+                source_name=loc_src_name,
+                source_url=loc_src_url,
             )
         if d5:
+            b_zh, b_en, r_zh, r_en = _retail_basis_and_range(d5)
             _add_row(
                 region="us_eu",
                 product="dram",
                 spec_zh=f"{loc_zh} DDR5 UDIMM 内存（全新中位）",
                 spec_en=f"{loc_en} DDR5 UDIMM Memory (New Median)",
-                basis_zh=f"小时频零售现货 (n={d5['n']})",
-                basis_en=f"Hourly Retail Spot (n={d5['n']})",
+                basis_zh=b_zh,
+                basis_en=b_en,
                 price_text=f"{d5['median']:.2f} {d5['unit']}",
-                change_text=f"P10 {d5['p10']:.2f} / 最低 {d5['min']:.2f}",
-                change_text_en=f"P10 {d5['p10']:.2f} / Min {d5['min']:.2f}",
+                change_text=r_zh,
+                change_text_en=r_en,
                 change_tone="flat",
                 as_of=dp_date,
-                source_name=f"DiskPrices {loc.upper()}",
-                source_url=url,
+                source_name=loc_src_name,
+                source_url=str(d5.get("sourceUrl") or loc_ram_url),
             )
 
     # ── 4 Objective Headline KPIs ──

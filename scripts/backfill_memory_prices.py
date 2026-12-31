@@ -78,7 +78,10 @@ class _TableParser(HTMLParser):
 
 
 def _curl_text(url: str, *, ua: str = CHROME_UA, compressed: bool = True, timeout: int = 30) -> str:
-    cmd = ["curl", "-sSL", "--retry", "2", "--retry-delay", "1", "--max-time", str(timeout), "-A", ua]
+    cmd = [
+        "curl", "-4", "-sSL", "--http1.1", "--connect-timeout", "15",
+        "--retry", "2", "--retry-delay", "1", "--max-time", str(timeout), "-A", ua,
+    ]
     if compressed:
         cmd.append("--compressed")
     cmd.append(url)
@@ -605,19 +608,122 @@ def _parse_diskprices_locale(locale: str, url: str, currency: str, euro_decimal:
     }
 
 
+def _fetch_pricepergig_drives_bucket(query: str, lo: float, hi: float) -> list[float]:
+    url = f"https://api.pricepergig.com/drives?{query}&select=price_per_tb&order=last_updated.desc&limit=50"
+    raw = _curl_text(url, ua=TRACKER_UA, compressed=True, timeout=20)
+    rows = json.loads(raw)
+    if not isinstance(rows, list):
+        return []
+    vals: list[float] = []
+    for r in rows:
+        px = _num(r.get("price_per_tb"))
+        if px is not None and lo <= px <= hi:
+            vals.append(px)
+    return sorted(vals)
+
+
+def _fetch_pricepergig_ram(locale: str, currency: str) -> dict[str, Any]:
+    url = f"https://pricepergig.com/en/ram-prices/{locale}"
+    html = _curl_text(url, ua=TRACKER_UA, compressed=True, timeout=20)
+    out: dict[str, Any] = {}
+    cur_esc = re.escape(currency)
+    # Match structured FAQ JSON-LD answers on pricepergig.com/en/ram-prices/{us,uk,de}
+    m_d5 = re.search(rf"New desktop DDR5 typically costs\s+{cur_esc}(\d+(?:\.\d+)?)\s+per GB", html, re.I)
+    m_d5_used = re.search(rf"Used and refurbished desktop DDR5 costs\s+{cur_esc}(\d+(?:\.\d+)?)\s+per GB", html, re.I)
+    m_d5_32_min = re.search(rf"The cheapest one I can see is\s+{cur_esc}(\d+(?:,\d+)?(?:\.\d+)?)", html, re.I)
+    m_d4 = re.search(rf"New desktop DDR4 costs\s+{cur_esc}(\d+(?:\.\d+)?)\s+per GB", html, re.I)
+    if m_d5:
+        med = round(float(m_d5.group(1)), 2)
+        min_gb = round(float(m_d5_32_min.group(1).replace(",", "")) / 32.0, 2) if m_d5_32_min else None
+        used_gb = round(float(m_d5_used.group(1)), 2) if m_d5_used else None
+        out["ddr5_udimm_new"] = {
+            "n": None,
+            "unit": f"{currency}/GB",
+            "median": med,
+            "p10": used_gb,
+            "min": min_gb,
+            "usedMedian": used_gb,
+            "sourceUrl": url,
+        }
+    if m_d4:
+        med4 = round(float(m_d4.group(1)), 2)
+        out["ddr4_udimm_new"] = {
+            "n": None,
+            "unit": f"{currency}/GB",
+            "median": med4,
+            "p10": None,
+            "min": None,
+            "sourceUrl": url,
+        }
+    return out
+
+
+def _fetch_pricepergig_locale(locale: str, marketplace: str, currency: str) -> dict[str, Any]:
+    if locale == "us":
+        bucket_queries = [
+            ("nvme_ssd_new", f"marketplace=eq.{marketplace}&condition=eq.New&technology=eq.SSD&interface=eq.PCIe&form_factor=ilike.*M.2*&capacity_gb=gte.1000", 20.0, 2000.0),
+            ("u2_nvme_ssd_new", f"marketplace=eq.{marketplace}&condition=eq.New&form_factor=ilike.*U.2*&capacity_gb=gte.1000", 20.0, 4000.0),
+            ("sata_ssd_new", f"marketplace=eq.{marketplace}&condition=eq.New&technology=eq.SSD&interface=eq.SATA&capacity_gb=gte.1000", 20.0, 2000.0),
+            ("hdd_35_new", f"marketplace=eq.{marketplace}&condition=eq.New&technology=eq.HDD&form_factor=ilike.*3.5*&capacity_gb=gte.4000", 5.0, 500.0),
+            ("sas_hdd_new", f"marketplace=eq.{marketplace}&condition=eq.New&technology=eq.HDD&interface=ilike.*SAS*&capacity_gb=gte.4000", 5.0, 500.0),
+            ("lto9_tape_new", f"marketplace=eq.{marketplace}&condition=eq.New&technology=eq.Tape%20Storage", 1.0, 100.0),
+        ]
+    else:
+        bucket_queries = [
+            ("nvme_ssd_new", f"marketplace=eq.{marketplace}&condition=eq.New&technology=eq.SSD&interface=eq.PCIe&form_factor=ilike.*M.2*&capacity_gb=gte.1000", 20.0, 2000.0),
+        ]
+
+    stats: dict[str, Any] = {}
+    for bk, q, lo, hi in bucket_queries:
+        try:
+            sv = _fetch_pricepergig_drives_bucket(q, lo, hi)
+        except Exception:
+            sv = []
+        if not sv:
+            continue
+        stats[bk] = {
+            "n": len(sv),
+            "unit": f"{currency}/TB",
+            "median": round(statistics.median(sv), 2),
+            "p10": round(_percentile(sv, 0.10) or sv[0], 2),
+            "min": round(sv[0], 2),
+        }
+
+    try:
+        ram_stats = _fetch_pricepergig_ram(locale, currency)
+        stats.update(ram_stats)
+    except Exception:
+        pass
+
+    if not stats:
+        raise RuntimeError(f"PricePerGig ({locale}) returned 0 valid categories")
+
+    return {
+        "locale": locale,
+        "provider": "PricePerGig",
+        "sourceName": f"PricePerGig {locale.upper()}",
+        "currency": currency,
+        "sourceUrl": "https://pricepergig.com/en/api",
+        "ramSourceUrl": f"https://pricepergig.com/en/ram-prices/{locale}",
+        "categories": stats,
+    }
+
+
 def fetch_diskprices() -> dict[str, Any]:
-    out = {
+    """Fetch US/UK/DE retail storage & RAM channel prices via PricePerGig open API."""
+    out: dict[str, Any] = {
         "asOfDate": datetime.now(timezone.utc).date().isoformat(),
+        "provider": "PricePerGig",
         "locales": {},
     }
     specs = [
-        ("us", "https://diskprices.com/", "$", False),
-        ("uk", "https://diskprices.com/?locale=uk", "£", False),
-        ("de", "https://diskprices.com/?locale=de", "€", True),
+        ("us", "amazon.com", "$"),
+        ("uk", "amazon.co.uk", "£"),
+        ("de", "amazon.de", "€"),
     ]
-    for loc, url, cur, euro in specs:
+    for loc, mp, cur in specs:
         try:
-            out["locales"][loc] = _parse_diskprices_locale(loc, url, cur, euro)
+            out["locales"][loc] = _fetch_pricepergig_locale(loc, mp, cur)
         except Exception:
             if loc == "us":
                 raise

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": "2026-12-31T06:06:39Z",
+  "fetchedAt": "2026-12-31T08:02:53Z",
   "lastDataDate": "2026-12-31",
   "sourceStatus": {
     "bok": "fresh",
     "trendforce": "fresh",
     "cfm": "fresh",
-    "diskprices": "cached (DiskPrices (us) unexpectedly short: 13 bytes)"
+    "diskprices": "fresh"
   },
   "bok": {
     "asOfMonth": "2026-11",
@@ -355,7 +355,7 @@
     "dramSpotDate": "2026-12-31",
     "dramContractDate": "2026-11-30",
     "dramModuleDate": "2026-10-30",
-    "flashWaferDate": "2026-10-30",
+    "flashWaferDate": "2026-11-30",
     "flashMlcDate": "2026-12-31",
     "flashSsdDate": "2026-10-29",
     "dxi": {
@@ -382,10 +382,10 @@
       },
       "DDR4 16Gb (2Gx8) 3200": {
         "item": "DDR4 16Gb (2Gx8) 3200",
-        "avg": 60.75,
+        "avg": 60.625,
         "high": 90.0,
         "low": 35.0,
-        "changePct": -1.62
+        "changePct": -1.82
       },
       "DDR4 16Gb (2Gx8) eTT": {
         "item": "DDR4 16Gb (2Gx8) eTT",
@@ -509,24 +509,24 @@
     "flashMlcContract": {
       "NAND 128Gb 16Gx8 MLC": {
         "item": "NAND 128Gb 16Gx8 MLC",
-        "avg": 30.608,
-        "high": 30.8,
-        "low": 30.3,
-        "changePct": 0.0
+        "avg": 28.17,
+        "high": 28.5,
+        "low": 27.5,
+        "changePct": -7.97
       },
       "NAND 64Gb 8Gx8 MLC": {
         "item": "NAND 64Gb 8Gx8 MLC",
-        "avg": 23.528,
-        "high": 23.7,
-        "low": 23.3,
-        "changePct": 0.0
+        "avg": 21.95,
+        "high": 22.5,
+        "low": 21.5,
+        "changePct": -6.71
       },
       "NAND 32Gb 4Gx8 MLC": {
         "item": "NAND 32Gb 4Gx8 MLC",
-        "avg": 18.208,
-        "high": 18.4,
-        "low": 18.0,
-        "changePct": 0.0
+        "avg": 17.46,
+        "high": 18.0,
+        "low": 17.1,
+        "changePct": -4.11
       }
     },
     "flashWaferSpot": {
@@ -579,10 +579,10 @@
       "ddr4_16gb": {
         "spot": {
           "item": "DDR4 16Gb (2Gx8) 3200",
-          "avg": 60.75,
+          "avg": 60.625,
           "high": 90.0,
           "low": 35.0,
-          "changePct": -1.62
+          "changePct": -1.82
         },
         "contract": {
           "item": "DDR4 16Gb 2Gx8",
@@ -591,7 +591,7 @@
           "low": 51.0,
           "changePct": 3.85
         },
-        "spotVsContractPct": 12.5
+        "spotVsContractPct": 12.3
       },
       "ddr4_8gb": {
         "spot": {
@@ -1562,208 +1562,143 @@
     }
   },
   "diskprices": {
-    "asOfDate": "2026-12-28",
+    "asOfDate": "2026-12-31",
+    "provider": "PricePerGig",
     "locales": {
       "us": {
         "locale": "us",
+        "provider": "PricePerGig",
+        "sourceName": "PricePerGig US",
         "currency": "$",
-        "sourceUrl": "https://diskprices.com/",
+        "sourceUrl": "https://pricepergig.com/en/api",
+        "ramSourceUrl": "https://pricepergig.com/en/ram-prices/us",
         "categories": {
           "nvme_ssd_new": {
-            "n": 311,
+            "n": 50,
             "unit": "$/TB",
-            "median": 204.0,
-            "p10": 148.0,
-            "min": 108.0
+            "median": 180.99,
+            "p10": 160.0,
+            "min": 137.5
           },
           "u2_nvme_ssd_new": {
-            "n": 70,
+            "n": 37,
             "unit": "$/TB",
-            "median": 630.0,
-            "p10": 326.0,
-            "min": 238.0
+            "median": 503.78,
+            "p10": 299.99,
+            "min": 182.29
           },
           "sata_ssd_new": {
-            "n": 219,
+            "n": 50,
             "unit": "$/TB",
-            "median": 234.0,
-            "p10": 115.0,
+            "median": 423.04,
+            "p10": 107.99,
             "min": 78.99
           },
           "hdd_35_new": {
-            "n": 169,
+            "n": 50,
             "unit": "$/TB",
-            "median": 53.75,
-            "p10": 41.84,
-            "min": 27.33
-          },
-          "hdd_35_used": {
-            "n": 280,
-            "unit": "$/TB",
-            "median": 35.0,
-            "p10": 27.17,
-            "min": 23.9
+            "median": 64.53,
+            "p10": 40.83,
+            "min": 32.5
           },
           "sas_hdd_new": {
-            "n": 142,
+            "n": 50,
             "unit": "$/TB",
-            "median": 65.0,
-            "p10": 37.46,
-            "min": 23.5
-          },
-          "sas_hdd_used": {
-            "n": 220,
-            "unit": "$/TB",
-            "median": 37.91,
-            "p10": 22.25,
-            "min": 13.33
+            "median": 55.29,
+            "p10": 37.44,
+            "min": 31.25
           },
           "lto9_tape_new": {
-            "n": 12,
+            "n": 27,
             "unit": "$/TB",
-            "median": 5.39,
-            "p10": 5.22,
-            "min": 5.0
+            "median": 10.8,
+            "p10": 4.6,
+            "min": 4.27
           },
           "ddr5_udimm_new": {
-            "n": 155,
+            "n": null,
             "unit": "$/GB",
-            "median": 19.53,
-            "p10": 15.62,
-            "min": 12.5
+            "median": 20.0,
+            "p10": 15.31,
+            "min": 8.12,
+            "usedMedian": 15.31,
+            "sourceUrl": "https://pricepergig.com/en/ram-prices/us"
           },
           "ddr4_udimm_new": {
-            "n": 101,
+            "n": null,
             "unit": "$/GB",
             "median": 7.81,
-            "p10": 6.25,
-            "min": 5.62
+            "p10": null,
+            "min": null,
+            "sourceUrl": "https://pricepergig.com/en/ram-prices/us"
           }
         }
       },
       "uk": {
         "locale": "uk",
+        "provider": "PricePerGig",
+        "sourceName": "PricePerGig UK",
         "currency": "£",
-        "sourceUrl": "https://diskprices.com/?locale=uk",
+        "sourceUrl": "https://pricepergig.com/en/api",
+        "ramSourceUrl": "https://pricepergig.com/en/ram-prices/uk",
         "categories": {
           "nvme_ssd_new": {
-            "n": 82,
+            "n": 50,
             "unit": "£/TB",
-            "median": 169.5,
-            "p10": 125.0,
-            "min": 93.73
-          },
-          "sata_ssd_new": {
-            "n": 23,
-            "unit": "£/TB",
-            "median": 112.0,
-            "p10": 87.35,
-            "min": 77.5
-          },
-          "hdd_35_new": {
-            "n": 103,
-            "unit": "£/TB",
-            "median": 45.0,
-            "p10": 35.64,
-            "min": 24.88
-          },
-          "hdd_35_used": {
-            "n": 26,
-            "unit": "£/TB",
-            "median": 42.5,
-            "p10": 26.78,
-            "min": 23.04
+            "median": 175.62,
+            "p10": 137.75,
+            "min": 106.5
           },
           "ddr5_udimm_new": {
-            "n": 51,
+            "n": null,
             "unit": "£/GB",
-            "median": 16.26,
-            "p10": 14.47,
-            "min": 12.5
+            "median": 17.75,
+            "p10": 12.69,
+            "min": 9.56,
+            "usedMedian": 12.69,
+            "sourceUrl": "https://pricepergig.com/en/ram-prices/uk"
           },
           "ddr4_udimm_new": {
-            "n": 36,
+            "n": null,
             "unit": "£/GB",
-            "median": 7.5,
-            "p10": 6.0,
-            "min": 5.62
+            "median": 8.8,
+            "p10": null,
+            "min": null,
+            "sourceUrl": "https://pricepergig.com/en/ram-prices/uk"
           }
         }
       },
       "de": {
         "locale": "de",
+        "provider": "PricePerGig",
+        "sourceName": "PricePerGig DE",
         "currency": "€",
-        "sourceUrl": "https://diskprices.com/?locale=de",
+        "sourceUrl": "https://pricepergig.com/en/api",
+        "ramSourceUrl": "https://pricepergig.com/en/ram-prices/de",
         "categories": {
           "nvme_ssd_new": {
-            "n": 104,
+            "n": 50,
             "unit": "€/TB",
-            "median": 216.5,
-            "p10": 157.0,
+            "median": 202.44,
+            "p10": 160.32,
             "min": 120.0
           },
-          "u2_nvme_ssd_new": {
-            "n": 3,
-            "unit": "€/TB",
-            "median": 696.0,
-            "p10": 598.0,
-            "min": 598.0
-          },
-          "sata_ssd_new": {
-            "n": 57,
-            "unit": "€/TB",
-            "median": 165.0,
-            "p10": 109.0,
-            "min": 92.5
-          },
-          "hdd_35_new": {
-            "n": 143,
-            "unit": "€/TB",
-            "median": 55.12,
-            "p10": 44.06,
-            "min": 30.16
-          },
-          "hdd_35_used": {
-            "n": 99,
-            "unit": "€/TB",
-            "median": 40.78,
-            "p10": 31.24,
-            "min": 27.5
-          },
-          "sas_hdd_new": {
-            "n": 25,
-            "unit": "€/TB",
-            "median": 88.32,
-            "p10": 53.12,
-            "min": 49.0
-          },
-          "sas_hdd_used": {
-            "n": 9,
-            "unit": "€/TB",
-            "median": 74.99,
-            "p10": 42.09,
-            "min": 35.0
-          },
-          "lto9_tape_new": {
-            "n": 1,
-            "unit": "€/TB",
-            "median": 5.5,
-            "p10": 5.5,
-            "min": 5.5
-          },
           "ddr5_udimm_new": {
-            "n": 48,
+            "n": null,
             "unit": "€/GB",
-            "median": 20.62,
-            "p10": 17.62,
-            "min": 16.56
+            "median": 21.38,
+            "p10": 16.87,
+            "min": 9.69,
+            "usedMedian": 16.87,
+            "sourceUrl": "https://pricepergig.com/en/ram-prices/de"
           },
           "ddr4_udimm_new": {
-            "n": 36,
+            "n": null,
             "unit": "€/GB",
-            "median": 8.71,
-            "p10": 6.72,
-            "min": 6.59
+            "median": 9.33,
+            "p10": null,
+            "min": null,
+            "sourceUrl": "https://pricepergig.com/en/ram-prices/de"
           }
         }
       }

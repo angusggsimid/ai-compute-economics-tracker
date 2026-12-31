@@ -1,9 +1,9 @@
 {
-  "fetchedAt": "2026-12-31T06:03:06Z",
-  "refreshStatus": "failed_using_last_good",
+  "fetchedAt": "2026-12-31T08:01:55Z",
+  "refreshStatus": "fresh",
   "publishable": true,
   "blocking": false,
-  "lastDataDate": "2026-12-17",
+  "lastDataDate": "2026-12-29",
   "seriesMeta": {
     "BAMLH0A3HYC": {
       "label": "ICE BofA US CCC & Lower OAS",
@@ -59,6 +59,14 @@
       "keep_from": "2018-01-01",
       "sourceUrl": "https://fred.stlouisfed.org/series/PRPWRCONS"
     }
+  },
+  "fetchMethods": {
+    "BAMLH0A3HYC": "fred_csv",
+    "BAMLH0A0HYM2": "fred_csv",
+    "BAMLC0A0CM": "fred_csv",
+    "DGS10": "fred_csv",
+    "PROFCONS": "fred_csv",
+    "PRPWRCONS": "fred_csv"
   },
   "datasets": {
     "BAMLH0A3HYC": [
@@ -3205,6 +3213,38 @@
       [
         "2026-12-16",
         13.7
+      ],
+      [
+        "2026-12-17",
+        13.54
+      ],
+      [
+        "2026-12-18",
+        13.49
+      ],
+      [
+        "2026-12-21",
+        13.42
+      ],
+      [
+        "2026-12-22",
+        13.41
+      ],
+      [
+        "2026-12-23",
+        13.32
+      ],
+      [
+        "2026-12-24",
+        13.36
+      ],
+      [
+        "2026-12-28",
+        13.39
+      ],
+      [
+        "2026-12-29",
+        13.35
       ]
     ],
     "BAMLH0A0HYM2": [
@@ -6351,6 +6391,34 @@
       [
         "2026-12-17",
         3.71
+      ],
+      [
+        "2026-12-18",
+        3.65
+      ],
+      [
+        "2026-12-21",
+        3.57
+      ],
+      [
+        "2026-12-22",
+        3.58
+      ],
+      [
+        "2026-12-23",
+        3.55
+      ],
+      [
+        "2026-12-24",
+        3.53
+      ],
+      [
+        "2026-12-28",
+        3.52
+      ],
+      [
+        "2026-12-29",
+        3.51
       ]
     ],
     "BAMLC0A0CM": [
@@ -9493,6 +9561,38 @@
       [
         "2026-12-16",
         1.03
+      ],
+      [
+        "2026-12-17",
+        0.99
+      ],
+      [
+        "2026-12-18",
+        0.97
+      ],
+      [
+        "2026-12-21",
+        0.96
+      ],
+      [
+        "2026-12-22",
+        0.97
+      ],
+      [
+        "2026-12-23",
+        0.96
+      ],
+      [
+        "2026-12-24",
+        0.96
+      ],
+      [
+        "2026-12-28",
+        0.96
+      ],
+      [
+        "2026-12-29",
+        0.96
       ]
     ],
     "DGS10": [
@@ -15455,6 +15555,34 @@
       [
         "2026-12-17",
         4.99
+      ],
+      [
+        "2026-12-18",
+        4.98
+      ],
+      [
+        "2026-12-21",
+        5.02
+      ],
+      [
+        "2026-12-22",
+        5.02
+      ],
+      [
+        "2026-12-23",
+        5.03
+      ],
+      [
+        "2026-12-24",
+        5.04
+      ],
+      [
+        "2026-12-28",
+        5.04
+      ],
+      [
+        "2026-12-29",
+        5.07
       ]
     ],
     "PROFCONS": [
@@ -16310,40 +16438,9 @@
       ]
     ]
   },
-  "quality": [
-    {
-      "source": "BAMLH0A3HYC",
-      "status": "failed",
-      "message": "BAMLH0A3HYC failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "BAMLH0A0HYM2",
-      "status": "failed",
-      "message": "BAMLH0A0HYM2 failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "BAMLC0A0CM",
-      "status": "failed",
-      "message": "BAMLC0A0CM failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15001 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "DGS10",
-      "status": "failed",
-      "message": "DGS10 failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "PROFCONS",
-      "status": "failed",
-      "message": "PROFCONS failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "PRPWRCONS",
-      "status": "failed",
-      "message": "PRPWRCONS failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15001 milliseconds with 0 bytes received"
-    }
-  ],
+  "quality": [],
   "notes": [
-    "FRED 公开 CSV 端点，零 API Key。用于追踪边际高杠杆借款人信用利差与美国土建现金落地。",
+    "FRED 公开 CSV / 官方 API（可选 FRED_API_KEY）+ DGS10 美国财政部官网回退。用于追踪边际高杠杆借款人信用利差与美国土建现金落地。",
     "PROFCONS 为 US Census C30 Private Office（含数据中心的父口径），不含土地与 GPU 服务器设备。"
   ]
 }

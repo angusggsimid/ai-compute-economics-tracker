@@ -463,7 +463,7 @@
     '三强生态份额 (20周)': 'Big-3 Share (20W)',
     '直连 vs MCP/Agent 增速': 'Direct vs MCP/Agent Growth',
     '周下载量走势 (百万/周)': 'Weekly Volume (M/wk)',
-    '100% 自动化定量报价（零主观判断）：实时聚合全球/台湾（TrendForce & DRAMeXchange）、中国（CFM 闪存市场）、韩国（央行美元出口实收指数，含 HBM 长协代理）与美欧零售现货（DiskPrices），覆盖 HBM / DRAM / NAND / SSD / HDD。': '100% automated quantifiable pricing (zero subjective judgment): aggregates Global/TW (TrendForce & DRAMeXchange), China (CFM), South Korea (BOK USD export index, HBM contract proxy), and US/EU channel spot (DiskPrices) across HBM, DRAM, NAND, SSD, and HDD.',
+    '100% 自动化定量报价（零主观判断）：实时聚合全球/台湾（TrendForce & DRAMeXchange）、中国（CFM 闪存市场）、韩国（央行美元出口实收指数，含 HBM 长协代理）与美欧零售现货（PricePerGig 公开 API），覆盖 HBM / DRAM / NAND / SSD / HDD。': '100% automated quantifiable pricing (zero subjective judgment): aggregates Global/TW (TrendForce & DRAMeXchange), China (CFM), South Korea (BOK USD export index, HBM contract proxy), and US/EU channel spot (PricePerGig Open API) across HBM, DRAM, NAND, SSD, and HDD.',
     '韩国出口实收指数（月频）': 'Korea Export Index (Monthly)',
     '中国 CFM 现货指数（31周）': 'China CFM Spot Index (31W)',
     '跨层基差对比': 'Cross-Layer Basis',

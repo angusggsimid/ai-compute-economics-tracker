@@ -1,7 +1,8 @@
 {
-  "fetchedAt": "2026-12-31T06:00:59Z",
-  "refreshStatus": "failed_using_last_good",
+  "fetchedAt": "2026-12-31T08:02:17Z",
+  "refreshStatus": "fresh",
   "publishable": true,
+  "lastDataDate": "2026-11-01",
   "seriesMeta": {
     "CPIAUCSL": {
       "label": "US CPI All Urban Consumers",
@@ -18,6 +19,11 @@
       "unit": "USD per therm",
       "keep_from": "2020-01-01"
     }
+  },
+  "fetchMethods": {
+    "CPIAUCSL": "fred_csv",
+    "APU000072610": "fred_csv",
+    "APU000072620": "fred_csv"
   },
   "datasets": {
     "CPIAUCSL": [
@@ -1011,25 +1017,9 @@
       ]
     ]
   },
-  "quality": [
-    {
-      "source": "CPIAUCSL",
-      "status": "failed",
-      "message": "CPIAUCSL failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "APU000072610",
-      "status": "failed",
-      "message": "APU000072610 failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    },
-    {
-      "source": "APU000072620",
-      "status": "failed",
-      "message": "APU000072620 failed after 2 attempts: curl exit 28: curl: (28) Operation timed out after 15002 milliseconds with 0 bytes received"
-    }
-  ],
+  "quality": [],
   "blocking": false,
   "notes": [
-    "FRED 公开 CSV 端点，无需 API key。用于名义->实际换算与电力 OPEX 锚。"
+    "FRED 公开 CSV / 官方 API（可选 FRED_API_KEY）。用于名义->实际换算与电力 OPEX 锚。"
   ]
 }

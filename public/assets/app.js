@@ -1849,8 +1849,8 @@
 
     if (footEl) {
       footEl.textContent = isEn
-        ? `Sources: BOK ECOS (402Y016, USD export price index), TrendForce / DRAMeXchange, CFM ChinaFlashMarket, DiskPrices (US/UK/DE). HBM has no public spot market (100% B2B contract allocation). Micron GAAP GM & DIO are in A4 above.`
-        : `数据源：韩国央行 BOK ECOS（402Y016 美元出口价格指数）、TrendForce / DRAMeXchange、CFM 闪存市场、DiskPrices（美/英/德）。HBM 全球无公开现货市场（100% 长协配额）；美光毛利率与存货周转见上方 A4「库存与毛利体检」。`;
+        ? `Sources: BOK ECOS (402Y016, USD export price index), TrendForce / DRAMeXchange, CFM ChinaFlashMarket, PricePerGig Open API (US/UK/DE). HBM has no public spot market (100% B2B contract allocation). Micron GAAP GM & DIO are in A4 above.`
+        : `数据源：韩国央行 BOK ECOS（402Y016 美元出口价格指数）、TrendForce / DRAMeXchange、CFM 闪存市场、PricePerGig 公开 API（美/英/德）。HBM 全球无公开现货市场（100% 长协配额）；美光毛利率与存货周转见上方 A4「库存与毛利体检」。`;
     }
   }
 
