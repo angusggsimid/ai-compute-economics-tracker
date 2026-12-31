@@ -5,9 +5,9 @@
 [![Collect](https://github.com/angusggsimid/ai-compute-economics-tracker/actions/workflows/collect-data.yml/badge.svg)](https://github.com/angusggsimid/ai-compute-economics-tracker/actions/workflows/collect-data.yml)
 [![Publish](https://github.com/angusggsimid/ai-compute-economics-tracker/actions/workflows/refresh-dashboard.yml/badge.svg)](https://github.com/angusggsimid/ai-compute-economics-tracker/actions/workflows/refresh-dashboard.yml)
 
-**线上地址**
-- EdgeOne（公开）：https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool
-- Vercel（公开 · HTTP 200 免登录）：https://trackerv2-git-main-angusggsimids-projects.vercel.app
+**线上地址（唯一正式发布平台：Vercel）**
+- 线上网页（公开 · HTTP 200 免登录）：https://trackerv2-git-main-angusggsimids-projects.vercel.app
+- 公开只读 MCP 接口（Streamable HTTP · 免鉴权）：https://trackerv2-git-main-angusggsimids-projects.vercel.app/api/mcp
 
 ---
 
