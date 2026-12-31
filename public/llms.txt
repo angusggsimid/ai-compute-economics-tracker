@@ -1,7 +1,7 @@
 # AI Compute Economics Monitor — Machine-Readable Data Contract (llms.txt)
 
-> Live site: https://trackerv2-git-main-angusggsimids-projects.vercel.app/
-> Generated at: 2026-12-31T08:09:55Z
+> Live site: https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/
+> Generated at: 2026-12-31T08:09:56Z
 > Data as of: 2026-12-31
 > Methodology version: 2026-11-04.1
 > Coverage: 24 indicators (10 full, 8 partial, 6 proxy, 0 manual) | 19/19 collectors healthy
@@ -14,22 +14,15 @@
 - b6_credit_regime: watch (分化预警)
 
 ## Public JSON & Feed Endpoints
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/manifest.json — Schema metadata, field availability (native/derived/unavailable), and index definitions.
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/summary.json — 30-second macro stance, 7D What Changed, four clocks, and industry event anchors.
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/line_a.json — Line A: Taiwan 15-stock supply chain (4 links, MoM/3M-seq), Epoch shipments & 101 data centers, SEC DIO/equipment, Silicon-to-Power mismatch.
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/line_b.json — Line B: 5-card Tier-1 Neocloud pricing & payback, Ornn OCPI cross-layer basis, multi-source availability, Big-4 CAPEX/FCF, and B6 Credit & Neocloud Debt.
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/line_c.json — Line C: Ornn OCPI vs OTPI scissors, live InferenceX profitability matrix, OpenRouter 52W spend corridor, bare-model price revisions, SEC App ROI ledger, and isolated C4c SDK proxies.
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/coverage.json — Full indicator coverage matrix, known blind spots, collector health table, and rejected sources ledger.
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/transitions.json — Audited historical four-clock and credit-regime state transitions (calendar-boundary jitter filtered).
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/sandbox.json — Cross-line normalized comparison series + 4 deterministic Cycle Fracture Cards (F1–F4).
-- https://trackerv2-git-main-angusggsimids-projects.vercel.app/feed.xml — Static RSS 2.0 feed (event-driven state transitions + weekly Monday digest).
-
-## Public Read-Only MCP Server (Streamable HTTP · Zero Auth)
-- Endpoint: https://trackerv2-git-main-angusggsimids-projects.vercel.app/api/mcp (GET for discovery JSON, POST for MCP JSON-RPC 2.0)
-- Tools (8 read-only): get_macro_summary, get_gpu_pricing_and_basis, get_gpu_availability, get_hyperscaler_capex_and_credit, get_supply_chain_and_memory, get_token_economics_and_margins, get_cycle_diagnostics_and_scorecard, get_data_coverage_and_health.
-- Resources (5): ai-compute://llms.txt, ai-compute://data/manifest.json, ai-compute://data/summary.json, ai-compute://data/coverage.json, ai-compute://data/transitions.json.
-- Claude Code CLI: `claude mcp add --transport http ai-compute-monitor https://trackerv2-git-main-angusggsimids-projects.vercel.app/api/mcp`
-- Generic MCP client JSON: `{"mcpServers":{"ai-compute-monitor":{"type":"http","url":"https://trackerv2-git-main-angusggsimids-projects.vercel.app/api/mcp"}}}`
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/manifest.json — Schema metadata, field availability (native/derived/unavailable), and index definitions.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/summary.json — 30-second macro stance, 7D What Changed, four clocks, and industry event anchors.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/line_a.json — Line A: Taiwan 15-stock supply chain (4 links, MoM/3M-seq), Epoch shipments & 101 data centers, SEC DIO/equipment, Silicon-to-Power mismatch.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/line_b.json — Line B: 5-card Tier-1 Neocloud pricing & payback, Ornn OCPI cross-layer basis, multi-source availability, Big-4 CAPEX/FCF, and B6 Credit & Neocloud Debt.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/line_c.json — Line C: Ornn OCPI vs OTPI scissors, live InferenceX profitability matrix, OpenRouter 52W spend corridor, bare-model price revisions, SEC App ROI ledger, and isolated C4c SDK proxies.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/coverage.json — Full indicator coverage matrix, known blind spots, collector health table, and rejected sources ledger.
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/transitions.json — Audited historical four-clock and credit-regime state transitions (calendar-boundary jitter filtered).
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/sandbox.json — Cross-line normalized comparison series + 4 deterministic Cycle Fracture Cards (F1–F4).
+- https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/feed.xml — Static RSS 2.0 feed (event-driven state transitions + weekly Monday digest).
 
 ## Mandatory Semantic Guardrails for LLMs (DO NOT VIOLATE)
 1. NEVER sum off-balance-sheet lease/purchase commitments across Big-4 hyperscalers (B5); accounting definitions differ per issuer.
@@ -45,8 +38,8 @@
 ## Quick Programmatic Access
 ```python
 import json, urllib.request
-summary = json.load(urllib.request.urlopen("https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/summary.json"))
-coverage = json.load(urllib.request.urlopen("https://trackerv2-git-main-angusggsimids-projects.vercel.app/data/coverage.json"))
+summary = json.load(urllib.request.urlopen("https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/summary.json"))
+coverage = json.load(urllib.request.urlopen("https://ai-compute-economics-tracker-vlhs40vz.edgeone.cool/data/coverage.json"))
 ```
 
 ## License & Disclaimer
