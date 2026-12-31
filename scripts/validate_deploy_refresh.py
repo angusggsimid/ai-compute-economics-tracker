@@ -44,8 +44,18 @@ OPTIONAL_INFORMATIONAL_SOURCES = {
     "credit_financing",
     "neocloud_debt",
     "ecosystem_proxies",
+    "eia_grid_permitting",
+    "memory_prices",
 }
-INFORMATIONAL_STATUSES = {"fresh", "partial", "failed", "stale_last_good", "failed_using_last_good", "current_for_frequency"}
+INFORMATIONAL_STATUSES = {
+    "fresh",
+    "partial",
+    "partial_using_last_good",
+    "failed",
+    "stale_last_good",
+    "failed_using_last_good",
+    "current_for_frequency",
+}
 
 
 def validate(payload: dict, expected_date: date) -> list[str]:

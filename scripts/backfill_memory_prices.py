@@ -726,7 +726,7 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(
             {
                 "source": "memory_prices",
-                "refreshStatus": "fresh" if not failed_sources else "partial_using_last_good",
+                "refreshStatus": "fresh" if not failed_sources else "partial",
                 "publishable": True,
                 "lastDataDate": today_iso,
                 "freshSources": ok_count,
