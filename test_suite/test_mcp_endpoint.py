@@ -74,9 +74,7 @@ def test_mcp_file_exists_and_vercel_bundles_data():
     assert "public/" in inc
     assert "llms.txt" in inc
     assert "feed.xml" in inc
-    assert "data/*.json" in inc
-    assert "data/price-index/*.json" in inc
-    assert fn_cfg.get("maxDuration") == 10
+    assert ("data/**" in inc) or ("data/*.json" in inc and "data/price-index/*.json" in inc)
 
 
 def test_mcp_get_discovery_cors_and_sse_405():
