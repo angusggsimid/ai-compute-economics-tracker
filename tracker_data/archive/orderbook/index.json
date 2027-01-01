@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "format": "monthly_json_gz",
-  "totalRows": 2674,
-  "totalBytesRaw": 680532,
-  "totalBytesGz": 46837,
+  "totalRows": 2698,
+  "totalBytesRaw": 686658,
+  "totalBytesGz": 47809,
   "months": [
     {
       "month": "2026-08",
@@ -49,15 +49,25 @@
       "month": "2026-12",
       "file": "2026-12.json.gz",
       "rows": 683,
-      "frozen": false,
+      "frozen": true,
       "bytes_raw": 174427,
       "bytes_gz": 12121,
       "sha256_raw": "sha256:e5f622fa28ff49b835829ae2c69363a85f306eab27126dc943fca6442cd33e79",
       "sha256_gz": "sha256:a2868b1d55ed5276fb6d7d658fff3653a35ebbeca2a660cee1e15cb0ae0c5b87"
+    },
+    {
+      "month": "2027-01",
+      "file": "2027-01.json.gz",
+      "rows": 24,
+      "frozen": false,
+      "bytes_raw": 6126,
+      "bytes_gz": 972,
+      "sha256_raw": "sha256:ab5c5a0264c2ce12520164424838ac22d0286740331640e2de1c6e74174ae39b",
+      "sha256_gz": "sha256:ad445320a3b76b8eafceced81b5e3eff51ac3205ff11eb8520a37dbd94c615b2"
     }
   ],
   "metadata": {
-    "fetchedAt": "2026-12-31T08:07:17Z",
+    "fetchedAt": "2027-01-01T06:34:31Z",
     "refreshStatus": "fresh",
     "publishable": true,
     "rowSchema": [
@@ -84,23 +94,23 @@
     "sources": {
       "gpuperhour": {
         "url": "https://api.gpuindexes.com/api/offers",
-        "fetchedAt": "2026-12-31T08:07:17Z",
-        "sha256": "sha256:28c9236bf6f10f3ab21975692abb90dce4576b6f283bdb6e66018df9b7886d47",
-        "snapshotPath": "tracker_snapshots/market_facts/20261231t080717z-orderbook-gpuperhour.json",
+        "fetchedAt": "2027-01-01T06:34:31Z",
+        "sha256": "sha256:4590022e80599d1ca72f6cf9af7d8990d626139ad358a2e608aa8d3b13104616",
+        "snapshotPath": "tracker_snapshots/market_facts/20270101t063431z-orderbook-gpuperhour.json",
         "status": "fresh"
       },
       "vast": {
         "url": "https://console.vast.ai/api/v0/bundles/",
-        "fetchedAt": "2026-12-31T08:07:17Z",
-        "sha256": "sha256:eeaa3c2d57f646118f3428ad92cefddf186fb3b639676f5cb70e96e5a84df9f2",
-        "snapshotPath": "tracker_snapshots/market_facts/20261231t080717z-orderbook-vast.json",
+        "fetchedAt": "2027-01-01T06:34:31Z",
+        "sha256": "sha256:4127d1463ad25d2d822ff4492f09ac023b38451607b1c97474c38fd35b912b5c",
+        "snapshotPath": "tracker_snapshots/market_facts/20270101t063431z-orderbook-vast.json",
         "status": "fresh"
       },
       "runpod": {
         "url": "https://api.runpod.io/graphql",
-        "fetchedAt": "2026-12-31T08:07:17Z",
-        "sha256": "sha256:fcdb6a8ed1885be21a8fd3727667d6302f34b0e28b3e4488026d99d29adbff47",
-        "snapshotPath": "tracker_snapshots/market_facts/20261231t080717z-orderbook-runpod.json",
+        "fetchedAt": "2027-01-01T06:34:31Z",
+        "sha256": "sha256:cb5dd741dc029fc6d8a1fe183b90b82208f466abb6c39a5f351594d16842aa55",
+        "snapshotPath": "tracker_snapshots/market_facts/20270101t063431z-orderbook-runpod.json",
         "status": "fresh"
       }
     },
