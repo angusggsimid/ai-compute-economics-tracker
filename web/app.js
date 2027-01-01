@@ -495,54 +495,87 @@
       return {
         tone: 'danger',
         pill: '周期降温 · 全栈防御',
+        pillEn: 'Cycle Cooling · Defensive',
         headline: '终端需求或资本开支出现向下拐点，硬件与算力估值承压，优先降低风险敞口。',
+        headlineEn: 'End demand or hyperscaler CAPEX has inflected lower; hardware and compute multiples face pressure — prioritize risk reduction.',
       };
     }
     if (c === 'VALUE_MIGRATION_TO_APP') {
       return {
         tone: 'positive',
         pill: '价值迁向应用',
+        pillEn: 'Value Shifting to Apps',
         headline: '算力租金实质下行而 Token 用量与推理毛利同步扩张，周期红利正式向模型与应用层溢出。',
+        headlineEn: 'Compute rents are declining materially while token volume and inference margins expand — cycle surplus is formally shifting toward models and apps.',
       };
     }
     if ((a === 'PEAK-TIGHT' || a === 'ACCELERATING') && b === 'OVERHEATED_TIGHT_WATCH_ROI') {
       const demandPart = (c3Vol4w != null && c3Vol4w > 10)
         ? `需求近4周再增 ${fmtSigned(c3Vol4w, 0)}`
         : '上游满载零积压';
+      const demandPartEn = (c3Vol4w != null && c3Vol4w > 10)
+        ? `Demand rose ${fmtSigned(c3Vol4w, 0)} over 4W`
+        : 'Upstream runs full with zero inventory glut';
+
       const powerCashPart = (singleQMismatch != null && singleQMismatch < 1.35 && big4NegCount >= 3)
         ? `电力错配收窄至 ${singleQMismatch.toFixed(2)} 倍，但四大云厂 ${big4NegCount} 家单季现金流转负`
         : '电力排产偏紧且巨头现金流逼近红线';
+      const powerCashPartEn = (singleQMismatch != null && singleQMismatch < 1.35 && big4NegCount >= 3)
+        ? `power mismatch narrowed to ${singleQMismatch.toFixed(2)}x, yet ${big4NegCount} of Big-4 posted negative single-Q FCF`
+        : 'grid power schedules remain tight while hyperscaler cash flow nears the redline';
+
       const b200WtPositive = c2B200Rent != null && c2B200Rent >= 0;
       const b300WtPositive = c2B300Rent != null && c2B300Rent >= 0;
       const famTag = (ctx && ctx.b200Fam && ctx.b200Fam.familyCount)
         ? `（仅 ${ctx.b200Fam.profitableFamilyCount}/${ctx.b200Fam.familyCount} 家族盈利）`
         : '';
+      const famTagEn = (ctx && ctx.b200Fam && ctx.b200Fam.familyCount)
+        ? ` (only ${ctx.b200Fam.profitableFamilyCount}/${ctx.b200Fam.familyCount} families profitable)`
+        : '';
       const scissorsClause = c1Sciss != null ? `美系闭源剪刀差 ${Number(c1Sciss).toFixed(2)}×` : '美系闭源仍在压缩';
+      const scissorsClauseEn = c1Sciss != null ? `US closed-model 90D scissors remain ${Number(c1Sciss).toFixed(2)}x` : 'US closed-model margins remain compressed';
+
       const appTail = b200WtPositive
         ? `B200 流量加权租卡毛利已翻正至 ${fmtSigned(c2B200Rent, 1)}，但${scissorsClause}，全面迁移尚待确认`
         : (b300WtPositive
           ? `主力 B200 流量加权租卡毛利仍在 ${c2B200Rent != null ? fmtSigned(c2B200Rent, 1) : '—'}${famTag}，仅新代 B300 翻正，利润大头仍偏基础设施`
           : `主力租卡推理仍处负区间，${scissorsClause}，利润大头滞留硬件与自持云厂`);
+      const appTailEn = b200WtPositive
+        ? `B200 share-weighted rental margin turned positive at ${fmtSigned(c2B200Rent, 1)}, yet ${scissorsClauseEn} — broad migration unconfirmed`
+        : (b300WtPositive
+          ? `flagship B200 share-weighted rental margin stays at ${c2B200Rent != null ? fmtSigned(c2B200Rent, 1) : '—'}${famTagEn} with only newer B300 positive — profits still favor infra`
+          : `flagship rented-GPU inference remains negative and ${scissorsClauseEn} — profits remain concentrated in hardware and owned clouds`);
+
       const pricingPart = (b200Ornn && b200Ornn.fromPeakPct != null && b200Ornn.fromPeakPct <= -8)
         ? `实成交全面贴水且 B200 较${b200Ornn.peakDate.slice(5)}峰值回落 ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}%`
         : '算力租金现边际松动';
+      const pricingPartEn = (b200Ornn && b200Ornn.fromPeakPct != null && b200Ornn.fromPeakPct <= -8)
+        ? `Real deals trade at a discount with B200 down ${Math.abs(b200Ornn.fromPeakPct).toFixed(1)}% off its ${b200Ornn.peakDate.slice(5)} peak`
+        : 'Compute rents show marginal softening';
+
       return {
         tone: 'watch',
         pill: '稀缺后半段 · 资金先紧 · 老卡先松',
+        pillEn: 'Late Scarcity · Cash Tightens · Older GPUs Ease',
         headline: `${demandPart}，${powerCashPart}。${pricingPart}；${appTail}。`,
+        headlineEn: `${demandPartEn} and ${powerCashPartEn}. ${pricingPartEn}; ${appTailEn}.`,
       };
     }
     if (b === 'HEALTHY_TIGHT_EXPANSION') {
       return {
         tone: 'positive',
         pill: '紧缺扩张 · 良性循环',
+        pillEn: 'Tight Expansion · Healthy Cycle',
         headline: '上游交付、卡租回本与巨头现金流同向健康，算力基建处于景气主升段。',
+        headlineEn: 'Upstream shipments, GPU payback, and hyperscaler cash flows are aligned and healthy — AI infra remains in its main upcycle.',
       };
     }
     return {
       tone: 'neutral',
       pill: '跨链分化 · 观察拐点',
+      pillEn: 'Cross-Chain Divergence · Watch Inflection',
       headline: '上中下游信号出现背离，以三条主线量化红线为准跟踪方向确认。',
+      headlineEn: 'Upstream, midstream, and downstream signals are diverging — track the three quantitative redlines for directional confirmation.',
     };
   }
 
@@ -792,14 +825,15 @@
       });
     }
 
+    const enOverview = isEnLang();
     box.innerHTML = `
       <div class="macro-head">
         <div class="macro-verdict-wrap">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="ev-badge ev-judgment" data-tip="综合判断：基于 A/B/C 三线公开实测与推算指标按规则引擎合成，非单一实测数字">判断</span>
-            <span class="stance-state-pill tone-${macro.tone}">${esc(macro.pill)}</span>
+            <span class="ev-badge ev-judgment" data-tip="${enOverview ? 'Synthesis: rule-engine judgment combining Line A/B/C measured and modeled indicators, not a single raw print' : '综合判断：基于 A/B/C 三线公开实测与推算指标按规则引擎合成，非单一实测数字'}">${enOverview ? 'Judgment' : '判断'}</span>
+            <span class="stance-state-pill tone-${macro.tone}">${esc(enOverview ? (macro.pillEn || macro.pill) : macro.pill)}</span>
           </div>
-          <h1 class="macro-headline">${esc(macro.headline)}</h1>
+          <h1 class="macro-headline">${esc(enOverview ? (macro.headlineEn || macro.headline) : macro.headline)}</h1>
         </div>
         <div class="chain-flow" aria-label="三主线状态传导">
           <span class="stance-state-pill tone-${toneA}" data-tip="${esc(stanceRuleTip(stA))}" style="font-size:11px;padding:2px 8px">A ${esc(stA.stateZh || '—')}</span>
