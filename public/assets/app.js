@@ -378,7 +378,9 @@
     const tone = semanticTone(stance);
     const badgeSlot = document.getElementById(headBadgeElId);
     if (badgeSlot && stance) {
-      const stateLabel = stance.stateZh || stance.state || '—';
+      const stateLabel = isEnLang()
+        ? (stance.stateEn || stance.stateZh || stance.state || '—')
+        : (stance.stateZh || stance.state || '—');
       const ruleTip = stanceRuleTip(stance);
       const bottleneckHtml = stance.activeBottleneckTag
         ? `<span class="stance-tag">瓶颈：${esc(stance.activeBottleneckTag.split('·')[0].trim())}</span>`
@@ -680,7 +682,7 @@
       {
         target: 'line-a',
         title: 'A · 上游供给',
-        badge: stA.stateZh || '—',
+        badge: isEnLang() ? (stA.stateEn || stA.stateZh || '—') : (stA.stateZh || '—'),
         badgeTip: stanceRuleTip(stA),
         tone: toneA,
         stats: [
@@ -697,7 +699,7 @@
       {
         target: 'line-b',
         title: 'B · 算力与 CAPEX',
-        badge: stB.stateZh || '—',
+        badge: isEnLang() ? (stB.stateEn || stB.stateZh || '—') : (stB.stateZh || '—'),
         badgeTip: stanceRuleTip(stB),
         tone: toneB,
         stats: [
@@ -712,7 +714,7 @@
       {
         target: 'line-c',
         title: 'C · Token 与变现',
-        badge: stC.stateZh || '—',
+        badge: isEnLang() ? (stC.stateEn || stC.stateZh || '—') : (stC.stateZh || '—'),
         badgeTip: stanceRuleTip(stC),
         tone: toneC,
         stats: [
@@ -835,12 +837,12 @@
           </div>
           <h1 class="macro-headline">${esc(enOverview ? (macro.headlineEn || macro.headline) : macro.headline)}</h1>
         </div>
-        <div class="chain-flow" aria-label="三主线状态传导">
-          <span class="stance-state-pill tone-${toneA}" data-tip="${esc(stanceRuleTip(stA))}" style="font-size:11px;padding:2px 8px">A ${esc(stA.stateZh || '—')}</span>
+        <div class="chain-flow" aria-label="${enOverview ? 'Three-line state progression' : '三主线状态传导'}">
+          <span class="stance-state-pill tone-${toneA}" data-tip="${esc(stanceRuleTip(stA))}" style="font-size:11px;padding:2px 8px">A ${esc(enOverview ? (stA.stateEn || stA.stateZh || '—') : (stA.stateZh || '—'))}</span>
           <span class="chain-arrow">→</span>
-          <span class="stance-state-pill tone-${toneB}" data-tip="${esc(stanceRuleTip(stB))}" style="font-size:11px;padding:2px 8px">B ${esc(stB.stateZh || '—')}</span>
+          <span class="stance-state-pill tone-${toneB}" data-tip="${esc(stanceRuleTip(stB))}" style="font-size:11px;padding:2px 8px">B ${esc(enOverview ? (stB.stateEn || stB.stateZh || '—') : (stB.stateZh || '—'))}</span>
           <span class="chain-arrow">→</span>
-          <span class="stance-state-pill tone-${toneC}" data-tip="${esc(stanceRuleTip(stC))}" style="font-size:11px;padding:2px 8px">C ${esc(stC.stateZh || '—')}</span>
+          <span class="stance-state-pill tone-${toneC}" data-tip="${esc(stanceRuleTip(stC))}" style="font-size:11px;padding:2px 8px">C ${esc(enOverview ? (stC.stateEn || stC.stateZh || '—') : (stC.stateZh || '—'))}</span>
         </div>
       </div>
 

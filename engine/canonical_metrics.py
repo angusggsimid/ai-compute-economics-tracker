@@ -864,15 +864,15 @@ def evaluate_line_a_stance(
 
     # Deterministic 4-state cycle stance
     if p1_weak or red_cnt >= 2:
-        state, state_zh, tone = "DECELERATING", "周期减速·消化风险", "loosening"
+        state, state_zh, state_en, tone = "DECELERATING", "周期减速·消化风险", "Decelerating · Digestion Risk", "loosening"
     elif red_cnt >= 1 or p2_weak or p3_weak:
-        state, state_zh, tone = "DIVERGING", "环节分化·观察传导", "watch"
+        state, state_zh, state_en, tone = "DIVERGING", "环节分化·观察传导", "Diverging · Watch Pass-Through", "watch"
     elif p1_strong and red_cnt == 0 and (p4_tight or l1_dip):
-        state, state_zh, tone = "PEAK-TIGHT", "紧缺高位·约束转移", "intensifying"
+        state, state_zh, state_en, tone = "PEAK-TIGHT", "紧缺高位·约束转移", "Peak-Tight · Shifting Constraints", "intensifying"
     elif p1_strong and p2_healthy and p3_strong and red_cnt == 0:
-        state, state_zh, tone = "ACCELERATING", "全面加速·量价齐升", "intensifying"
+        state, state_zh, state_en, tone = "ACCELERATING", "全面加速·量价齐升", "Accelerating · Broad Expansion", "intensifying"
     else:
-        state, state_zh, tone = "DIVERGING", "信号分化·观察确认", "watch"
+        state, state_zh, state_en, tone = "DIVERGING", "信号分化·观察确认", "Diverging · Watch Confirmation", "watch"
 
     # Active bottleneck tag
     if red_cnt >= 1:
@@ -980,6 +980,7 @@ def evaluate_line_a_stance(
     return {
         "state": state,
         "stateZh": state_zh,
+        "stateEn": state_en,
         "tone": tone,
         "activeBottleneckTag": bottleneck_tag,
         "summary": summary_sentence,
@@ -2283,21 +2284,22 @@ def evaluate_line_b_stance(
     has_divergence = len(divergent_fams) >= 1
 
     if capex_cooling and (rents_falling or not avail_tight):
-        state_zh, state_code, tone = "资本节流·周期降温", "CAPEX_COOLING", "loosening"
+        state_zh, state_en, state_code, tone = "资本节流·周期降温", "CAPEX Cooling · Cycle Easing", "CAPEX_COOLING", "loosening"
     elif capex_burning and rents_falling:
-        state_zh, state_code, tone = "巨头硬烧·租金承压", "BURN_WITH_RENT_PRESSURE", "watch"
+        state_zh, state_en, state_code, tone = "巨头硬烧·租金承压", "Heavy Burn · Rent Pressure", "BURN_WITH_RENT_PRESSURE", "watch"
     elif has_divergence and not (avail_tight and capex_burning and fcf_tight):
-        state_zh, state_code, tone = "跨层背离·观察期", "CROSS_LAYER_DIVERGENCE", "watch"
+        state_zh, state_en, state_code, tone = "跨层背离·观察期", "Cross-Layer Divergence · Watch", "CROSS_LAYER_DIVERGENCE", "watch"
     elif avail_tight and (capex_burning or fcf_tight):
-        state_zh, state_code, tone = "高烧紧缺·关注ROI", "OVERHEATED_TIGHT_WATCH_ROI", "intensifying"
+        state_zh, state_en, state_code, tone = "高烧紧缺·关注ROI", "Overheated Tight · Watch ROI", "OVERHEATED_TIGHT_WATCH_ROI", "intensifying"
     elif avail_tight and not capex_burning and not fcf_tight:
-        state_zh, state_code, tone = "紧缺扩张·良性循环", "TIGHT_VIRTUOUS_EXPANSION", "intensifying"
+        state_zh, state_en, state_code, tone = "紧缺扩张·良性循环", "Tight Expansion · Virtuous Cycle", "TIGHT_VIRTUOUS_EXPANSION", "intensifying"
     else:
-        state_zh, state_code, tone = "跨层背离·观察期", "CROSS_LAYER_DIVERGENCE", "watch"
+        state_zh, state_en, state_code, tone = "跨层背离·观察期", "Cross-Layer Divergence · Watch", "CROSS_LAYER_DIVERGENCE", "watch"
 
+    avail_tag_zh = "偏紧" if avail_tight else "趋缓"
     div_note = f"（注：{'/'.join(divergent_fams)} 挂牌与实成交方向背离）" if divergent_fams else ""
     summary_txt = (
-        f"4主力卡有卡率中位 (H100–B300) 为 {avail_med:.1f}%（偏紧），但四大云厂过去 12 个月资本开支已占经营现金流 {cap_ocf:.1f}%、"
+        f"4主力卡有卡率中位 (H100–B300) 为 {avail_med:.1f}%（{avail_tag_zh}），但四大云厂过去 12 个月资本开支已占经营现金流 {cap_ocf:.1f}%、"
         f"扣租赁后的真实自由现金流率压缩至 {econ_fcf:+.2f}%，且开支指引开始分化（{len(g_up)} 家上调 / {len(g_down)} 家下调）{div_note}。"
         if all(isinstance(v, (int, float)) for v in (avail_med, cap_ocf, econ_fcf))
         else "云租与资本开支核心指标已更新。"
@@ -2378,6 +2380,7 @@ def evaluate_line_b_stance(
     return {
         "state": state_code,
         "stateZh": state_zh,
+        "stateEn": state_en,
         "tone": tone,
         "summary": summary_txt,
         "divergentFamilies": divergent_fams,
@@ -3585,12 +3588,12 @@ def evaluate_line_c_stance(
         and isinstance(b200_90, (int, float)) and b200_90 <= -5.0
         and (vol_4w is None or vol_4w >= 0.0)
     ):
-        state, state_zh, tone = "VALUE_MIGRATION_TO_APP", "价值向应用迁移", "healthy"
+        state, state_zh, state_en, tone = "VALUE_MIGRATION_TO_APP", "价值向应用迁移", "Value Migrating to Apps", "healthy"
     elif (
         isinstance(vol_4w, (int, float)) and vol_4w <= -10.0
         and ((isinstance(us3_90, (int, float)) and us3_90 <= -10.0) or (isinstance(b200_90, (int, float)) and b200_90 <= -10.0))
     ):
-        state, state_zh, tone = "DEMAND_AIR_POCKET", "需求失速·全栈防御", "loosening"
+        state, state_zh, state_en, tone = "DEMAND_AIR_POCKET", "需求失速·全栈防御", "Demand Air Pocket · Defensive", "loosening"
     elif (
         isinstance(us3_90, (int, float)) and us3_90 <= -10.0
         and (
@@ -3599,7 +3602,7 @@ def evaluate_line_c_stance(
             or net_rev <= -10
         )
     ):
-        state, state_zh, tone = "TOKEN_DEFLATION_SQUEEZE", "价格战失血·偏向硬件", "watch"
+        state, state_zh, state_en, tone = "TOKEN_DEFLATION_SQUEEZE", "价格战失血·偏向硬件", "Token Deflation · Hardware-Favored", "watch"
     elif (
         isinstance(b200_90, (int, float)) and b200_90 >= 5.0
         and isinstance(us3_90, (int, float)) and us3_90 > -10.0
@@ -3609,9 +3612,9 @@ def evaluate_line_c_stance(
             or hikes >= 3
         )
     ):
-        state, state_zh, tone = "INFRA_SQUEEZE_FLOOR_FORMING", "算力挤压·价格筑底", "intensifying"
+        state, state_zh, state_en, tone = "INFRA_SQUEEZE_FLOOR_FORMING", "算力挤压·价格筑底", "Infra Squeeze · Floor Forming", "intensifying"
     else:
-        state, state_zh, tone = "TRANSITIONAL_MIXED", "过渡观察·信号分化", "watch"
+        state, state_zh, state_en, tone = "TRANSITIONAL_MIXED", "过渡观察·信号分化", "Transitional · Mixed Signals", "watch"
 
     if all(isinstance(v, (int, float)) for v in (b200_90, us3_90, scissors, gm_b200_rent)):
         b200_verb = "涨" if b200_90 >= 0 else "跌"
@@ -3712,10 +3715,13 @@ def evaluate_line_c_stance(
     dd = classify_deflation_driver(state, deflation_waterfall, volume_4w_pct=vol_4w, window="52W")
     if dd.get("stateZhOverride"):
         state_zh = dd["stateZhOverride"]
+    if dd.get("stateEnOverride"):
+        state_en = dd["stateEnOverride"]
 
     return {
         "state": state,
         "stateZh": state_zh,
+        "stateEn": state_en,
         "tone": tone,
         "summary": summary_txt,
         "deflationDriver": dd.get("deflationDriver"),

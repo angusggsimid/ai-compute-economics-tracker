@@ -1028,6 +1028,7 @@ def classify_deflation_driver(
             "deflationDriver": "NOT_APPLICABLE",
             "driverCode": "not_applicable",
             "stateZhOverride": None,
+            "stateEnOverride": None,
             "deflationDriverSummary": None,
             "deflationDriverSummaryEn": None,
         }
@@ -1043,6 +1044,7 @@ def classify_deflation_driver(
             "deflationDriver": "NOT_APPLICABLE",
             "driverCode": "not_applicable",
             "stateZhOverride": None,
+            "stateEnOverride": None,
             "deflationDriverSummary": None,
             "deflationDriverSummaryEn": None,
         }
@@ -1067,6 +1069,7 @@ def classify_deflation_driver(
                 "deflationDriver": "EFFICIENCY_DEFLATION_FRONTIER_REBOUND",
                 "driverCode": "efficiency_deflation_frontier_rebound",
                 "stateZhOverride": "效率通缩·前沿反商品化分化",
+                "stateEnOverride": "Efficiency Deflation · Frontier Rebound",
                 "expenditure8wDeltaPct": round(exp_8w_pct, 1),
                 "deflationDriverSummary": (
                     f"近{window}量加权挂牌均价跌 {drop_abs_pct:.1f}%（闭源官降仅占 {closed_pct_disp:.1f}%、结构换代占 {struct_pct_disp:.1f}%），"
@@ -1082,6 +1085,7 @@ def classify_deflation_driver(
             "deflationDriver": "EFFICIENCY_MIX_DEFLATION",
             "driverCode": "efficiency_deflation_mix_shift",
             "stateZhOverride": "效率通缩·结构替代",
+            "stateEnOverride": "Efficiency Deflation · Mix Shift",
             "expenditure8wDeltaPct": round(exp_8w_pct, 1) if exp_8w_pct is not None else None,
             "deflationDriverSummary": (
                 f"近{window}挂牌均价跌 {drop_abs_pct:.1f}%，其中闭源同款目录官降仅占 {closed_pct_disp:.1f}%，"
@@ -1097,6 +1101,7 @@ def classify_deflation_driver(
         "deflationDriver": "LIST_PRICE_WAR_SQUEEZE",
         "driverCode": "price_war_bleeding",
         "stateZhOverride": "价格战失血·偏向硬件",
+        "stateEnOverride": "Token Deflation · Hardware-Favored",
         "expenditure8wDeltaPct": round(exp_8w_pct, 1) if exp_8w_pct is not None else None,
         "deflationDriverSummary": (
             f"近{window}挂牌均价跌 {drop_abs_pct:.1f}%，闭源同款官降占比达 {closed_pct_disp:.1f}%（结构迁移 {struct_pct_disp:.1f}%），"
